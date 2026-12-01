@@ -1208,6 +1208,8 @@ class Engine:
         for same in groups.values():
             if len(same) < 2:
                 continue
+            if self._distinct_payments(same):
+                continue                           # two payments that happen to cost the same on the same day
             same.sort(key=lambda d: (0 if self._COPY_RANK.search(str(d.get("file_name") or "")) else 1, str(d.get("created_ts") or "")))
             keep = same[0]
             for copy in same[1:]:
@@ -1222,6 +1224,16 @@ class Engine:
                 kfacts = dict((self.store.document(keep["id"]) or {}).get("facts") or {})
                 kfacts["copies"] = sorted({*(kfacts.get("copies") or []), copy["id"]})
                 self.store.update_document(keep["id"], facts=kfacts)
+
+    def _distinct_payments(self, docs: list[dict[str, Any]]) -> bool:
+        """Same amount, date and issuer, yet not copies of one payment: two invoices with numbers of their own, or two
+        documents whose payment deadlines fall on different days."""
+        invoices = [d for d in docs if self._COPY_RANK.search(str(d.get("file_name") or ""))]
+        refs = {str(d.get("ref") or "").strip().casefold() for d in invoices}
+        if len(invoices) > 1 and len(refs) == len(invoices) and "" not in refs:
+            return True
+        dues = {frozenset(t["date"] for t in self.store.doc_deadlines(d["id"]) if t["kind"] == M.PAYMENT) for d in docs}
+        return len({due for due in dues if due}) > 1
 
     def _read_attachment(self, att: dict[str, Any]) -> bytes:
         path = att.get("path")
