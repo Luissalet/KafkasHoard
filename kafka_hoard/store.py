@@ -485,6 +485,11 @@ class Store:
                               (self.clock(), doc_id, deadline_id, type_, severity, title, body, json.dumps(results, default=str), dedupe))
         return int(cur.lastrowid)
 
+    def notification_attempts(self, dedupe: str) -> tuple[int, float]:
+        """How many notifications were logged under ``dedupe`` and when the last one was (0, 0.0 when none)."""
+        row = self.db.one("SELECT COUNT(*) AS n, MAX(ts) AS last FROM notifications WHERE dedupe = ?", (dedupe,))
+        return (int(row["n"] or 0), float(row["last"] or 0.0)) if row else (0, 0.0)
+
     def notified(self, dedupe: str) -> bool:
         return self.db.one("SELECT 1 FROM notifications WHERE dedupe = ? LIMIT 1", (dedupe,)) is not None
 

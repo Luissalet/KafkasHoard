@@ -54,6 +54,8 @@ DEADLINE_CHANNELS = ("toast", "ntfy", "telegram", "email")   # the bus event of 
 ROLL_AFTER_DAYS = 3                   # an open recurring deadline this late rolls to its next occurrence
 OVERDUE_NOTIFY_MAX_DAYS = 14          # older than this and it is history, not news
 REVIEW_CACHE_DAYS = 14                # cached attachments of a mail waiting in review are kept this long
+SEND_TRIES = 4                        # a notification no channel delivered is tried this many times in all
+RETRY_FIRST_S = 30 * 60               # wait before the second try; each later try waits twice as long
 PRICE_RECENT_DAYS = 120
 MAX_NEW_FILES_PER_SCAN = 200
 SKIP_NAMES = ("~$", ".~lock", ".part", ".tmp", ".crdownload", ".download", "thumbs.db", "desktop.ini", ".ds_store")
@@ -1530,29 +1532,36 @@ class Engine:
                 "external_key": d.get("external_key") or None}
         event = {"id": dedupe, "type": type_, "severity": severity, "title": title[:200], "summary": " · ".join(p for p in parts if p),
                  "url": self.link_to(doc["id"]) if doc else (d.get("url") or ""), "bus": bus, "data": data}
-        if not self._send(event, list(DEADLINE_CHANNELS), doc_id=doc["id"] if doc else None, deadline_id=d["id"], dedupe=dedupe) \
-                and not self.store.notified(dedupe):
-            return False
+        delivered = self._send(event, list(DEADLINE_CHANNELS), doc_id=doc["id"] if doc else None, deadline_id=d["id"], dedupe=dedupe) \
+            or self.store.notified(dedupe)
         # the bus event of the state (soon, overdue): once per deadline, date and state, whatever the lead day that triggered it
         marker = f"evt.{'overdue' if overdue else 'soon'}.{d['id']}.{d['date']}"      # a new date is a new state
         if self.setting(marker) == "":
             self.set(marker, "1")
             if self.setting("notify.hub.enabled", "1") != "0":
                 self._emit_event(bus, {k: data[k] for k in ("deadline_id", "title", "due", "days_left", "kind", "doc_id")})
-        return True
+        return delivered
 
     def _send(self, event: dict[str, Any], channels: list[str], *, doc_id: Optional[str], deadline_id: Optional[str], dedupe: str) -> bool:
+        """Send once per ``dedupe``. True when it was delivered, or when the channels that were tried all failed for the last
+        allowed time. A send where every tried channel failed is logged under ``retry:<dedupe>`` and tried again later, waiting
+        longer each time; channels skipped by the settings (disabled, below their minimum severity) are not failures."""
         if self.store.notified(dedupe):
             return False
+        retry_key = "retry:" + dedupe
+        tries, last_ts = self.store.notification_attempts(retry_key)
+        if tries and self.clock() - last_ts < RETRY_FIRST_S * 2 ** (tries - 1):
+            return False                       # waiting before the next try
         try:
             results = self.notifier.send(event, channels)
         except Exception as exc:  # noqa: BLE001
             results = [{"channel": "all", "ok": False, "error": type(exc).__name__}]
-        # every channel failed: the attempt is logged without its dedupe key, so the next run tries again
-        failed = bool(results) and not any(r.get("ok") for r in results)
+        tried = [r for r in results if not r.get("skipped")]
+        failed = bool(tried) and not any(r.get("ok") for r in tried)
+        last_try = failed and tries + 1 >= SEND_TRIES
         self.store.add_notification(doc_id=doc_id, deadline_id=deadline_id, type_=event["type"], severity=event["severity"], title=event["title"],
-                                    body=event.get("summary") or "", results=results, dedupe="" if failed else dedupe)
-        return not failed
+                                    body=event.get("summary") or "", results=results, dedupe=retry_key if failed and not last_try else dedupe)
+        return not failed or last_try
 
     # ================================================================== housekeeping
     def housekeeping(self) -> dict[str, Any]:
