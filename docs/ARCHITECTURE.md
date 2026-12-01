@@ -79,7 +79,7 @@ Deadlines of other apps carry `source` (the app id) and `external_key` (unique t
 
 ## Reminders
 
-`run_reminders` runs every ten minutes. For each open deadline it finds the lead days that have arrived and were not yet notified, sends one notification for the most urgent, and records all of them. Overdue deadlines get one notification up to 14 days late. Night hours defer everything except (optionally) high severity. Notifications go to the enabled channels whose minimum severity is met; each has a dedupe key, so a restart never repeats one. History is quiet: old mails and files create past deadlines as done and no notifications.
+`run_reminders` runs every ten minutes. For each open deadline it finds the lead days that have arrived and were not yet notified, sends one notification for the most urgent, and records all of them. Overdue deadlines get one notification up to 14 days late. Night hours defer everything except (optionally) high severity. Notifications go to the enabled channels whose minimum severity is met; each has a dedupe key, so a restart never repeats one. A send that no channel took is logged without its key and the lead day stays pending, so the next run tries again (`run_reminders` reports it under `failed`). Upcoming deadlines and overdue ones (newest first) are read apart, so a backlog of old overdue deadlines never pushes out today's. History is quiet: old mails and files create past deadlines as done and no notifications.
 
 ## Series and prices
 
@@ -87,7 +87,7 @@ Insurance, subscriptions and optionally utility bills with the same issuer and s
 
 ## Mail
 
-The Faustus mail helper is the family's `hoard_link/mail_helper.py`: `fam_mail.FaustusHelper` starts it with Faustus's Python inside the Faustus folder, writes one JSON request to stdin and reads one JSON line. It reuses Faustus's mail server module to resolve accounts, so passwords never leave Faustus (Kafka's own `KAFKA_*` secrets are removed from its environment). A scan returns candidate messages (paperwork words in the subject or body, or a PDF/image attachment) and writes each attachment of 15 MB or less to the cache folder as `<sha256>.<ext>`. `classify.py` labels each message `doc`, `maybe` or `noise`; documents are filed, doubtful mails wait in Revisión, noise is remembered so it is not shown again. The first scan looks back `mail.first_days` (180) and is quiet. The same helper sends notification mails.
+The Faustus mail helper is the family's `hoard_link/mail_helper.py`: `fam_mail.FaustusHelper` starts it with Faustus's Python inside the Faustus folder, writes one JSON request to stdin and reads one JSON line. It reuses Faustus's mail server module to resolve accounts, so passwords never leave Faustus (Kafka's own `KAFKA_*` secrets are removed from its environment). A scan returns candidate messages (paperwork words in the subject or body, or a PDF/image attachment) and writes each attachment of 15 MB or less to the cache folder as `<sha256>.<ext>`. `classify.py` labels each message `doc`, `maybe` or `noise`; documents are filed, doubtful mails wait in Revisión, noise is remembered so it is not shown again. Cached attachments are dropped once the mail is filed or ignored; those of a mail waiting in Revisión stay up to 14 days so accepting it can still file them. The first scan looks back `mail.first_days` (180) and is quiet. The same helper sends notification mails.
 
 ## Tools, API and MCP
 
