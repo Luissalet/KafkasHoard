@@ -53,6 +53,7 @@ ARCHIVE_DONE_DAYS = 30
 DEADLINE_CHANNELS = ("toast", "ntfy", "telegram", "email")   # the bus event of a deadline is emitted by the engine itself
 ROLL_AFTER_DAYS = 3                   # an open recurring deadline this late rolls to its next occurrence
 OVERDUE_NOTIFY_MAX_DAYS = 14          # older than this and it is history, not news
+REVIEW_CACHE_DAYS = 14                # cached attachments of a mail waiting in review are kept this long
 PRICE_RECENT_DAYS = 120
 MAX_NEW_FILES_PER_SCAN = 200
 SKIP_NAMES = ("~$", ".~lock", ".part", ".tmp", ".crdownload", ".download", "thumbs.db", "desktop.ini", ".ds_store")
@@ -1152,7 +1153,8 @@ class Engine:
             out["documents"].extend(created)
             out["documents_created"] += len(created)
             self.store.save_mail(message, kind=kind, score=result.score, state=state, doc_ids=doc_ids, reasons=result.reasons)
-            self._drop_cached_attachments(message)
+            if state != "new":
+                self._drop_cached_attachments(message)     # a mail left for review keeps them until it is accepted or ignored
         return out
 
     def _claim_mail(self, hub_id: Any, doc_id: str) -> None:
@@ -1249,6 +1251,18 @@ class Engine:
         except OSError:
             return b""
 
+    def _review_attachments(self) -> set[str]:
+        """Cached attachment files of the mails still waiting in review (accepting one files them)."""
+        out: set[str] = set()
+        for mail in self.store.mails(state=["new"], limit=1000):
+            for att in mail.get("attachments") or []:
+                try:
+                    if att.get("path"):
+                        out.add(str(Path(str(att["path"])).resolve()))
+                except OSError:
+                    continue
+        return out
+
     def _drop_cached_attachments(self, message: dict[str, Any]) -> None:
         for att in message.get("attachments") or []:
             try:
@@ -1267,16 +1281,19 @@ class Engine:
         ids = self._file_mail(message, MailClass("doc", mail["score"], mail.get("reasons") or []), quiet=False, force=True)
         if not ids:
             raise KafkaError("invalid", "Nothing in that mail could be filed as a document.",
-                             "Its attachments are gone (they are kept only while a scan runs) and the text is too short.")
+                             f"Its attachments are gone (a mail in review keeps them {REVIEW_CACHE_DAYS} days) and the text is too short.")
         self.store.set_mail_state(message_id, "filed", ids)
+        self._drop_cached_attachments(message)
         if mail.get("hub_id"):
             self._claim_mail(mail["hub_id"], ids[0])
         return {"message_id": message_id, "documents": ids}
 
     def ignore_mail(self, message_id: str) -> dict[str, Any]:
-        if self.store.mail(message_id) is None:
+        mail = self.store.mail(message_id)
+        if mail is None:
             raise KafkaError("not_found", "No such mail.")
         self.store.set_mail_state(message_id, "ignored")
+        self._drop_cached_attachments(mail)
         return {"ignored": message_id}
 
     # ================================================================== Phileas (delivered parcels -> warranties)
@@ -1560,11 +1577,13 @@ class Engine:
                 relinked += 1
         self.store.drop_empty_series()
         cutoffs = [(self.page_cache_dir, 30 * DAY), (self.mail_cache_dir, DAY)]
+        in_review = self._review_attachments()
         for folder, age in cutoffs:
             if folder and folder.is_dir():
                 for file in folder.iterdir():
                     try:
-                        if file.is_file() and now - file.stat().st_mtime > age:
+                        keep = REVIEW_CACHE_DAYS * DAY if folder == self.mail_cache_dir and str(file.resolve()) in in_review else age
+                        if file.is_file() and now - file.stat().st_mtime > keep:
                             file.unlink()
                             purged += 1
                     except OSError:

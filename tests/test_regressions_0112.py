@@ -97,3 +97,37 @@ def test_old_open_deadlines_do_not_block_todays_reminder(svc):
     target = tool(svc, "deadline_add", title="Vence hoy", date=today.isoformat(), remind=[0])["deadline"]
     assert svc.engine.run_reminders()["sent"] == 1
     assert svc.store.deadline(target["id"])["notified"] == [0]
+
+
+# ------------------------------------------------------------------ a mail left for review can still be filed
+def _review_image_mail(svc, fake_mail, mid):
+    from PIL import Image
+
+    cache = svc.config.mail_cache_dir
+    cache.mkdir(parents=True, exist_ok=True)
+    evidence = cache / f"{mid.split('@')[0]}.png"
+    Image.effect_noise((320, 320), 30).save(evidence)
+    assert evidence.stat().st_size >= 40_000
+    fake_mail.messages = [{"message_id": mid, "subject": "Documentos", "text": "", "ts": T0 - 3600,
+                           "attachments": [{"name": "scan.png", "path": str(evidence), "size": evidence.stat().st_size, "mime": "image/png"}]}]
+    assert tool(svc, "mail_scan")["maybe"] == 1
+    assert svc.store.mail(mid)["state"] == "new"
+    return evidence
+
+
+def test_review_can_file_an_image_attachment(svc, fake_mail):
+    evidence = _review_image_mail(svc, fake_mail, "review-image@example.invalid")
+    assert evidence.exists()                                   # kept while the mail waits in review
+    assert tool(svc, "mail_accept", message_id="review-image@example.invalid")["documents"]
+    assert not evidence.exists()                               # filed: the cached copy goes
+
+
+def test_review_attachments_outlive_the_daily_cache_purge_and_go_when_ignored(svc, fake_mail, clock):
+    import os
+
+    evidence = _review_image_mail(svc, fake_mail, "review-later@example.invalid")
+    os.utime(evidence, (clock.t - 3 * 86400, clock.t - 3 * 86400))
+    svc.engine.housekeeping()
+    assert evidence.exists()
+    svc.engine.ignore_mail("review-later@example.invalid")
+    assert not evidence.exists()
