@@ -658,9 +658,10 @@ class Engine:
                 self.store.delete_deadline(stale["id"])
 
     def _refresh_deadline(self, existing: dict[str, Any], draft: Any, date_changed: bool = False) -> None:
-        fields: dict[str, Any] = {"title": draft.title, "basis": draft.basis, "evidence": draft.evidence, "page": draft.page,
+        fields: dict[str, Any] = {"basis": draft.basis, "evidence": draft.evidence, "page": draft.page,
                                   "confidence": draft.confidence, "amount": draft.amount}
         if not existing["edited"]:
+            fields["title"] = draft.title             # a title the person wrote is kept, like the date
             fields["recurring"] = draft.recurring
             fields["remind"] = draft.remind
             if date_changed:
