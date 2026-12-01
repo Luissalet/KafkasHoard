@@ -30,3 +30,12 @@ def test_a_request_with_calendar_days_ends_on_the_calendar_day():
              "Dispone de un plazo de 10 dias de calendario para presentar alegaciones.", today=date(2026, 10, 6))
     appeals = [d for d in ex.deadlines if d.kind == "appeal"]
     assert [d.date for d in appeals] == [date(2026, 10, 15)]
+
+# ------------------------------------------------------------------ an edited title survives a re-read
+def test_a_title_only_edit_survives_reprocess(svc):
+    doc = ingest(svc, INSURANCE)
+    cancel = next(d for d in svc.store.doc_deadlines(doc["id"]) if d["key"] == "cancel_by")
+    svc.engine.update_deadline(cancel["id"], {"title": "Cancelacion de ejemplo"})
+    svc.engine.reprocess(doc["id"])
+    after = svc.store.deadline(cancel["id"])
+    assert after["title"] == "Cancelacion de ejemplo" and after["date"] == cancel["date"]
