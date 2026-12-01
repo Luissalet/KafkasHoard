@@ -450,6 +450,15 @@ class Store:
         else:
             self.db.execute("UPDATE mails SET state = ?, doc_ids = ? WHERE message_id = ?", (state, json.dumps(doc_ids), message_id))
 
+    def review_attachment_refs(self) -> list[tuple[str, float]]:
+        """``(path, created_ts)`` of every cached attachment of the mails still waiting in review (state ``new``)."""
+        out: list[tuple[str, float]] = []
+        for row in self.db.query("SELECT attachments, created_ts FROM mails WHERE state = 'new'"):
+            for att in _loads(row["attachments"], []) or []:
+                if isinstance(att, dict) and att.get("path"):
+                    out.append((str(att["path"]), float(row["created_ts"] or 0.0)))
+        return out
+
     def mails(self, *, kind: Optional[Iterable[str]] = None, state: Optional[Iterable[str]] = None, limit: int = 100) -> list[dict[str, Any]]:
         sql, params = "SELECT * FROM mails WHERE 1=1", []
         if kind:

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+import pytest
+
 from conftest import tool
 from docs import INSURANCE, T0
 from helpers import run
@@ -152,15 +154,59 @@ def test_review_can_file_an_image_attachment(svc, fake_mail):
     assert not evidence.exists()                               # filed: the cached copy goes
 
 
-def test_review_attachments_outlive_the_daily_cache_purge_and_go_when_ignored(svc, fake_mail, clock):
+def test_review_attachments_outlive_the_daily_cache_purge_and_go_once_ignored(svc, fake_mail, clock):
     import os
 
     evidence = _review_image_mail(svc, fake_mail, "review-later@example.invalid")
     os.utime(evidence, (clock.t - 3 * 86400, clock.t - 3 * 86400))
     svc.engine.housekeeping()
-    assert evidence.exists()
+    assert evidence.exists()                                   # the mail is in review: kept although the file is old
     svc.engine.ignore_mail("review-later@example.invalid")
+    assert evidence.exists()                                   # ignoring can be undone: the file waits for housekeeping
+    svc.store.set_mail_state("review-later@example.invalid", "new")      # what undoing the ignore does
+    assert tool(svc, "mail_accept", message_id="review-later@example.invalid")["documents"]
+    assert not evidence.exists()                               # filed: nothing in review refers to it any more
+
+
+def test_a_file_shared_by_two_mails_in_review_survives_either_of_them(svc, fake_mail, clock):
+    from PIL import Image
+
+    cache = svc.config.mail_cache_dir
+    cache.mkdir(parents=True, exist_ok=True)
+    shared = cache / "same-content.png"
+    Image.effect_noise((320, 320), 30).save(shared)
+    att = {"name": "scan.png", "path": str(shared), "size": shared.stat().st_size, "mime": "image/png"}
+    fake_mail.messages = [{"message_id": f"{n}@example.invalid", "subject": "Documentos", "text": "", "ts": T0 - 3600 + i,
+                           "attachments": [dict(att)]} for i, n in enumerate(("first", "second"))]
+    assert tool(svc, "mail_scan")["maybe"] == 2
+    svc.engine.ignore_mail("first@example.invalid")
+    svc.engine.housekeeping()
+    assert shared.exists()
+    assert tool(svc, "mail_accept", message_id="second@example.invalid")["documents"]
+
+
+def test_review_protection_follows_the_mail_not_the_file_age(svc, fake_mail, clock):
+    import os
+
+    evidence = _review_image_mail(svc, fake_mail, "reused@example.invalid")
+    os.utime(evidence, (clock.t - 30 * 86400, clock.t - 30 * 86400))    # the helper reused an old file of the same content
+    svc.engine.housekeeping()
+    assert evidence.exists()
+    clock.advance(15 * 86400)                                  # the mail itself is now past the review window
+    svc.engine.housekeeping()
     assert not evidence.exists()
+
+
+def test_the_message_for_a_mail_that_cannot_be_filed_follows_the_language(svc, fake_mail):
+    from kafka_hoard.errors import KafkaError
+
+    evidence = _review_image_mail(svc, fake_mail, "gone@example.invalid")
+    evidence.unlink()
+    from kafka_hoard.extract import texts
+
+    with pytest.raises(KafkaError) as error:
+        svc.engine.accept_mail("gone@example.invalid")
+    assert error.value.message == texts.tr(svc.engine.lang(), "mail_nothing_to_file")
 
 
 # ------------------------------------------------------------------ a mail date with an unknown zone is UTC, not local time
