@@ -174,3 +174,13 @@ def test_a_real_copy_folds_without_taking_a_different_invoice_with_it(svc, fake_
     assert len(by_ref["BB-1001"]) == 2 and sum(bool((d.get("facts") or {}).get("copy_of")) for d in by_ref["BB-1001"]) == 1
     assert not (by_ref["BB-1002"][0].get("facts") or {}).get("copy_of")
     assert sorted(p["state"] for p in payments) == ["dismissed", "open", "open"]
+
+
+def test_announced_overdue_deadlines_do_not_hide_one_still_to_announce(svc):
+    today = svc.engine.today()
+    yesterday = (today - timedelta(days=1)).isoformat()
+    for i in range(2000):
+        svc.store.create_deadline(id=f"t_ann{i:05d}", title=f"Announced {i}", date=yesterday, remind=[0], notified=["overdue"])
+    pending = svc.store.create_deadline(id="t_pending", title="Pendiente", date=(today - timedelta(days=3)).isoformat(), remind=[0])
+    assert svc.engine.run_reminders()["overdue"] == 1
+    assert "overdue" in svc.store.deadline(pending["id"])["notified"]

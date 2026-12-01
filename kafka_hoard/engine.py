@@ -1468,7 +1468,8 @@ class Engine:
         # upcoming ones from today, then the overdue ones newest first: a backlog of long-overdue deadlines (already announced)
         # must never take the places of today's
         upcoming = self.store.deadlines(states=[M.OPEN], date_from=today.isoformat(), date_to=horizon, limit=2000)
-        past = self.store.deadlines(states=[M.OPEN], date_to=(today - timedelta(days=1)).isoformat(), limit=2000, newest_first=True)
+        past = self.store.deadlines(states=[M.OPEN], date_to=(today - timedelta(days=1)).isoformat(), limit=2000, newest_first=True,
+                                    not_notified="overdue")
         for d in [*past, *upcoming]:
             day = parse_iso(d["date"])
             if day is None:
