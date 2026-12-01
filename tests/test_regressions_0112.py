@@ -143,3 +143,34 @@ def test_eml_date_with_unknown_zone_keeps_the_utc_instant():
            b"Content-Type: text/plain; charset=utf-8\r\n\r\nTexto de prueba.\r\n")
     read = read_eml(raw)
     assert read.mail["ts"] == datetime(2026, 10, 6, 23, 30, tzinfo=timezone.utc).timestamp()
+
+
+def _numbered(ref, due="15/10/2026"):
+    return (f"EMPRESA DEMO\nNumero de factura: {ref}\nFecha de emision: 02/10/2026\nFecha de vencimiento: {due}\n"
+            "Base imponible: 100,00 EUR\nIVA: 21,00 EUR\nTotal factura: 121,00 EUR")
+
+
+def _payments(svc, mid):
+    doc_ids = svc.store.mail(mid)["doc_ids"]
+    docs = [svc.store.document(i) for i in doc_ids]
+    return docs, [d for doc_id in doc_ids for d in svc.store.doc_deadlines(doc_id) if d["kind"] == "payment"]
+
+
+def test_invoices_with_their_own_numbers_and_the_same_due_date_stay_apart(svc, fake_mail):
+    _mail_with_pdfs(svc, fake_mail, "numbered@example.invalid", [("page-a.pdf", _numbered("AA-1001")), ("page-b.pdf", _numbered("AA-1002"))])
+    docs, payments = _payments(svc, "numbered@example.invalid")
+    assert sorted(d.get("ref") for d in docs) == ["AA-1001", "AA-1002"]
+    assert [p["state"] for p in payments] == ["open", "open"]
+
+
+def test_a_real_copy_folds_without_taking_a_different_invoice_with_it(svc, fake_mail):
+    _mail_with_pdfs(svc, fake_mail, "copy-and-other@example.invalid",
+                    [("factura-BB-1001.pdf", _numbered("BB-1001")), ("factura-BB-1001-copia.pdf", _numbered("BB-1001") + "\nCopia"),
+                     ("factura-BB-1002.pdf", _numbered("BB-1002"))])
+    docs, payments = _payments(svc, "copy-and-other@example.invalid")
+    by_ref = {}
+    for d in docs:
+        by_ref.setdefault(d.get("ref"), []).append(d)
+    assert len(by_ref["BB-1001"]) == 2 and sum(bool((d.get("facts") or {}).get("copy_of")) for d in by_ref["BB-1001"]) == 1
+    assert not (by_ref["BB-1002"][0].get("facts") or {}).get("copy_of")
+    assert sorted(p["state"] for p in payments) == ["dismissed", "open", "open"]

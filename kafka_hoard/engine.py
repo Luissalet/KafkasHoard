@@ -1210,32 +1210,43 @@ class Engine:
         for same in groups.values():
             if len(same) < 2:
                 continue
-            if self._distinct_payments(same):
-                continue                           # two payments that happen to cost the same on the same day
             same.sort(key=lambda d: (0 if self._COPY_RANK.search(str(d.get("file_name") or "")) else 1, str(d.get("created_ts") or "")))
-            keep = same[0]
-            for copy in same[1:]:
-                facts = dict(copy.get("facts") or {})
-                facts["copy_of"] = keep["id"]
-                note = texts.tr(self.lang(), "copy_note", name=str(keep.get("file_name") or keep.get("title") or keep["id"]))
-                facts["notes"] = [*(facts.get("notes") or []), note]
-                self.store.update_document(copy["id"], state=M.ARCHIVED, facts=facts)
-                for t in self.store.doc_deadlines(copy["id"]):
-                    if t["state"] == M.OPEN and not t["edited"]:
-                        self.store.update_deadline(t["id"], state=M.DISMISSED, done_ts=self.clock())
-                kfacts = dict((self.store.document(keep["id"]) or {}).get("facts") or {})
-                kfacts["copies"] = sorted({*(kfacts.get("copies") or []), copy["id"]})
-                self.store.update_document(keep["id"], facts=kfacts)
+            # one cluster per payment: documents whose invoice numbers or payment dates differ are different payments
+            clusters: list[list[tuple[dict[str, Any], tuple[str, frozenset]]]] = []
+            for d in same:
+                mark = self._payment_mark(d)
+                home = next((c for c in clusters if all(not self._marks_conflict(mark, m) for _, m in c)), None)
+                if home is None:
+                    clusters.append([(d, mark)])
+                else:
+                    home.append((d, mark))
+            for cluster in clusters:
+                self._fold_into(cluster[0][0], [d for d, _ in cluster[1:]])
 
-    def _distinct_payments(self, docs: list[dict[str, Any]]) -> bool:
-        """Same amount, date and issuer, yet not copies of one payment: two invoices with numbers of their own, or two
-        documents whose payment deadlines fall on different days."""
-        invoices = [d for d in docs if self._COPY_RANK.search(str(d.get("file_name") or ""))]
-        refs = {str(d.get("ref") or "").strip().casefold() for d in invoices}
-        if len(invoices) > 1 and len(refs) == len(invoices) and "" not in refs:
-            return True
-        dues = {frozenset(t["date"] for t in self.store.doc_deadlines(d["id"]) if t["kind"] == M.PAYMENT) for d in docs}
-        return len({due for due in dues if due}) > 1
+    def _fold_into(self, keep: dict[str, Any], copies: list[dict[str, Any]]) -> None:
+        """Archive ``copies`` beside ``keep``: one payment, its deadlines counted once."""
+        for copy in copies:
+            facts = dict(copy.get("facts") or {})
+            facts["copy_of"] = keep["id"]
+            note = texts.tr(self.lang(), "copy_note", name=str(keep.get("file_name") or keep.get("title") or keep["id"]))
+            facts["notes"] = [*(facts.get("notes") or []), note]
+            self.store.update_document(copy["id"], state=M.ARCHIVED, facts=facts)
+            for t in self.store.doc_deadlines(copy["id"]):
+                if t["state"] == M.OPEN and not t["edited"]:
+                    self.store.update_deadline(t["id"], state=M.DISMISSED, done_ts=self.clock())
+            kfacts = dict((self.store.document(keep["id"]) or {}).get("facts") or {})
+            kfacts["copies"] = sorted({*(kfacts.get("copies") or []), copy["id"]})
+            self.store.update_document(keep["id"], facts=kfacts)
+
+    def _payment_mark(self, doc: dict[str, Any]) -> tuple[str, frozenset]:
+        """What tells one payment from another among documents of the same amount, day and issuer: the invoice number and
+        the payment due dates (either may be empty when the text does not carry it)."""
+        dues = frozenset(t["date"] for t in self.store.doc_deadlines(doc["id"]) if t["kind"] == M.PAYMENT)
+        return str(doc.get("ref") or "").strip().casefold(), dues
+
+    @staticmethod
+    def _marks_conflict(a: tuple[str, frozenset], b: tuple[str, frozenset]) -> bool:
+        return bool(a[0] and b[0] and a[0] != b[0]) or bool(a[1] and b[1] and a[1] != b[1])
 
     def _read_attachment(self, att: dict[str, Any]) -> bytes:
         path = att.get("path")
