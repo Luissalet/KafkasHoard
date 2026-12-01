@@ -71,7 +71,7 @@ def test_a_title_only_edit_survives_reprocess(svc):
 
 
 # ------------------------------------------------------------------ a reminder nobody received is tried again
-def test_a_reminder_is_retried_after_every_channel_failed(svc, monkeypatch):
+def test_a_reminder_is_retried_after_every_channel_failed(svc, monkeypatch, clock):
     today = svc.engine.today().isoformat()
     deadline = tool(svc, "deadline_add", title="Aviso de prueba", date=today, remind=[0])["deadline"]
     attempts = []
@@ -83,10 +83,40 @@ def test_a_reminder_is_retried_after_every_channel_failed(svc, monkeypatch):
     monkeypatch.setattr(svc.engine.notifier, "send", send)
     first = svc.engine.run_reminders()
     assert first["sent"] == 0 and first["failed"] == 1 and svc.store.deadline(deadline["id"])["notified"] == []
+    assert svc.engine.run_reminders()["sent"] == 0 and len(attempts) == 1          # it waits before trying again
+    clock.advance(31 * 60)
     second = svc.engine.run_reminders()
     assert second["sent"] == 1 and len(attempts) == 2 and svc.store.deadline(deadline["id"])["notified"] == [0]
     assert svc.engine.run_reminders()["sent"] == 0 and len(attempts) == 2           # delivered once, never again
 
+
+def test_a_channel_that_keeps_failing_is_tried_a_bounded_number_of_times(svc, monkeypatch, clock):
+    tool(svc, "deadline_add", title="Aviso de prueba", date=svc.engine.today().isoformat(), remind=[0])
+    attempts = []
+
+    def send(event, channels):
+        attempts.append(event["id"])
+        return [{"channel": "hub", "ok": False, "error": "down"}]
+
+    monkeypatch.setattr(svc.engine.notifier, "send", send)
+    for _ in range(12):
+        svc.engine.run_reminders()
+        clock.advance(4 * 3600)
+    soon = [a for a in attempts if a.startswith("soon:")]
+    assert len(soon) == 4 and len(set(soon)) == 1                    # three retries, then it gives up
+    assert len([n for n in svc.store.notifications(limit=200) if n["dedupe"].endswith(soon[0])]) == 4
+
+
+def test_skipped_channels_are_not_failures_and_the_bus_still_hears_the_deadline(svc, monkeypatch, clock):
+    tool(svc, "deadline_add", title="Aviso de prueba", date=svc.engine.today().isoformat(), remind=[0])
+    attempts, bus = [], []
+    monkeypatch.setattr(svc.engine.notifier, "send",
+                        lambda event, channels: attempts.append(event["id"]) or [{"channel": c, "ok": False, "error": "disabled", "skipped": True} for c in channels])
+    monkeypatch.setattr(svc.engine, "emit", lambda type_, data: bus.append(type_))
+    for _ in range(3):
+        svc.engine.run_reminders()
+        clock.advance(3600)
+    assert len(attempts) == 1 and bus.count("kafka.deadline.soon") == 1
 
 # ------------------------------------------------------------------ old open deadlines never hide today's
 def test_old_open_deadlines_do_not_block_todays_reminder(svc):
