@@ -54,6 +54,7 @@ DEADLINE_CHANNELS = ("toast", "ntfy", "telegram", "email")   # the bus event of 
 ROLL_AFTER_DAYS = 3                   # an open recurring deadline this late rolls to its next occurrence
 OVERDUE_NOTIFY_MAX_DAYS = 14          # older than this and it is history, not news
 REVIEW_CACHE_DAYS = 14                # cached attachments of a mail waiting in review are kept this long
+REVIEW_CACHE_MAX_BYTES = 2 * 1024 ** 3  # and at most this much of them in all, newest mails first
 SEND_TRIES = 4                        # a notification no channel delivered is tried this many times in all
 RETRY_FIRST_S = 30 * 60               # wait before the second try; each later try waits twice as long
 PRICE_RECENT_DAYS = 120
@@ -1264,26 +1265,47 @@ class Engine:
         except OSError:
             return b""
 
-    def _review_attachments(self) -> set[str]:
-        """Cached attachment files of the mails still waiting in review (accepting one files them)."""
-        out: set[str] = set()
-        for mail in self.store.mails(state=["new"], limit=1000):
-            for att in mail.get("attachments") or []:
-                try:
-                    if att.get("path"):
-                        out.add(str(Path(str(att["path"])).resolve()))
-                except OSError:
-                    continue
+    def _review_attachments(self) -> dict[str, float]:
+        """Cached attachment files referenced by mails still waiting in review, with when the newest of those mails arrived
+        (the helper names files by content, so two mails can share one)."""
+        out: dict[str, float] = {}
+        for path, created in self.store.review_attachment_refs():
+            try:
+                key = str(Path(path).resolve())
+            except OSError:
+                continue
+            out[key] = max(created, out.get(key, 0.0))
         return out
 
     def _drop_cached_attachments(self, message: dict[str, Any]) -> None:
+        """Remove the cached files of ``message`` that no mail still in review refers to."""
+        in_review = None
         for att in message.get("attachments") or []:
             try:
                 p = Path(str(att.get("path") or ""))
                 if self.mail_cache_dir is not None and p.is_file() and self.mail_cache_dir.resolve() in p.resolve().parents:
-                    p.unlink()
+                    in_review = self._review_attachments() if in_review is None else in_review
+                    if str(p.resolve()) not in in_review:
+                        p.unlink()
             except OSError:
                 continue
+
+    def _protected_review_files(self, now: float) -> set[str]:
+        """Cached files housekeeping must leave: those of mails in review that arrived less than ``REVIEW_CACHE_DAYS`` ago,
+        newest first, up to ``REVIEW_CACHE_MAX_BYTES`` in all."""
+        refs = [(created, path) for path, created in self._review_attachments().items() if now - created < REVIEW_CACHE_DAYS * DAY]
+        kept: set[str] = set()
+        total = 0
+        for _, path in sorted(refs, reverse=True):
+            try:
+                size = Path(path).stat().st_size
+            except OSError:
+                continue
+            if total + size > REVIEW_CACHE_MAX_BYTES:
+                break
+            total += size
+            kept.add(path)
+        return kept
 
     def accept_mail(self, message_id: str) -> dict[str, Any]:
         mail = self.store.mail(message_id)
@@ -1293,8 +1315,8 @@ class Engine:
                    "ts": mail["ts"], "text": mail.get("body") or mail.get("snippet") or "", "attachments": mail.get("attachments") or []}
         ids = self._file_mail(message, MailClass("doc", mail["score"], mail.get("reasons") or []), quiet=False, force=True)
         if not ids:
-            raise KafkaError("invalid", "Nothing in that mail could be filed as a document.",
-                             f"Its attachments are gone (a mail in review keeps them {REVIEW_CACHE_DAYS} days) and the text is too short.")
+            raise KafkaError("invalid", texts.tr(self.lang(), "mail_nothing_to_file"),
+                             texts.tr(self.lang(), "mail_attachments_gone", days=REVIEW_CACHE_DAYS))
         self.store.set_mail_state(message_id, "filed", ids)
         self._drop_cached_attachments(message)
         if mail.get("hub_id"):
@@ -1306,7 +1328,7 @@ class Engine:
         if mail is None:
             raise KafkaError("not_found", "No such mail.")
         self.store.set_mail_state(message_id, "ignored")
-        self._drop_cached_attachments(mail)
+        # its cached files stay until housekeeping finds nothing in review using them, so undoing this can still file it
         return {"ignored": message_id}
 
     # ================================================================== Phileas (delivered parcels -> warranties)
@@ -1598,13 +1620,14 @@ class Engine:
                 relinked += 1
         self.store.drop_empty_series()
         cutoffs = [(self.page_cache_dir, 30 * DAY), (self.mail_cache_dir, DAY)]
-        in_review = self._review_attachments()
+        protected = self._protected_review_files(now)
         for folder, age in cutoffs:
             if folder and folder.is_dir():
                 for file in folder.iterdir():
                     try:
-                        keep = REVIEW_CACHE_DAYS * DAY if folder == self.mail_cache_dir and str(file.resolve()) in in_review else age
-                        if file.is_file() and now - file.stat().st_mtime > keep:
+                        if folder == self.mail_cache_dir and str(file.resolve()) in protected:
+                            continue
+                        if file.is_file() and now - file.stat().st_mtime > age:
                             file.unlink()
                             purged += 1
                     except OSError:

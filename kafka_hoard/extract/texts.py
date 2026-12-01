@@ -62,6 +62,9 @@ TEXTS: dict[str, tuple[str, str]] = {
     "phileas_basis": ("Garantía legal de {years} desde la entrega (RDL 7/2021); entregado el {date}.",
                       "Legal guarantee of {years} from delivery (RDL 7/2021); delivered on {date}."),
     "years_n": ("{n} años", "{n} years"),
+    "mail_nothing_to_file": ("Nada de ese correo se pudo archivar como documento.", "Nothing in that mail could be filed as a document."),
+    "mail_attachments_gone": ("Sus adjuntos ya no están (un correo en Revisión los conserva {days} días) y el texto es demasiado corto.",
+                              "Its attachments are gone (a mail in review keeps them {days} days) and the text is too short."),
     "copy_note": ("Otra copia del mismo pago que llegó en el mismo correo; el documento es {name}.",
                   "Another copy of the same payment from the same mail; the document is {name}."),
     "c2c_note": ("Compra entre particulares: la garantía legal de consumo (RDL 7/2021) obliga al vendedor profesional, no a un particular; "
