@@ -19,7 +19,7 @@ _WORD_ALT = "|".join(sorted(NUMBER_WORDS, key=len, reverse=True))
 _NUM = rf"(?P<num>\d{{1,3}}|(?:{_WORD_ALT})(?:\s+y\s+(?:{_WORD_ALT}))?)"
 PERIOD = re.compile(
     rf"(?<![\w/.,-]){_NUM}(?:\s*\(\s*\d{{1,3}}\s*\))?\s*(?:(?P<pre>working|business|calendar|natural)\s+)?(?P<unit>dias?|meses|mes|anos?|years?|months?|days?|semanas?|weeks?)\b"
-    rf"(?:\s*(?P<mod>habiles|naturales|laborables|calendario|working|business|calendar))?")
+    rf"(?:\s*(?:de\s+)?(?P<mod>habiles|naturales|laborables|calendario|working|business|calendar))?")
 
 PURPOSES: list[tuple[str, re.Pattern]] = [
     ("fine_pay", re.compile(r"pronto\s+pago|reduccion\s+del\s+50|pago\s+voluntario|periodo\s+voluntario|con\s+la\s+reduccion")),
@@ -78,7 +78,7 @@ def find_periods(folded: str) -> list[RelPeriod]:
         working = True if mod in WORKING else False if mod in NATURAL else None
         # a «hábiles» / «naturales» just before the unit is not part of the pattern; look at the words right after the match
         after = folded[m.end():m.end() + 14]
-        am = re.match(r"\s*(habiles|naturales|laborables)", after)
+        am = re.match(r"\s*(?:de\s+)?(habiles|naturales|laborables|calendario)", after)
         if working is None and am:
             working = am.group(1) in WORKING
         ctx_start, ctx_end = max(0, m.start() - 160), min(len(folded), m.end() + 200)
