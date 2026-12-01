@@ -1437,7 +1437,11 @@ class Engine:
         night = self._in_night()
         night_high = self.setting("notify.night_high", "0") == "1"
         horizon = (today + timedelta(days=400)).isoformat()
-        for d in self.store.deadlines(states=[M.OPEN], date_to=horizon, limit=2000):
+        # upcoming ones from today, then the overdue ones newest first: a backlog of long-overdue deadlines (already announced)
+        # must never take the places of today's
+        upcoming = self.store.deadlines(states=[M.OPEN], date_from=today.isoformat(), date_to=horizon, limit=2000)
+        past = self.store.deadlines(states=[M.OPEN], date_to=(today - timedelta(days=1)).isoformat(), limit=2000, newest_first=True)
+        for d in [*past, *upcoming]:
             day = parse_iso(d["date"])
             if day is None:
                 continue

@@ -86,3 +86,14 @@ def test_a_reminder_is_retried_after_every_channel_failed(svc, monkeypatch):
     second = svc.engine.run_reminders()
     assert second["sent"] == 1 and len(attempts) == 2 and svc.store.deadline(deadline["id"])["notified"] == [0]
     assert svc.engine.run_reminders()["sent"] == 0 and len(attempts) == 2           # delivered once, never again
+
+
+# ------------------------------------------------------------------ old open deadlines never hide today's
+def test_old_open_deadlines_do_not_block_todays_reminder(svc):
+    today = svc.engine.today()
+    old = (today - timedelta(days=30)).isoformat()
+    for i in range(2001):
+        svc.store.create_deadline(id=f"t_old{i:05d}", title=f"Old {i}", date=old, remind=[0], notified=["overdue"])
+    target = tool(svc, "deadline_add", title="Vence hoy", date=today.isoformat(), remind=[0])["deadline"]
+    assert svc.engine.run_reminders()["sent"] == 1
+    assert svc.store.deadline(target["id"])["notified"] == [0]
