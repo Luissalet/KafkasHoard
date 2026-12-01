@@ -11,6 +11,7 @@ import email
 import email.policy
 import email.utils
 import io
+from datetime import timezone
 from dataclasses import dataclass, field
 from pathlib import PurePath
 from typing import Any, Callable, Optional
@@ -316,6 +317,8 @@ def read_eml(data: bytes) -> ReadResult:
     name, address = email.utils.parseaddr(str(msg.get("From") or ""))
     try:
         when = email.utils.parsedate_to_datetime(str(msg.get("Date") or ""))
+        if when.tzinfo is None:                  # «-0000»: the zone is unknown, the time is still UTC (RFC 5322), not local
+            when = when.replace(tzinfo=timezone.utc)
         ts: Optional[float] = when.timestamp()
     except (TypeError, ValueError, IndexError):
         ts = None

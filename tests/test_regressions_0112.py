@@ -131,3 +131,15 @@ def test_review_attachments_outlive_the_daily_cache_purge_and_go_when_ignored(sv
     assert evidence.exists()
     svc.engine.ignore_mail("review-later@example.invalid")
     assert not evidence.exists()
+
+
+# ------------------------------------------------------------------ a mail date with an unknown zone is UTC, not local time
+def test_eml_date_with_unknown_zone_keeps_the_utc_instant():
+    from datetime import datetime, timezone
+
+    from kafka_hoard.readers import read_eml
+
+    raw = (b"From: Demo <demo@example.invalid>\r\nSubject: Requerimiento\r\nDate: Tue, 06 Oct 2026 23:30:00 -0000\r\n"
+           b"Content-Type: text/plain; charset=utf-8\r\n\r\nTexto de prueba.\r\n")
+    read = read_eml(raw)
+    assert read.mail["ts"] == datetime(2026, 10, 6, 23, 30, tzinfo=timezone.utc).timestamp()
