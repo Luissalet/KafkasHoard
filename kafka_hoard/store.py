@@ -379,8 +379,11 @@ class Store:
 
     def deadlines(self, *, states: Optional[Iterable[str]] = None, date_from: str = "", date_to: str = "", kind: str = "", text: str = "",
                   doc_id: str = "", source: str = "", include_archived: bool = False, limit: int = 500,
-                  newest_first: bool = False) -> list[dict[str, Any]]:
+                  newest_first: bool = False, not_notified: str = "") -> list[dict[str, Any]]:
         sql, params = "SELECT * FROM deadlines WHERE 1=1", []
+        if not_notified:                       # leave out the ones whose ``notified`` list already holds this marker
+            sql += " AND notified NOT LIKE ?"
+            params.append(f'%"{not_notified}"%')
         if source:
             sql += " AND source = ?"
             params.append(source)
