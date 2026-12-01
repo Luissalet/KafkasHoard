@@ -58,3 +58,31 @@ def test_distinct_invoices_of_the_same_amount_keep_both_payment_deadlines(svc, f
     payments = [d for doc_id in doc_ids for d in svc.store.doc_deadlines(doc_id) if d["kind"] == "payment"]
     assert sorted((d["date"], d["state"]) for d in payments) == [("2026-10-15", "open"), ("2026-10-22", "open")]
     assert all(not (svc.store.document(i).get("facts") or {}).get("copy_of") for i in doc_ids)
+
+
+# ------------------------------------------------------------------ an edited title survives a re-read
+def test_a_title_only_edit_survives_reprocess(svc):
+    doc = ingest(svc, INSURANCE)
+    cancel = next(d for d in svc.store.doc_deadlines(doc["id"]) if d["key"] == "cancel_by")
+    svc.engine.update_deadline(cancel["id"], {"title": "Cancelacion de ejemplo"})
+    svc.engine.reprocess(doc["id"])
+    after = svc.store.deadline(cancel["id"])
+    assert after["title"] == "Cancelacion de ejemplo" and after["date"] == cancel["date"]
+
+
+# ------------------------------------------------------------------ a reminder nobody received is tried again
+def test_a_reminder_is_retried_after_every_channel_failed(svc, monkeypatch):
+    today = svc.engine.today().isoformat()
+    deadline = tool(svc, "deadline_add", title="Aviso de prueba", date=today, remind=[0])["deadline"]
+    attempts = []
+
+    def send(event, channels):
+        attempts.append(event["id"])
+        return [{"channel": "hub", "ok": len(attempts) > 1, "error": "" if len(attempts) > 1 else "temporarily unavailable"}]
+
+    monkeypatch.setattr(svc.engine.notifier, "send", send)
+    first = svc.engine.run_reminders()
+    assert first["sent"] == 0 and first["failed"] == 1 and svc.store.deadline(deadline["id"])["notified"] == []
+    second = svc.engine.run_reminders()
+    assert second["sent"] == 1 and len(attempts) == 2 and svc.store.deadline(deadline["id"])["notified"] == [0]
+    assert svc.engine.run_reminders()["sent"] == 0 and len(attempts) == 2           # delivered once, never again

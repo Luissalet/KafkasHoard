@@ -1433,7 +1433,7 @@ class Engine:
     def run_reminders(self) -> dict[str, Any]:
         """Notify the deadlines whose lead day has come (once each) and the ones that just became overdue."""
         today = self.today()
-        sent = overdue = deferred = 0
+        sent = overdue = deferred = failed = 0
         night = self._in_night()
         night_high = self.setting("notify.night_high", "0") == "1"
         horizon = (today + timedelta(days=400)).isoformat()
@@ -1451,7 +1451,9 @@ class Engine:
                     deferred += 1
                     continue
                 if -days_left <= OVERDUE_NOTIFY_MAX_DAYS:
-                    self._notify_deadline(d, doc, days_left, overdue=True)
+                    if not self._notify_deadline(d, doc, days_left, overdue=True):
+                        failed += 1
+                        continue
                     overdue += 1
                 self.store.update_deadline(d["id"], notified=[*notified, "overdue"])
                 continue
@@ -1462,12 +1464,15 @@ class Engine:
             if night and not (night_high and severity == "high"):
                 deferred += 1
                 continue
-            self._notify_deadline(d, doc, days_left)
+            if not self._notify_deadline(d, doc, days_left):
+                failed += 1
+                continue
             sent += 1
             self.store.update_deadline(d["id"], notified=sorted({*[x for x in notified], *due}, key=lambda v: (isinstance(v, str), v)))
-        return {"sent": sent, "overdue": overdue, "deferred": deferred, "night": night}
+        return {"sent": sent, "overdue": overdue, "deferred": deferred, "failed": failed, "night": night}
 
-    def _notify_deadline(self, d: dict[str, Any], doc: Optional[dict[str, Any]], days_left: int, overdue: bool = False) -> None:
+    def _notify_deadline(self, d: dict[str, Any], doc: Optional[dict[str, Any]], days_left: int, overdue: bool = False) -> bool:
+        """Send the reminder; False when no channel took it (the lead day stays pending and the next run tries again)."""
         es = self.lang() == "es"
         day = parse_iso(d["date"]) or self.today()
         pretty = human_day(day, es)
@@ -1492,13 +1497,16 @@ class Engine:
                 "external_key": d.get("external_key") or None}
         event = {"id": dedupe, "type": type_, "severity": severity, "title": title[:200], "summary": " · ".join(p for p in parts if p),
                  "url": self.link_to(doc["id"]) if doc else (d.get("url") or ""), "bus": bus, "data": data}
-        self._send(event, list(DEADLINE_CHANNELS), doc_id=doc["id"] if doc else None, deadline_id=d["id"], dedupe=dedupe)
+        if not self._send(event, list(DEADLINE_CHANNELS), doc_id=doc["id"] if doc else None, deadline_id=d["id"], dedupe=dedupe) \
+                and not self.store.notified(dedupe):
+            return False
         # the bus event of the state (soon, overdue): once per deadline, date and state, whatever the lead day that triggered it
         marker = f"evt.{'overdue' if overdue else 'soon'}.{d['id']}.{d['date']}"      # a new date is a new state
         if self.setting(marker) == "":
             self.set(marker, "1")
             if self.setting("notify.hub.enabled", "1") != "0":
                 self._emit_event(bus, {k: data[k] for k in ("deadline_id", "title", "due", "days_left", "kind", "doc_id")})
+        return True
 
     def _send(self, event: dict[str, Any], channels: list[str], *, doc_id: Optional[str], deadline_id: Optional[str], dedupe: str) -> bool:
         if self.store.notified(dedupe):
@@ -1507,9 +1515,11 @@ class Engine:
             results = self.notifier.send(event, channels)
         except Exception as exc:  # noqa: BLE001
             results = [{"channel": "all", "ok": False, "error": type(exc).__name__}]
+        # every channel failed: the attempt is logged without its dedupe key, so the next run tries again
+        failed = bool(results) and not any(r.get("ok") for r in results)
         self.store.add_notification(doc_id=doc_id, deadline_id=deadline_id, type_=event["type"], severity=event["severity"], title=event["title"],
-                                    body=event.get("summary") or "", results=results, dedupe=dedupe)
-        return True
+                                    body=event.get("summary") or "", results=results, dedupe="" if failed else dedupe)
+        return not failed
 
     # ================================================================== housekeeping
     def housekeeping(self) -> dict[str, Any]:
