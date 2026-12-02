@@ -90,9 +90,9 @@ The Faustus mail helper is the family's `hoard_link/mail_helper.py`: `fam_mail.F
 
 ## Tools, API and MCP
 
-`agent_tools.TOOLS` is the app's tool catalogue. `GET /api/agent/tools` lists the tools and `POST /api/agent/call` runs them with a bearer token. Agent results can be capped and recognised identifiers are masked by default. `mcp_server.py` exposes these tools over stdio as `kafka-hoard`. [API.md](API.md) is generated from the catalogue.
+`agent_tools.TOOLS` is the app's tool catalogue. `GET /api/agent/tools` lists the tools and `POST /api/agent/call` runs them with a bearer token. Agent results can be capped and recognised identifiers are masked by default. `mcp_server.py` exposes these tools over stdio as `kafka-hoard`. [API.md](API.md) is generated from the catalogue. `tests/test_manifest.py` checks that it is up to date by running `scripts/gen_api_doc.py --check`.
 
-The local UI uses `GET /api/ui/tools` and `POST /api/ui/call` with the same handlers, without the agent result cap, masking or write reason. The server binds to loopback by default and the request guard checks local and explicitly allowed origins. The [UI route reference](API.md#rest-routes-for-the-ui) covers health, status, deadline dashboard, document upload and preview, and workshop uploads, status and downloads. The local API also exposes document structure, OCR settings and dossiers.
+`GET /api/ui/tools` lists the tool names. The bundled UI calls the same tool handlers as the agent API through `POST /api/ui/call`, which returns uncapped, unmasked results and accepts writes without a reason. The server binds to loopback by default and the request guard checks local and explicitly allowed origins. The [UI route reference](API.md#rest-routes-for-the-ui) covers health, status, deadline dashboard, document upload and preview, and workshop uploads, status and downloads. The local API also exposes document structure, OCR settings and dossiers.
 
 - `GET /api/documents/{doc_id}/structure` reads stored structure. `POST` to the same route rebuilds it. `GET /api/documents/{doc_id}/structure.{fmt}` exports `md`, `xlsx` or `csv`.
 - `GET /api/ocr` reports OCR status. `POST /api/ocr/engine` changes the engine selection.
@@ -100,7 +100,7 @@ The local UI uses `GET /api/ui/tools` and `POST /api/ui/call` with the same hand
 
 Agent writes require a `reason` and are recorded in `agent_journal.jsonl` in the data folder. `GET /api/agent/journal` reads the history and `POST /api/agent/undo` previews or undoes a session. `agent_undo.py` supplies the per-tool undo hooks and the set of draft-safe tools. With the main app token, use `GET /api/agent/tokens` to list scoped tokens, `POST /api/agent/tokens` to mint one and `DELETE /api/agent/tokens/{token_id}` to revoke one.
 
-`workshop/printcraft.py` resolves the native worker built by `scripts/build_pdf_engine.py` from `native/pdf`. Native operations have primary `pdf_*` names and historical `printcraft_*` aliases. The worker edits copies and saves revisions with receipts linked to the source document and its prior revisions. Use `pdf_catalog` for operation schemas and `pdf_artifacts` for saved results. The standard workshop remains available without the native worker. See [native/pdf/README.md](../native/pdf/README.md) for build and dependency details.
+`workshop/printcraft.py` resolves the native worker built by `scripts/build_pdf_engine.py` from `native/pdf`. Native operations have primary `pdf_*` names and historical `printcraft_*` aliases. The worker edits copies and saves revisions with receipts. Each receipt records the output's SHA-256 and the input file's SHA-256 when there is one. It includes the archived source document ID when available and the parent revision ID when the input is a saved revision. Use `pdf_catalog` for operation schemas and `pdf_artifacts` for saved results. The standard workshop remains available without the native worker. See [native/pdf/README.md](../native/pdf/README.md) for build and dependency details.
 
 ## Workshop
 
