@@ -364,7 +364,7 @@ class Services:
         later = [c for c in open_rows if c["days_left"] is not None and c["days_left"] > MONTH_DAYS]
         done = self.deadline_cards(self.store.deadlines(states=[M.DONE, M.DISMISSED], limit=10, newest_first=True))
         last_visit = float(self.db.get_setting("dashboard.last_visit_ts", "0") or 0)
-        news = [n for n in self.store.notifications(limit=30) if n["ts"] > last_visit and n["type"] != M.N_DOC]
+        news = self.store.notice_news([n for n in self.store.notifications(limit=30) if n["ts"] > last_visit and n["type"] != M.N_DOC])
         recent = [self.doc_card(d) for d in self.store.documents(limit=8, exclude_archived=True)]
         review_mails = [{k: m.get(k) for k in ("message_id", "ts", "from_address", "subject", "snippet", "score", "reasons")}
                         for m in self.store.mails(kind=["maybe"], state=["new"], limit=10)]

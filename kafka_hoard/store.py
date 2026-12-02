@@ -27,6 +27,19 @@ DL_FIELDS = ("doc_id", "kind", "title", "date", "basis", "evidence", "page", "co
 MAIL_JSON = ("doc_ids", "attachments", "reasons")
 
 
+RETRY_PREFIX = "retry:"
+# The logical notice of a notification row: the failed attempts of a send are logged under ``retry:<dedupe>`` and belong to
+# the same notice as the row finally logged under ``<dedupe>``; a row without a dedupe key is a notice of its own.
+NOTICE_KEY_SQL = ("(CASE WHEN dedupe LIKE 'retry:%' THEN substr(dedupe, 7) "
+                  "WHEN dedupe = '' THEN 'row:' || id ELSE dedupe END)")
+
+
+def notice_key(dedupe: str, row_id: Any) -> str:
+    if dedupe.startswith(RETRY_PREFIX):
+        return dedupe[len(RETRY_PREFIX):]
+    return dedupe or f"row:{row_id}"
+
+
 def _loads(value: Any, default: Any) -> Any:
     if not isinstance(value, str):
         return value if value is not None else default
@@ -511,6 +524,19 @@ class Store:
             out.append(data)
         return out
 
+    @staticmethod
+    def notice_news(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """One entry per logical notice, newest first: the attempts logged under ``retry:<dedupe>`` and the final row of the
+        same notice are a single piece of news (the rows themselves stay in the notification log)."""
+        seen: set[str] = set()
+        out = []
+        for row in rows:
+            key = notice_key(row.get("dedupe") or "", row.get("id"))
+            if key not in seen:
+                seen.add(key)
+                out.append(row)
+        return out
+
     def mark_notifications_seen(self, before: float) -> int:
         return self.db.execute("UPDATE notifications SET seen = 1 WHERE seen = 0 AND ts <= ?", (before,)).rowcount
 
@@ -539,5 +565,5 @@ class Store:
             "series": one("SELECT COUNT(*) FROM series"),
             "mails": one("SELECT COUNT(*) FROM mails"),
             "mails_review": one("SELECT COUNT(*) FROM mails WHERE kind = 'maybe' AND state = 'new'"),
-            "unseen_notifications": one("SELECT COUNT(*) FROM notifications WHERE seen = 0"),
+            "unseen_notifications": one("SELECT COUNT(DISTINCT " + NOTICE_KEY_SQL + ") FROM notifications WHERE seen = 0"),
         }
