@@ -5,19 +5,18 @@
  watched folders ───┼──► engine.ingest ──► files.py (content-addressed store, SHA-256, original never modified)
  mail attachments ──┤        │
  pasted text ───────┘        ▼
- mail/source.py          readers.py  PDF text layer (pypdfium2) · OCR (ocr/, optional rapidocr, winocr, light-ocr or tesseract) · images · .eml · .docx · HTML · text
- (Faustus's Python,          │ pages
-  stdlib only)               ▼
+ mail/source.py          readers.py  PDF text layer (pypdfium2) · optional OCR · images · .eml · .docx · .pptx · HTML · text
+                             │ pages
                      extract/pipeline.py ── texts · kinds · issuers · refs · amounts · dates · periods · deadlines · rules
                              │ Extraction (kind, issuer, ref, amount, facts with evidence, deadline drafts)
-                             ▼  (optional: extract/llm.py asks a local model when the rules are unsure; answers are validated)
+                             ▼  (optional model pass for documents left in review)
  store.py / db.py (SQLite WAL + FTS5: documents, pages, deadlines, series, mails, notifications, runs, settings)
         ▲                    │
         │                    ├──► engine.run_reminders ──► notify/ (toast, family bus, ntfy, Telegram, email via Faustus)
  services.py (wiring,        └──► series + price alerts · recurring roll · Phileas sync · housekeeping
  dashboard, settings)
         ▲
- agent_tools.py: one catalogue (319 tools including historical PDF aliases) ──► api/agent.py (shared agent router, Bearer token, masked) · api/ui.py (local, unmasked) · mcp_server.py (stdio)
+ agent_tools.py: catalogue ──► api/agent.py (shared agent router, Bearer token, masked) · api/ui.py (local, unmasked) · mcp_server.py (stdio)
  scheduler.py (shared lane scheduler): lane "ingest" (folder and mail scans) · lane "reminders" (reminder run every 10 min, housekeeping hourly)
 ```
 
@@ -26,18 +25,18 @@
 | Path | Role |
 |---|---|
 | `kafka_hoard/main.py` | App factory: guard middleware, error handlers, routers, single-page client |
-| `kafka_hoard/config.py` | Process settings from the environment (`KAFKA_*`) and `.env`; paths under `data/` |
+| `kafka_hoard/config.py` | Process settings from the environment, notification and mail settings from `.env`, paths under the data folder |
 | `kafka_hoard/db.py`, `store.py` | Schema and migrations; every query. WAL, FTS5 `pages_fts` (unicode61, accent-insensitive) |
 | `kafka_hoard/files.py` | Content-addressed originals: `files/<sha[:2]>/<sha256>.<ext>`; the same bytes are stored once |
 | `kafka_hoard/readers.py` | Bytes to text per page; page splitting; notes when a page could not be read |
 | `kafka_hoard/ocr/` | Optional OCR behind one `Ocr` class: backends `indra`, `winocr`, `rapidocr`, `light-ocr`, `tesseract` chosen by `select_ocr` (the setting `ocr.engine`: `auto` = Indra then the rest, `indra`, `current` = the rest); blocks with confidence, Markdown and layout for Indra; one image that Indra fails on is read by the next engine; reports unavailable instead of failing |
-| `kafka_hoard/docsvc.py` | The family document services (`doc_extract`, `ocr_image`, `ocr_file`, `ocr_engine`, `ocr_pdf`, `ocr_status`) and their in-memory job table |
+| `kafka_hoard/docsvc.py` | Family document extraction, OCR, tables and job status |
 | `kafka_hoard/extract/` | Pure functions from text to an `Extraction`; see below |
 | `kafka_hoard/bizdays.py` | Spanish working days, holidays, regions, extra holidays |
 | `kafka_hoard/engine.py` | Ingestion, reprocessing, deadlines, reminders, series, price alerts, mail, folders, Phileas, housekeeping |
 | `kafka_hoard/services.py` | Wires everything from a `Config`; settings and secrets; dashboard and detail views |
 | `kafka_hoard/agent_tools.py` | The tool catalogue: name, description, pydantic arguments, annotations, handler |
-| `kafka_hoard/api/` | REST: `agent.py` (tools for assistants), `ui.py` (dashboard, UI calls), `documents.py` (upload, file, page image), `workshop.py` (upload, download, status), `health.py` (the shared probe plus Kafka's counts and `/api/status`) |
+| `kafka_hoard/api/` | REST routes for agents, the UI and the health and status probes. See [the HTTP reference below](#tools-api-and-mcp). |
 | `kafka_hoard/workshop/` | The document workshop: `service.py` (the operations and where results go), `pdfops.py` (pypdf), `imagetools.py`, `ranges.py` and `names.py` (thin layers over the commons' image ladder, page ranges and safe names), `external.py` (Ghostscript, Word, LibreOffice), `jobs.py` (upload jobs, 7-day purge), `proc.py` (injectable `Env` over the commons' process runner: the whole tree is killed on timeout, no console window on Windows) |
 | `kafka_hoard/privacy.py` | Masking of DNI/NIE, IBAN, cards and phones for assistants, over the commons' checksum-aware scanner (a DNI with a wrong letter is left alone) |
 | `kafka_hoard/paths.py`, `util.py`, `errors.py` | Path safety over the commons (Windows-aware), the few id and date helpers that stay, `KafkaError` as a subclass of the commons' `AppError` |
@@ -47,7 +46,7 @@
 | `kafka_hoard/agenda.py` | The family agenda: open deadlines as agenda items with kind and priority |
 | `kafka_hoard/taxpack.py` | The tax return folder: classification by kind and text, copies, index, CSV, missing certificates, Ledger's year summary |
 | `kafka_hoard/hoard_link/` | Vendored family library (event bus, calls to other apps, request guard, error handlers, PWA files, page server, launcher, agent kit, MCP bridge, notify channels, mail router, money, dates, text and the rest of the commons). Not edited here |
-| `mcp_server.py` | stdio bridge (the commons' `CatalogBridge`): proxies to the running app, starts it when needed; PDF and image tools wait up to 175 s |
+| `mcp_server.py` | Stdio bridge (the commons' `CatalogBridge`) to the local app, with configurable start on demand |
 | `client/` | React 19 + Vite 6 + Tailwind 4 UI; built into `kafka_hoard/static` |
 
 ## Ingestion
@@ -83,7 +82,7 @@ Deadlines of other apps carry `source` (the app id) and `external_key` (unique t
 
 ## Series and prices
 
-Insurance, subscriptions and optionally utility bills with the same issuer and stable reference join a series. A new document with an amount that differs by the configured percentage from the previous one raises a `price_change` notification; `series_list` and `price_history` show the evolution.
+Documents can join a series by issuer and stable reference. Insurance policies, subscriptions and utility bills can also join by issuer and kind when they have no reference. `series_list` and `price_history` show changes across periods. See [the price alert rules](RULES.md#price-changes).
 
 ## Mail
 
@@ -91,9 +90,17 @@ The Faustus mail helper is the family's `hoard_link/mail_helper.py`: `fam_mail.F
 
 ## Tools, API and MCP
 
-`agent_tools.TOOLS` is the single catalogue. `GET /api/agent/tools` and `POST /api/agent/call` serve it to assistants with the bearer token from `data/mcp-token`: results are capped and personal identifiers are masked unless `reveal` is set. `POST /api/ui/call` serves the same handlers to the bundled UI uncapped and unmasked (the app only listens on 127.0.0.1 and the guard rejects cross-site requests). `mcp_server.py` exposes the catalogue over stdio as the `kafka-hoard` server and proxies to the running app. `docs/API.md` is generated from the catalogue by `scripts/gen_api_doc.py`; a test fails when it is out of date. The agent route is accountable (HoardLink 0.8.2): `reasons=True` makes every write tool need a `reason`; writes are journaled in `data/agent_journal.jsonl`; `kafka_hoard/agent_undo.py` holds, per tool, the `capture` (state before), `track` (objects touched and a fingerprint) and `undo` hooks that `POST /api/agent/undo` uses, plus the set of `draftSafeHint` tools a `drafts` token may call. The UI route (`/api/ui/call`) is not an agent and needs no reason. Documents and their deadlines are one unit for conflicts; the fingerprint ignores `notified` and the extraction timestamps.
+`agent_tools.TOOLS` is the app's tool catalogue. `GET /api/agent/tools` lists the tools and `POST /api/agent/call` runs them with a bearer token. Agent results can be capped and recognised identifiers are masked by default. `mcp_server.py` exposes these tools over stdio as `kafka-hoard`. [API.md](API.md) is generated from the catalogue.
 
-`workshop/printcraft.py` hosts `KafkaPdf` and the historical `PrintCraft` import alias. It resolves only the owned `native/bin/kafka-pdf-worker`, built from 26 incorporated engine crates and local patched PDF libraries. `kafka-pdf-batch/v1` batches run within a copied workspace; `kafka-pdf-result/v1` returns JSON results and real rendered PNG files. Every saved artifact keeps the existing receipt table and source/output hashes. The 123 operations have primary `pdf_*` names and historical `printcraft_*` aliases with the same handlers and schemas; four own workflow/catalogue/status/history names bring the full catalogue to 319. Legacy executable settings and environment variables are ignored for execution, preserving their stored values. Font/script and optional OCR/Office dependencies retain their existing limitations. Native source provenance, notices, locked dependencies and the build command live in `native/pdf`.
+The local UI uses `GET /api/ui/tools` and `POST /api/ui/call` with the same handlers, without the agent result cap, masking or write reason. The server binds to loopback by default and the request guard checks local and explicitly allowed origins. The [UI route reference](API.md#rest-routes-for-the-ui) covers health, status, deadline dashboard, document upload and preview, and workshop uploads, status and downloads. The local API also exposes document structure, OCR settings and dossiers.
+
+- `GET /api/documents/{doc_id}/structure` reads stored structure. `POST` to the same route rebuilds it. `GET /api/documents/{doc_id}/structure.{fmt}` exports `md`, `xlsx` or `csv`.
+- `GET /api/ocr` reports OCR status. `POST /api/ocr/engine` changes the engine selection.
+- [Dossier routes](DOSSIER.md) list, create, read, refresh and delete dossiers and compare requirements.
+
+Agent writes require a `reason` and are recorded in `agent_journal.jsonl` in the data folder. `GET /api/agent/journal` reads the history and `POST /api/agent/undo` previews or undoes a session. `agent_undo.py` supplies the per-tool undo hooks and the set of draft-safe tools. With the main app token, use `GET /api/agent/tokens` to list scoped tokens, `POST /api/agent/tokens` to mint one and `DELETE /api/agent/tokens/{token_id}` to revoke one.
+
+`workshop/printcraft.py` resolves the native worker built by `scripts/build_pdf_engine.py` from `native/pdf`. Native operations have primary `pdf_*` names and historical `printcraft_*` aliases. The worker edits copies and saves revisions with receipts linked to the source document and its prior revisions. Use `pdf_catalog` for operation schemas and `pdf_artifacts` for saved results. The standard workshop remains available without the native worker. See [native/pdf/README.md](../native/pdf/README.md) for build and dependency details.
 
 ## Workshop
 
@@ -103,7 +110,7 @@ Inputs are an absolute path or a document id. Results never overwrite: files are
 
 ## Client
 
-Hash routing (`#/plazos`, `#/documentos`, `#/documentos/<id>?p=2`, `#/revision`, `#/taller`, `#/ajustes`). Strings are in `client/src/i18n.js` as `[español, English]` pairs. Colours come from the shared `hoard-theme.css` (vendored unchanged from the family) selected by `data-hoard-app="kafka"`. A shared `version` counter, bumped by `changed()`, refreshes every page after any change. Files can be dropped anywhere on the window.
+Hash routing uses `#/plazos`, `#/documentos`, `#/documentos/<id>?p=2`, `#/expedientes`, `#/revision`, `#/taller` and `#/ajustes`. Strings are in `client/src/i18n.js` as `[español, English]` pairs. Colours come from the shared `hoard-theme.css`, selected by `data-hoard-app="kafka"`. The app refreshes mounted views on changes. Files can be dropped on the page, with the workshop handling its own drop zones.
 
 ## Data
 
@@ -114,7 +121,7 @@ Everything lives in `data/` (or `KAFKA_DATA_DIR`): `kafka.db`, `files/` (origina
 - **Notifications.** `notify.send` sends through the hub (`fam_notify`) when `notify.via` is `auto` and the hub is up, or `hub`; any failure in `auto` falls back to the own channels and leaves a failed `hub_notify` marker. `own` never calls the hub.
 - **Mail.** `mail.source.MailSource` wraps `fam_mail.MailRouter`: it reads from the hub's mail gateway (interest registered with the paperwork words and attachments, watermark `mail.hub_since_id` that moves only after the scan is filed, attachments copied into Kafka's own mail cache) or from the Faustus helper. The helper requires both the installation's Hub and its data. The defaults are the loopback Hub on port 8810 and Kafka's own `data` folder. The installed service can add Hub origins (`HOARD_MAIL_REAL_HUB_URLS`, comma-separated) and absolute data roots (`HOARD_MAIL_REAL_DATA_DIRS`, separated by `;` on Windows and `:` on POSIX). The roots include their descendants. Test Hubs and test data use the gateway when available. Without a gateway they report that mail is disabled (`mail.isolated`, `mail.last_error`). Each filed mail is claimed with the document reference.
 - **Agenda.** `agenda.items` feeds `GET /api/family/agenda` (installed in `main.py`); the manifest announces it with `x-family.agenda`.
-- **Events.** Emitted by the engine: `kafka.document.archived`, `kafka.warranty.created`, `kafka.deadline.created`, `kafka.deadline.soon` and `kafka.deadline.overdue`. The last two go once per deadline, date and state (markers in the settings table). History is quiet, so none are emitted for old documents.
+- **Events.** The engine publishes `kafka.document.archived`, `kafka.warranty.created` and `kafka.deadline.created`. Its notification events include `kafka.document.added`, `kafka.price.change`, `kafka.deadline.soon` and `kafka.deadline.overdue`.
 - **Ledger link.** `engine.link_ledger` asks Ledger's `tx_find`, links one strong match (score of 0.8 or more, and only one) with `tx_attach_doc` and a reference, and keeps the movement in the document's facts (`ledger_tx`). `retry_ledger_links` runs from housekeeping once a day for documents of the last 45 days.
 - **Cross-app tools.** `deadline_add` (idempotent by `source_ref` and title), `deadlines_from_minutes` (Funes `minutes_get`), `tax_pack`, `document_link_tx`. Calls to other apps go through `Engine._fcall`, which never raises.
 
