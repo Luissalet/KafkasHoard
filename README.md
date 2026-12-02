@@ -16,7 +16,7 @@ It is one app of the Hoard family. It runs locally, keeps its data in `data/` by
 - Drop files on the page, put them in a watched folder (default `data/inbox`), or connect the hub's mail gateway or a mail account configured in Faustus. Kafka files relevant PDF and image attachments and can file the message body when there is no suitable attachment. The mail source handles the account password.
 - Formats include PDF (with OCR for scanned pages when an engine is available), images (PNG, JPEG, WebP, HEIC, TIFF, BMP, GIF), `.eml`, `.docx`, `.pptx` (one page per slide, with speaker notes), HTML and plain text. Originals are stored once by SHA-256.
 - Rules classify documents without a model (invoice, receipt, bill, contract, insurance, warranty, tax, official notice, fine, vehicle/ITV, identity, subscription, payslip, bank, instruction manual). They extract the issuer, reference, amount, billing period and recognised dates with their roles, such as issue, due, renewal, effect, purchase, delivery, expiry, notification, next ITV or end of commitment. Extracted facts can carry supporting quotes and page numbers.
-- Documents left in review and mail flagged as possible paperwork can be checked in Revisión. Corrections to extracted document fields and edited deadline dates and titles are kept when a document is read again.
+- Documents left in review and mail flagged as possible paperwork can be checked in Revisión. Kafka keeps corrections to extracted fields when it reads a document again. It also keeps the title, date, reminder lead days and recurrence of edited deadlines.
 - The first mail scan and old files are filed quietly, with past deadlines created as done, so you only hear about what is still ahead.
 
 **Deadlines and reminders**
@@ -27,7 +27,7 @@ It is one app of the Hoard family. It runs locally, keeps its data in `data/` by
 - Other family apps (for example home maintenance) send their own deadlines with a source and external key; sending again updates instead of duplicating, and what you change or dismiss here wins.
 
 **Series, warranties and search**
-- Documents can form a series by issuer and stable reference, or by issuer and kind for supported recurring documents without a reference. Insurance and subscriptions can trigger an alert when the price rises by 5% or more (configurable). Alerts for bills can be enabled in Settings.
+- Documents can form a series by issuer and stable reference, or by issuer and kind for supported recurring documents without a reference. Insurance and subscriptions can trigger an alert when the price rises by 5% or more (configurable). Alerts for utility bills can be enabled in Settings.
 - Full-text search (SQLite FTS5, accent-insensitive) across stored page text returns snippets with document and page, optionally restricted to given documents. `warranty_check` lists active warranties with their end dates.
 - Instruction manuals are stored and searchable and never create a deadline.
 - Compare two archived versions of a document with citations to both ([docs/DOCUMENT_COMPARE.md](docs/DOCUMENT_COMPARE.md)).
@@ -41,7 +41,7 @@ It is one app of the Hoard family. It runs locally, keeps its data in `data/` by
 **Workshop (Taller)**
 - Merge PDFs, split by page, ranges or every N pages, extract, delete, rotate or reorder pages, compress (Ghostscript if installed, otherwise a built-in compressor, with an optional size target), set or remove a password (AES-256 when encrypting), stamp a text watermark, view and edit metadata, convert photos or Word, ODT and RTF documents to PDF, and render PDF pages as images. The workshop also compresses PNG, JPEG and WebP files to a target size and exports structured Markdown and tables (XLSX or CSV) from PDFs or images, using OCR for scans.
 - The standard workshop runs with the Python dependencies. Build Kafka's optional native PDF engine with `python scripts/build_pdf_engine.py` (requires Rust) to edit paragraphs, run sequences of PDF edits and inspect or download saved revisions. Its agent catalogue also covers bookmarks, forms, annotations, signatures, redaction and accessibility. See [docs/API.md](docs/API.md) for the available operations.
-- File results can be downloaded, and standard PDF results can be filed in Kafka. File operations write new outputs and keep their inputs intact.
+- Workshop result cards show input and output sizes when both are available. File results can be downloaded, and standard PDF results can be filed in Kafka. File operations write new outputs and keep their inputs intact.
 
 **Document reading for the family**
 - Other apps call Kafka through the hub for document reading and pass local paths: `doc_extract` (including PDF, images, word-processing documents, presentations, mail, HTML, text, spreadsheets and supported archives), `ocr_image`, `ocr_file`, `ocr_pdf`, `ocr_engine`, `ocr_status`, `ocr_tables` and `doc_structure`. `ocr_status` can poll an OCR job.
