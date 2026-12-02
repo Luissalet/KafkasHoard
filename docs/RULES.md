@@ -91,7 +91,7 @@ Once the day of a notice has come, one notification is sent for the deadline (th
 
 ## Price changes
 
-Insurance, subscriptions and (with `prices.bills`) utility bills of the same issuer and reference form a series. When the amount of a new document differs from the previous one by `prices.alert_pct` (5 % by default) or more, a `price_change` notification is sent with the old and new amount.
+Insurance, subscriptions and utility bills can form a series by issuer and reference, or by issuer and kind when there is no reference. A recent document can trigger a `price_change` notification when the latest price rises by `prices.alert_pct` (5% by default) or more. Utility bill alerts additionally require `prices.bills`.
 
 ## Family links
 

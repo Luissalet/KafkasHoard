@@ -1,96 +1,99 @@
 # Kafka's Hoard
 
-Archivador local de papeleo: lee tus facturas, contratos, pólizas, recibos y cartas oficiales, extrae los importes y fechas que importan, los convierte en plazos y te avisa antes de cada uno.
+Archivo local de facturas, contratos, pólizas de seguros, recibos y cartas oficiales, con extracción de importes y fechas, plazos y avisos.
 
 [English version](README.md)
 
 ## Qué es
 
-Kafka's Hoard lee facturas, contratos, pólizas de seguro, recibos, garantías, cartas de Hacienda, de Tráfico o del ayuntamiento, multas, informes de la ITV y documentos de identidad. Averigua quién emitió cada uno, los importes y cada fecha con su papel, convierte esas fechas en plazos (contando días hábiles españoles donde la ley lo hace), te avisa antes de cada uno y responde preguntas citando el documento y la página.
+Kafka's Hoard lee facturas, contratos, pólizas de seguros, recibos, garantías, cartas de Hacienda, Tráfico o el ayuntamiento, multas, informes de la ITV y documentos de identidad. Identifica emisores, importes y fechas con su función, convierte las fechas y periodos compatibles en plazos con calendarios de días hábiles españoles cuando corresponde, envía avisos y reúne respuestas con citas a los documentos de origen.
 
-Es una app de la familia Hoard. Funciona en tu PC, guarda sus datos en `data/`, trabaja sola en el navegador y puede manejarla un asistente por MCP.
+Es una app de la familia Hoard. Se ejecuta en local, guarda sus datos en `data/` por defecto, funciona por sí sola en el navegador y un asistente puede manejarla por MCP.
 
 ## Qué hace
 
 **Lectura de documentos**
-- Arrastra archivos a la página, déjalos en una carpeta vigilada (por defecto `data/inbox`) o deja que lea la cuenta de correo configurada en Faustus o la pasarela de correo del hub: los adjuntos PDF e imagen se archivan y la contraseña del correo nunca sale de Faustus.
-- Formatos: PDF (capa de texto, con OCR para páginas escaneadas si está instalado el paquete opcional de OCR), imágenes (PNG, JPEG, WebP, HEIC, TIFF, BMP, GIF), `.eml`, `.docx`, `.pptx` (una página por diapositiva, con notas del orador), HTML y texto plano. Cada archivo se guarda una sola vez por SHA-256 y el original nunca se modifica.
-- Unas reglas, sin necesidad de modelo, clasifican el documento (factura, recibo, suministro, contrato, seguro, garantía, impuestos, notificación oficial, multa, vehículo/ITV, identidad, suscripción, nómina, banco, manual de instrucciones), nombran al emisor, eligen la referencia, el importe y el periodo de facturación y encuentran cada fecha con su papel (emisión, vencimiento, renovación, efecto, compra, entrega, caducidad, notificación, próxima ITV, fin de permanencia). Cada dato conserva su evidencia: la cita y la página.
-- Los documentos dudosos y los correos que podrían ser papeleo van a una lista de revisión: aceptar, cambiar o ignorar. Tu edición de cualquier campo siempre gana al releer.
+- Arrastra archivos a la página, déjalos en una carpeta vigilada (`data/inbox` por defecto) o conecta la pasarela de correo del hub o una cuenta de correo configurada en Faustus. Kafka archiva los PDF y las imágenes pertinentes y puede archivar el cuerpo del mensaje si no hay un adjunto adecuado. El origen del correo se encarga de la contraseña de la cuenta.
+- Entre los formatos admitidos están PDF (con OCR para páginas escaneadas si hay un motor disponible), imágenes (PNG, JPEG, WebP, HEIC, TIFF, BMP, GIF), `.eml`, `.docx`, `.pptx` (una página por diapositiva, con notas del ponente), HTML y texto plano. Los originales se guardan una sola vez por SHA-256.
+- Las reglas clasifican documentos sin modelo (factura, recibo, factura de suministro, contrato, seguro, garantía, impuesto, notificación oficial, multa, vehículo/ITV, identidad, suscripción, nómina, banco, manual de instrucciones). Extraen el emisor, la referencia, el importe, el periodo de facturación y las fechas reconocidas con su función, como emisión, vencimiento, renovación, efecto, compra, entrega, caducidad, notificación, próxima ITV o fin de permanencia. Los datos extraídos pueden incluir la cita y su página.
+- En Revisión puedes comprobar los documentos pendientes y los correos que podrían ser documentación. Al volver a leer un documento se conservan las correcciones a los campos extraídos y a las fechas y los títulos de los plazos.
 - El primer escaneo del correo y los archivos antiguos se archivan sin avisos y sus plazos pasados se crean como hechos, de modo que solo oyes hablar de lo que aún está por venir.
 
 **Plazos y recordatorios**
-- Vencimientos de pago, renovaciones, último día para cancelar una renovación, fin de la garantía legal de 3 años, fin de un periodo de permanencia, los 20 días naturales para pagar una multa de tráfico con descuento o presentar alegaciones, plazos de respuesta a la administración en días hábiles, caducidad del DNI y próxima ITV. «¿Por qué esta fecha?» muestra la regla, la fecha base, los días contados y la cita; véase [docs/RULES.md](docs/RULES.md).
-- Días de antelación por tipo de plazo que puedes cambiar. Un aviso por plazo y pasada, los vencidos una vez, nada por la noche (23:00-07:00 por defecto; los urgentes pueden pasar).
+- Vencimientos de pago, renovaciones, último día para cancelar una renovación, fin de garantía (tres años por defecto, con posibilidad de cambiarlo), fin de permanencia, plazos de multas de tráfico (20 días naturales por defecto), plazos de respuesta administrativa, caducidad del documento de identidad y próxima ITV. «¿Por qué esta fecha?» muestra la regla y la cita cuando la hay. Véase [docs/RULES.md](docs/RULES.md).
+- Los días de antelación se ajustan por tipo de plazo. En cada ejecución se envía como máximo un aviso por plazo. El aviso de vencimiento se envía una vez, hasta 14 días después. Las horas de silencio son de 23:00 a 07:00 por defecto y pueden dejar pasar los avisos urgentes.
 - Canales: aviso de Windows, el hub de la familia Hoard, ntfy, Telegram y correo. Los plazos recurrentes pasan a la siguiente ocurrencia al marcarlos como hechos.
 - Los calendarios de días hábiles cubren los festivos nacionales y las comunidades de Madrid, Cataluña, Andalucía, Valencia, Galicia y País Vasco, más los festivos extra que añadas.
 - Otras apps de la familia (por ejemplo, mantenimiento del hogar) envían sus plazos con un origen y una clave externa; reenviar actualiza en lugar de duplicar, y lo que cambias o descartas aquí prevalece.
 
 **Series, garantías y búsqueda**
-- Facturas, seguros y suscripciones del mismo emisor y referencia forman una serie con historial de precios; un cambio de precio del 5 % o más (configurable) genera un aviso.
-- La búsqueda de texto completo (SQLite FTS5, sin acentos) en todas las páginas devuelve fragmentos con documento y página, opcionalmente limitada a ciertos documentos. `warranty_check` dice si una compra sigue en garantía y hasta cuándo.
+- Los documentos pueden formar series por emisor y referencia estable, o por emisor y tipo cuando son documentos recurrentes compatibles sin referencia. Los seguros y las suscripciones pueden generar un aviso si el precio sube un 5 % o más (configurable). Los avisos de facturas de suministros se pueden activar en Ajustes.
+- La búsqueda de texto completo (SQLite FTS5, sin acentos) sobre el texto guardado de las páginas devuelve fragmentos con documento y página y se puede limitar a ciertos documentos. `warranty_check` lista las garantías vigentes y cuándo terminan.
 - Los manuales de instrucciones se guardan y se pueden buscar, y nunca crean un plazo.
 - Comparar dos versiones archivadas de un documento con citas a ambos ([docs/DOCUMENT_COMPARE.md](docs/DOCUMENT_COMPARE.md)).
-- Dosieres: para una pregunta y un conjunto de documentos archivados, pasajes con citas `[d_id · p. N · l. M]` más fechas, importes, duraciones y obligaciones leídos con reglas fijas; las contradicciones se listan lado a lado y nunca se resuelven por ti. Un dosier se marca como caducado cuando cambia una fuente, y una comparación de requisitos alinea las cláusulas de dos versiones ([docs/DOSSIER.md](docs/DOSSIER.md)).
+- Los expedientes reúnen pasajes citados (`[d_id · p. N · l. M]`), fechas, importes, duraciones, porcentajes y obligaciones de documentos archivados mediante reglas fijas. Muestran las posiciones enfrentadas y señalan las fuentes que se han modificado o eliminado. La comparación de requisitos alinea las cláusulas de dos documentos. Véase [docs/DOSSIER.md](docs/DOSSIER.md).
 
 **Enlaces con otras apps**
 - Las facturas y recibos con importe y fecha se cotejan con el libro de cuentas; cuando exactamente un movimiento puntúa 0,8 o más se enlaza, y puedes elegir uno a mano si ninguno está claro.
-- Las tareas con fecha de actas de reuniones que son tuyas se convierten en plazos; las compras entregadas del seguimiento de envíos crean sus plazos de garantía.
-- Una carpeta de la declaración de la renta del año natural: el papeleo habitual, un índice, un CSV, el resumen anual del libro de cuentas y la lista de certificados que faltan.
+- Se pueden importar como plazos las tareas con fecha que tienes asignadas o que figuran sin responsable en actas de reuniones. El seguimiento de envíos puede añadir plazos de garantía de las compras entregadas que cumplen los requisitos.
+- Prepara una carpeta o ZIP de la renta del año natural con los documentos pertinentes, un índice, un CSV, el resumen del libro de cuentas si está disponible y la lista de certificados que faltan.
 
 **Taller**
-- Unir PDF, dividir por página, rangos o cada N páginas, extraer, borrar, girar o reordenar páginas, comprimir (Ghostscript si está instalado, si no un compresor propio; opcionalmente hasta un tamaño objetivo), poner o quitar contraseña (AES-256), estampar una marca de agua de texto, editar título, autor, asunto y palabras clave, convertir fotos o Word, ODT y RTF a PDF, convertir páginas de PDF en imágenes, exportar Markdown estructurado y tablas a XLSX o CSV.
-- Kafka incluye su propio motor PDF nativo (`native/pdf`, se compila con `python scripts/build_pdf_engine.py` y necesita Rust). Sin él, solo las operaciones PDF no están disponibles.
-- Los resultados traen tamaños antes y después y botón de descarga; los resultados PDF pueden archivarse en Kafka. El taller nunca edita un archivo en el sitio.
+- Une PDF, divide por página, rangos o cada N páginas, extrae, elimina, gira o reordena páginas, comprime (Ghostscript si está instalado o el compresor incluido, con un tamaño objetivo opcional), pone o quita contraseñas (AES-256 al cifrar), estampa una marca de agua de texto, consulta y edita metadatos, convierte fotos o documentos de Word, ODT y RTF a PDF y convierte páginas de PDF en imágenes. El taller también comprime PNG, JPEG y WebP hasta un tamaño objetivo y exporta Markdown estructurado y tablas (XLSX o CSV) a partir de PDF o imágenes, con OCR para los escaneos.
+- El taller básico funciona con las dependencias de Python. Compila el motor PDF nativo opcional de Kafka con `python scripts/build_pdf_engine.py` (requiere Rust) para editar párrafos, encadenar cambios en PDF y consultar o descargar revisiones guardadas. Su catálogo para agentes también incluye marcadores, formularios, anotaciones, firmas, supresión de contenido y accesibilidad. Véanse las operaciones en [docs/API.md](docs/API.md).
+- Se pueden descargar los archivos resultantes y archivar en Kafka los PDF del taller básico. Las operaciones generan archivos nuevos y conservan intactos los originales.
 
 **Lectura de documentos para la familia**
-- Otras apps llaman a Kafka por el hub para extraer texto y hacer OCR y pasan rutas, nunca bytes: `doc_extract` (PDF, imágenes, `.docx`, `.eml`, HTML, texto, hojas de cálculo, archivos comprimidos), `ocr_image`, `ocr_file`, `ocr_pdf`, `ocr_engine`, `ocr_status` y `doc_structure`.
-- Motores de OCR: `indra`, `winocr`, `rapidocr`, `light-ocr` y `tesseract`, elegidos con el ajuste «Motor de OCR» (`auto`, `indra` o `current`); si el motor elegido falla en una imagen, la lee otro. Sin paquete de OCR, las páginas escaneadas se guardan y se marcan para revisión.
+- Otras apps llaman a Kafka a través del hub para leer documentos y pasan rutas locales: `doc_extract` (por ejemplo, PDF, imágenes, documentos de procesador de textos, presentaciones, correo, HTML, texto, hojas de cálculo y archivos comprimidos compatibles), `ocr_image`, `ocr_file`, `ocr_pdf`, `ocr_engine`, `ocr_status`, `ocr_tables` y `doc_structure`. `ocr_status` permite consultar el progreso de un trabajo de OCR.
+- Los motores de OCR incluyen `indra`, `winocr`, `rapidocr`, `light-ocr` y `tesseract`. En Ajustes, `auto` prueba Indra primero, `indra` lo elige como preferente y `current` usa los otros motores. Si Indra falla en una imagen, Kafka puede probar con los otros motores para esa imagen. Los escaneos sin texto legible pasan a revisión si el OCR no está disponible.
 
 **Privacidad**
-- Los números de DNI, IBAN, tarjeta y teléfono se enmascaran en lo que devuelve MCP salvo que pidas expresamente ese número. La interfaz local lo muestra todo.
+- Los números de DNI, NIE, IBAN, tarjeta y teléfono español que se reconocen se enmascaran por defecto en los resultados para asistentes. Las herramientas que admiten `reveal=true` pueden devolver el texto original. La interfaz local muestra los valores sin enmascarar.
 
 ## Pantallas
 
 En español por defecto, en inglés con un clic, tema oscuro.
 
-- **Plazos**: vencidos, esta semana, próximos 30 días y más adelante; marcar como hecho, posponer, editar, descartar, añadir a mano; novedades desde la última visita.
-- **Documentos**: subida arrastrando archivos a cualquier parte, lista con filtros por tipo y estado, búsqueda de texto completo con fragmentos.
-- **Detalle**: vista previa de la página, datos extraídos con evidencia, plazos con «¿por qué esta fecha?», series e historial de precios, movimiento enlazado del libro de cuentas.
-- **Revisión**: documentos y correos de los que las reglas no estaban seguras.
-- **Taller**: las operaciones del taller, cada una con zona de arrastre, opciones y tarjeta de resultado; más la tarjeta de la carpeta de la renta.
-- **Dosieres**: crear, refrescar y comparar dosieres.
-- **Ajustes**: carpetas del taller y vigiladas, origen del correo, comunidad del calendario, días de antelación, ruta de avisos y canales con botón de prueba, estado del OCR y del modelo, idioma, actividad reciente.
+- **Plazos**. Vencidos, esta semana, próximos 30 días y más adelante. Puedes marcar un plazo como hecho, posponerlo, editarlo, descartarlo o añadirlo a mano. También se muestran las novedades desde la última visita.
+- **Documentos**. Archivo mediante arrastrar y soltar, filtros por tipo, año y estado, y búsqueda de texto completo con fragmentos.
+- **Detalle**. Vista previa de la página, datos extraídos con evidencia, plazos con «¿Por qué esta fecha?», series e historial de precios, movimiento enlazado del libro de cuentas y acceso al taller para un PDF archivado.
+- **Revisión**. Documentos y correos de los que las reglas no estaban seguras.
+- **Taller**. Las operaciones del taller, cada una con zona de arrastre, opciones y tarjeta de resultado; más la tarjeta de la carpeta de la renta.
+- **Expedientes**. Crear, actualizar y eliminar expedientes, revisar los resultados citados y comparar requisitos entre documentos.
+- **Ajustes**. Carpetas del taller y vigiladas, origen del correo, comunidad del calendario, días de antelación, ruta de avisos y pruebas de canales, ajustes de motor, dispositivo y procesos de OCR, estado del modelo, idioma, actividad reciente y pausa del planificador.
 
 ## Cómo se ejecuta
 
-Requiere Python 3.11+, Node 22 solo para recompilar la interfaz y Faustus con una cuenta de correo para la lectura automática del correo.
+Requiere Python 3.11 o posterior. Para recompilar la interfaz hace falta Node 22.13 o posterior. La lectura automática de correo requiere una pasarela de correo del hub configurada o una cuenta de Faustus en la instalación configurada.
 
 ```bash
 python -m venv venv
-venv/Scripts/python -m pip install -r requirements.txt      # Windows; venv/bin/python en otros sistemas
+venv/Scripts/python -m pip install .                          # Windows; usa venv/bin/python en otros sistemas
 venv/Scripts/python -m kafka_hoard                            # http://127.0.0.1:5200
 ```
 
-La interfaz ya está compilada en `kafka_hoard/static`; para recompilarla ejecuta `npm install && npx vite build`. `python scripts/launch.py` arranca la app en un puerto libre y abre el navegador. El OCR es opcional: `pip install ".[ocr]"`.
+Ejecuta estos comandos desde la raíz del proyecto. La interfaz ya está compilada en `kafka_hoard/static`. Para recompilarla, ejecuta `npm ci --include=dev` y `npm run build`. En Windows puedes abrir el navegador con `python scripts/launch.py` o pasando `--browser` a `python -m kafka_hoard`. En otros sistemas, `scripts/launch.py` muestra la dirección. El módulo también admite `--port`, `--data-dir`, `--host` y `--no-browser`. `pip install ".[ocr]"` añade los motores de OCR del paquete. `requirements.txt` incluye las versiones fijadas para desarrollo, con OCR y pytest.
 
 | Variable | Para qué sirve |
 | --- | --- |
 | `KAFKA_PORT` | Puerto (por defecto `5200`). |
 | `PORT_STRICT=1` | No pasar a otro puerto. |
-| `KAFKA_DATA_DIR` | Carpeta de datos (por defecto `./data`). |
+| `KAFKA_DATA_DIR` | Carpeta de datos (por defecto `data/` en la raíz del proyecto). |
 | `KAFKA_ALLOWED_HOSTS` | Nombres de host extra aceptados tras un túnel. |
-| `KAFKA_SCHEDULER=0` | Sin trabajo en segundo plano. |
-| `KAFKA_OFFLINE=1` | Sin red. |
-| `KAFKA_OCR=0`, `KAFKA_OCR_BACKEND` | Desactivar el OCR o elegir el motor. |
-| `KAFKA_TELEGRAM_TOKEN`, `KAFKA_TELEGRAM_CHAT_ID`, `KAFKA_NTFY_TOPIC`, `KAFKA_SMTP_*`, `KAFKA_FAUSTUS_DIR` | Secretos de avisos y correo; pueden ir en `.env` (véase `.env.example`) o en Ajustes. |
+| `KAFKA_SCHEDULER=0` | Desactiva las lecturas, los recordatorios y el mantenimiento programados. |
+| `KAFKA_OFFLINE=1` | Desactiva las lecturas de correo programadas, las llamadas del motor de plazos a otras apps y el envío por el servicio de avisos del hub. Las lecturas manuales usan la cuenta configurada en Faustus. Los demás canales de avisos configurados pueden seguir enviando. |
+| `KAFKA_OCR=0`, `KAFKA_OCR_BACKEND`, `KAFKA_OCR_LANG` | Desactiva el OCR, elige el motor inicial (`auto` por defecto) o fija su idioma por defecto (`es`). El ajuste guardado del motor prevalece sobre la variable. |
+| `KAFKA_OCR_DEVICE`, `KAFKA_OCR_GPU`, `KAFKA_OCR_THREADS`, `KAFKA_OCR_WORKERS` | Configura el dispositivo, el índice de GPU, los hilos y los procesos de Indra para PDF. Prevalecen los ajustes guardados de dispositivo y procesos. |
+| `KAFKA_TELEGRAM_TOKEN`, `KAFKA_TELEGRAM_CHAT_ID`, `KAFKA_NTFY_TOPIC`, `KAFKA_NTFY_TOKEN`, `KAFKA_SMTP_*`, `KAFKA_FAUSTUS_DIR` | Ajustes de avisos y carpeta opcional de Faustus. Se pueden configurar en el entorno, en `.env` (véase `.env.example`) o en Ajustes. |
+| `KAFKA_URL`, `KAFKA_TOKEN_FILE`, `KAFKA_TOKEN`, `KAFKA_BRIDGE_AUTOSTART=0` | Para el puente MCP: indicar una URL local, usar otro fichero o pasar el token de acceso directamente, o desactivar el arranque automático. |
 
-Todo lo demás es un ajuste guardado en `data/kafka.db`. Los Hoards se ejecutan bajo demanda: el hub de la familia puede listar, arrancar y parar este.
+Configura las variables del proceso y del puente en el entorno. El fichero `.env` se usa para los ajustes de avisos y correo.
+Las preferencias de la aplicación se guardan en `kafka.db` dentro de la carpeta de datos. El hub puede listar, arrancar y parar Kafka bajo demanda.
 
 ## Conexión con Faustus y la familia Hoard
 
-- **MCP**: `mcp_server.py` es un puente MCP por stdio llamado `kafka-hoard`. Nunca abre la base de datos: reenvía cada llamada a la app en marcha con el token de `data/mcp-token` y arranca la app si no responde. `faustus-plugin.json` describe la app, su comprobación de salud y el puente. El catálogo completo, con argumentos, está en [docs/API.md](docs/API.md) y en `GET /api/agent/tools`.
-- **Grupos de herramientas**:
+- **MCP**. `mcp_server.py` es el puente por stdio `kafka-hoard`. Reenvía llamadas a la app local con un token de acceso (por defecto el fichero `mcp-token` de la carpeta de datos). Puede arrancar la app bajo demanda si está habilitado el arranque automático. `faustus-plugin.json` declara la app, `GET /api/health` y el puente. Consulta [docs/API.md](docs/API.md) para ver los argumentos y `GET /api/agent/tools` para el catálogo servido.
+- **Grupos de herramientas**
 
 | Área | Herramientas |
 | --- | --- |
@@ -101,14 +104,15 @@ Todo lo demás es un ajuste guardado en `data/kafka.db`. Los Hoards se ejecutan 
 | Series y garantías | `series_list`, `price_history`, `warranty_check`, `phileas_sync` |
 | Correo y carpetas | `mail_scan`, `mail_list`, `mail_accept`, `mail_ignore`, `mail_status`, `folders_list`, `folder_add`, `folder_remove`, `folder_scan` |
 | Avisos y ajustes | `notifications_list`, `notify_status`, `notify_test`, `telegram_find_chat_id`, `settings_set`, `secret_set`, `scheduler_status`, `runs_list`, `housekeeping_run` |
-| Taller | operaciones `pdf_*` (más de un centenar), `images_compress`, `tax_pack` |
-| Lectura y OCR | `doc_extract`, `ocr_image`, `ocr_file`, `ocr_engine`, `ocr_pdf`, `ocr_status`, `doc_structure` |
+| Taller | Operaciones `pdf_*`, entre ellas `pdf_text_paragraphs`, `pdf_workflow`, `pdf_artifacts`, `pdf_catalog` y `pdf_engine_status` para el motor nativo, además de `images_compress` y `tax_pack` |
+| Lectura y OCR | `doc_extract`, `ocr_image`, `ocr_file`, `ocr_engine`, `ocr_pdf`, `ocr_status`, `ocr_tables`, `pdf_to_markdown`, `pdf_tables`, `doc_structure` |
 
-- **Responsabilidad de los agentes**: toda escritura que un asistente hace por MCP necesita un `reason` de 3 a 300 caracteres y queda registrada en `data/agent_journal.jsonl` con agente, sesión y lo necesario para deshacerla. `POST /api/agent/undo` puede revertir una sesión entera (primero en simulación); algunas herramientas no se pueden deshacer y se indican como tales, y los cambios que haya hecho otra persona después se notifican como conflictos, no se pisan. Los tokens con perfil (`read_only`, `drafts`, `all`) se generan con `python -m hoard_link.tokens mint`.
-- **Hub**: avisos (con respaldo en los canales propios de la app), pasarela de correo, agenda familiar (`GET /api/family/agenda`: renovaciones, mantenimiento y plazos de otras apps) y los eventos `kafka.document.archived`, `kafka.warranty.created`, `kafka.deadline.created`, `kafka.deadline.soon` y `kafka.deadline.overdue`. Otras apps llegan a Kafka por el hub (`POST /api/apps/kafka/call`) y usan `/api/ui/call`, `/api/agent/call`, `/api/dashboard` y `/api/documents/*`.
-- **Copiloto**: un botón flotante de Faustus abre el asistente en un panel lateral. Se le informa del documento o plazo abierto (solo campos de resumen, nunca el texto del documento), de la página en que estás y de los campos de formulario sin guardar; la vista se recarga en el sitio tras cada turno y los formularios envían solo los campos que cambiaste.
+- **Registro y deshacer**. Las herramientas que escriben por la API de agentes requieren un `reason` de 3 a 300 caracteres. El registro de la carpeta de datos (`agent_journal.jsonl`) se consulta con `GET /api/agent/journal`. Usa `POST /api/agent/undo` para simular o deshacer una sesión. La respuesta identifica las operaciones que no tienen deshacer y los conflictos con cambios posteriores. Para emitir un token con perfil (`read_only`, `drafts`, `all`), ejecuta `python -m kafka_hoard.hoard_link.tokens mint --app-data-dir data --agent AGENT --profile PROFILE` con la carpeta de datos de la app.
+- **Hub**. Avisos con respaldo en los canales propios de la app, pasarela de correo y agenda familiar (`GET /api/family/agenda`). Entre los eventos están `kafka.document.archived`, `kafka.document.added`, `kafka.warranty.created`, `kafka.deadline.created`, `kafka.deadline.soon`, `kafka.deadline.overdue` y `kafka.price.change`. Otras apps llegan a Kafka con `POST /api/apps/kafka/call` en el hub.
+- **API HTTP local**. `POST /api/ui/call` es la entrada de la interfaz local y `POST /api/agent/call` es la entrada autenticada de los agentes. Las rutas directas cubren el panel, los documentos y sus exportaciones estructuradas, el taller, los ajustes de OCR, los expedientes y la comparación de requisitos. Véanse [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) y [docs/DOSSIER.md](docs/DOSSIER.md).
+- **Copiloto**. El botón flotante de Faustus abre el asistente en un panel lateral. El contexto incluye la sección abierta, los resúmenes del documento o plazo abierto y los cambios sin guardar en los editores de documentos y plazos. La vista se actualiza en el sitio al terminar un turno y esos editores conservan y envían solo los campos que cambiaste.
 - **App Dock**: junto a un chat de Faustus, la página registra `kafka_open`, `kafka_filter` y `kafka_view` para que el asistente abra documentos, aplique filtros y cambie de sección.
-- **Skills**: `paperwork-intake-and-deadlines` y `hoard-daily-digest` se ofrecen a los agentes que se conectan.
+- **Skills**. El manifiesto solicita `paperwork-intake-and-deadlines` y `hoard-daily-digest`. Cuando están disponibles, los agentes pueden encontrarlas con `skills_list` y leerlas con `skill_read` o como prompts MCP.
 
 ## Estructura del proyecto
 
@@ -122,16 +126,16 @@ Todo lo demás es un ajuste guardado en `data/kafka.db`. Los Hoards se ejecutan 
 | `tests/` | Suite de pytest |
 
 ```bash
-python -m pytest -q    # sin red; los documentos y PDF se generan con datos inventados
+python -m pytest -q
 ```
 
 Véase [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Límites
 
-- El taller no lee páginas escaneadas (eso es `doc_extract` y `ocr_pdf`). Comprimir sin Ghostscript solo reduce imágenes; los archivos cifrados necesitan su contraseña; HEIC necesita el opcional `pillow-heif`; la conversión de Word y LibreOffice necesita tener uno de los dos instalado; la marca de agua es texto latino sencillo.
+- Las operaciones básicas de páginas PDF funcionan con escaneos. Para leer el texto de un escaneo hace falta OCR. Los archivos cifrados necesitan su contraseña, HEIC requiere el opcional `pillow-heif`, la conversión de archivos de ofimática requiere Word o LibreOffice y la marca de agua básica usa texto latino sencillo.
 - Las fechas se leen con reglas para texto en español e inglés; un formato poco habitual puede acabar en la lista de revisión en lugar de convertirse en plazo.
-- La pasada opcional del modelo solo propone datos, y se descarta todo aquello cuya fecha no esté escrita en el documento. Los plazos calculados por reglas no son asesoramiento legal: comprueba el aviso original en cualquier asunto importante.
+- La pasada opcional del modelo exige texto de la fuente como evidencia para las fechas propuestas. Las reglas y las sugerencias del modelo ayudan a seguir los plazos. Comprueba el aviso original antes de basarte en una fecha calculada.
 
 ## Licencia
 

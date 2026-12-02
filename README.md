@@ -1,96 +1,99 @@
 # Kafka's Hoard
 
-A local paperwork keeper: it reads your invoices, contracts, insurance policies, receipts and official letters, extracts the amounts and dates that matter, turns them into deadlines and reminds you before each one.
+A local archive for invoices, contracts, insurance policies, receipts and official letters, with extracted amounts and dates, deadlines and reminders.
 
 [Versión en español](README.es.md)
 
 ## What it is
 
-Kafka's Hoard reads invoices, contracts, insurance policies, receipts, warranties, letters from the tax office, the traffic authority or the town hall, fines, ITV reports and ID documents. It finds who issued each one, the amounts and every date with its role, turns those dates into deadlines (counting Spanish working days where the law does), reminds you before each one and answers questions with a citation to the document and page.
+Kafka's Hoard reads invoices, contracts, insurance policies, receipts, warranties, letters from the tax office, the traffic authority or the town hall, fines, ITV reports and ID documents. It identifies issuers, amounts and dates with their roles, turns supported dates and periods into deadlines using Spanish working-day calendars where applicable, provides reminders and gathers answers with citations to the source documents.
 
-It is one app of the Hoard family. It runs on your PC, keeps its data in `data/`, works on its own in the browser and can be driven by an assistant over MCP.
+It is one app of the Hoard family. It runs locally, keeps its data in `data/` by default, works on its own in the browser and can be driven by an assistant over MCP.
 
 ## What it does
 
 **Reading documents**
-- Drop files on the page, put them in a watched folder (default `data/inbox`), or let it read the mail account configured in Faustus or the hub's mail gateway: PDF and image attachments are filed and the mail password never leaves Faustus.
-- Formats: PDF (text layer, with OCR for scanned pages when the optional OCR package is installed), images (PNG, JPEG, WebP, HEIC, TIFF, BMP, GIF), `.eml`, `.docx`, `.pptx` (one page per slide, with speaker notes), HTML and plain text. Each file is stored once by SHA-256 and the original is never modified.
-- Rules, with no model needed, classify the document (invoice, receipt, bill, contract, insurance, warranty, tax, official notice, fine, vehicle/ITV, identity, subscription, payslip, bank, instruction manual), name the issuer, pick the reference, amount and billing period, and find every date with its role (issued, due, renewal, effect, purchase, delivery, expiry, notified, next ITV, end of commitment). Every fact keeps its evidence: the quote and the page.
-- Low-confidence documents and mails that may be paperwork go to a review list: accept, change or ignore. Your edit to any field always wins on re-reading.
+- Drop files on the page, put them in a watched folder (default `data/inbox`), or connect the hub's mail gateway or a mail account configured in Faustus. Kafka files relevant PDF and image attachments and can file the message body when there is no suitable attachment. The mail source handles the account password.
+- Formats include PDF (with OCR for scanned pages when an engine is available), images (PNG, JPEG, WebP, HEIC, TIFF, BMP, GIF), `.eml`, `.docx`, `.pptx` (one page per slide, with speaker notes), HTML and plain text. Originals are stored once by SHA-256.
+- Rules classify documents without a model (invoice, receipt, bill, contract, insurance, warranty, tax, official notice, fine, vehicle/ITV, identity, subscription, payslip, bank, instruction manual). They extract the issuer, reference, amount, billing period and recognised dates with their roles, such as issue, due, renewal, effect, purchase, delivery, expiry, notification, next ITV or end of commitment. Extracted facts can carry supporting quotes and page numbers.
+- Documents left in review and mail flagged as possible paperwork can be checked in Revisión. Corrections to extracted document fields and edited deadline dates and titles are kept when a document is read again.
 - The first mail scan and old files are filed quietly, with past deadlines created as done, so you only hear about what is still ahead.
 
 **Deadlines and reminders**
-- Payment due dates, renewals, the last day to cancel a renewal, the end of the 3-year legal warranty, the end of a commitment period, the 20 natural days to pay a traffic fine with a discount or to make allegations, administrative response periods counted in working days, ID expiry and next ITV. "Why this date?" shows the rule, the base date, the days counted and the quote; see [docs/RULES.md](docs/RULES.md).
-- Lead days per deadline kind that you can change. One notification per deadline per run, overdue ones once, nothing at night (23:00-07:00 by default; urgent ones can go through).
+- Payment due dates, renewals, the last day to cancel a renewal, warranty expiry (three years by default, with overrides), the end of a commitment period, traffic-fine deadlines (20 calendar days by default), administrative response periods, ID expiry and next ITV. “Why this date?” shows the rule and any supporting quote. See [docs/RULES.md](docs/RULES.md).
+- Lead days are configurable by deadline kind. Each run sends at most one reminder per deadline. Overdue reminders are sent once, up to 14 days late. Quiet hours default to 23:00–07:00 and can allow urgent reminders through.
 - Channels: Windows toast, the Hoard family hub, ntfy, Telegram and e-mail. Recurring deadlines roll to the next occurrence when marked done.
 - Working-day calendars cover national holidays and the regions Madrid, Catalonia, Andalusia, Valencia, Galicia and the Basque Country, plus extra holidays you add.
 - Other family apps (for example home maintenance) send their own deadlines with a source and external key; sending again updates instead of duplicating, and what you change or dismiss here wins.
 
 **Series, warranties and search**
-- Bills, insurance and subscriptions from the same issuer and reference form a series with price history; a price change of 5 % or more (configurable) raises a notification.
-- Full-text search (SQLite FTS5, accent-insensitive) across every page returns snippets with document and page, optionally restricted to given documents. `warranty_check` tells whether a purchase is still under warranty and until when.
+- Documents can form a series by issuer and stable reference, or by issuer and kind for supported recurring documents without a reference. Insurance and subscriptions can trigger an alert when the price rises by 5% or more (configurable). Alerts for bills can be enabled in Settings.
+- Full-text search (SQLite FTS5, accent-insensitive) across stored page text returns snippets with document and page, optionally restricted to given documents. `warranty_check` lists active warranties with their end dates.
 - Instruction manuals are stored and searchable and never create a deadline.
 - Compare two archived versions of a document with citations to both ([docs/DOCUMENT_COMPARE.md](docs/DOCUMENT_COMPARE.md)).
-- Dossiers: for a question and a set of filed documents, passages with `[d_id · p. N · l. M]` citations plus dates, amounts, durations and obligations read by fixed rules; contradictions are listed side by side and never resolved for you. A dossier is marked stale when a source changes, and a requirements diff aligns clauses of two versions ([docs/DOSSIER.md](docs/DOSSIER.md)).
+- Dossiers gather cited passages (`[d_id · p. N · l. M]`), dates, amounts, durations, percentages and obligations from filed documents using fixed rules. They show conflicting positions side by side and flag sources that were changed or removed. The requirements comparison aligns clauses between two documents. See [docs/DOSSIER.md](docs/DOSSIER.md).
 
 **Links to other apps**
 - Invoices and receipts with an amount and a date are matched against the money ledger; when exactly one movement scores 0.8 or more it is linked, and you can pick one by hand when none is clear.
-- Dated action items of meeting minutes that are yours become deadlines; delivered purchases from the shipment tracker create their warranty deadlines.
-- A tax-return folder for the calendar year: the usual paperwork, an index, a CSV, the ledger's year summary and a list of missing certificates.
+- Dated action items assigned to you or left unassigned can be imported from meeting minutes. The shipment tracker can add warranty deadlines for eligible delivered purchases.
+- Prepare a tax-return folder or ZIP for the calendar year with the relevant paperwork, an index, a CSV, a ledger summary when available and a list of missing certificates.
 
 **Workshop (Taller)**
-- Merge PDFs, split by page, ranges or every N pages, extract, delete, rotate or reorder pages, compress (Ghostscript if installed, otherwise a built-in compressor; optionally to a target size), set or remove a password (AES-256), stamp a text watermark, edit title, author, subject and keywords, turn photos or Word, ODT and RTF into PDF, turn PDF pages into images, export structured Markdown and tables to XLSX or CSV.
-- Kafka includes its own native PDF engine (`native/pdf`, built with `python scripts/build_pdf_engine.py`, needs a Rust toolchain). Without it only the PDF operations are unavailable.
-- Results come with sizes before and after and a download button; PDF results can be filed in Kafka. The workshop never edits a file in place.
+- Merge PDFs, split by page, ranges or every N pages, extract, delete, rotate or reorder pages, compress (Ghostscript if installed, otherwise a built-in compressor, with an optional size target), set or remove a password (AES-256 when encrypting), stamp a text watermark, view and edit metadata, convert photos or Word, ODT and RTF documents to PDF, and render PDF pages as images. The workshop also compresses PNG, JPEG and WebP files to a target size and exports structured Markdown and tables (XLSX or CSV) from PDFs or images, using OCR for scans.
+- The standard workshop runs with the Python dependencies. Build Kafka's optional native PDF engine with `python scripts/build_pdf_engine.py` (requires Rust) to edit paragraphs, run sequences of PDF edits and inspect or download saved revisions. Its agent catalogue also covers bookmarks, forms, annotations, signatures, redaction and accessibility. See [docs/API.md](docs/API.md) for the available operations.
+- File results can be downloaded, and standard PDF results can be filed in Kafka. File operations write new outputs and keep their inputs intact.
 
 **Document reading for the family**
-- Other apps call Kafka through the hub for text extraction and OCR and pass paths, never bytes: `doc_extract` (PDF, images, `.docx`, `.eml`, HTML, text, spreadsheets, archives), `ocr_image`, `ocr_file`, `ocr_pdf`, `ocr_engine`, `ocr_status` and `doc_structure`.
-- OCR engines: `indra`, `winocr`, `rapidocr`, `light-ocr` and `tesseract`, chosen with the "Motor de OCR" setting (`auto`, `indra` or `current`); if the chosen engine fails on an image another reads it. Without an OCR package, scanned pages are stored and flagged for review.
+- Other apps call Kafka through the hub for document reading and pass local paths: `doc_extract` (including PDF, images, word-processing documents, presentations, mail, HTML, text, spreadsheets and supported archives), `ocr_image`, `ocr_file`, `ocr_pdf`, `ocr_engine`, `ocr_status`, `ocr_tables` and `doc_structure`. `ocr_status` can poll an OCR job.
+- OCR engines include `indra`, `winocr`, `rapidocr`, `light-ocr` and `tesseract`. In Settings, `auto` tries Indra first, `indra` prefers it explicitly and `current` uses the other engines. If Indra fails on an image, Kafka can try the other engines for that image. Scans without readable text go to review when OCR is unavailable.
 
 **Privacy**
-- Spanish ID numbers, IBAN, card and phone numbers are masked in what MCP returns unless you explicitly ask for that number. The local interface shows everything.
+- Recognised Spanish ID numbers, IBANs, card numbers and Spanish phone numbers in assistant results are masked by default. Tools that support `reveal=true` can return the original text. The local interface displays unmasked values.
 
 ## Screens
 
 Spanish by default, English with one click, dark theme.
 
-- **Plazos**: overdue, this week, next 30 days and later; mark done, snooze, edit, dismiss, add by hand; what is new since the last visit.
-- **Documentos**: upload by dragging files anywhere, list with filters by kind and state, full-text search with snippets.
-- **Detalle**: page preview, extracted facts with evidence, deadlines with "why this date?", series and price history, the linked ledger movement.
+- **Deadlines (Plazos)**. Overdue, this week, next 30 days and later. Mark done, snooze, edit, dismiss or add a deadline. See what's new since the last visit.
+- **Documents (Documentos)**. Drag-and-drop filing, filters by kind, year and state, and full-text search with snippets.
+- **Document detail (Detalle)**. Page preview, extracted facts with evidence, deadlines with “Why this date?”, series and price history, the linked ledger movement, and access to the workshop for a filed PDF.
 - **Revisión**: documents and mails the rules were unsure about.
 - **Taller**: the workshop operations, each with a drop zone, options and a result card; plus the tax-return folder card.
-- **Dossiers**: build, refresh and compare dossiers.
-- **Ajustes**: workshop and watched folders, mail source, calendar region, reminder lead days, notification route and channels with a test button, OCR and model status, language, recent activity.
+- **Dossiers (Expedientes)**. Create, refresh and delete dossiers, review cited findings and compare requirements across documents.
+- **Settings (Ajustes)**. Workshop and watched folders, mail source, calendar region, reminder lead days, notification route and channel tests, OCR engine, device and worker settings, model status, language, recent activity and scheduler pause.
 
 ## Run it
 
-Requires Python 3.11+, Node 22 only to rebuild the UI, and Faustus with a mail account for automatic mail reading.
+Requires Python 3.11+. Rebuilding the interface requires Node 22.13 or later. Automatic mail reading needs a configured hub mail gateway or a Faustus mail account in the configured installation.
 
 ```bash
 python -m venv venv
-venv/Scripts/python -m pip install -r requirements.txt      # Windows; venv/bin/python elsewhere
+venv/Scripts/python -m pip install .                          # Windows; use venv/bin/python elsewhere
 venv/Scripts/python -m kafka_hoard                            # http://127.0.0.1:5200
 ```
 
-The UI is prebuilt in `kafka_hoard/static`; to rebuild it run `npm install && npx vite build`. `python scripts/launch.py` starts the app on a free port and opens the browser. OCR is optional: `pip install ".[ocr]"`.
+Run these commands from the project root. The UI is prebuilt in `kafka_hoard/static`. To rebuild it, run `npm ci --include=dev` and `npm run build`. To open the browser on Windows, use `python scripts/launch.py` or pass `--browser` to `python -m kafka_hoard`. On other platforms, `scripts/launch.py` prints the address. The module also accepts `--port`, `--data-dir`, `--host` and `--no-browser`. Install with `pip install ".[ocr]"` to add the packaged OCR engines, or use `requirements.txt` for the pinned development dependencies, including OCR and pytest.
 
 | Variable | Purpose |
 | --- | --- |
 | `KAFKA_PORT` | Port (default `5200`). |
 | `PORT_STRICT=1` | Do not fall back to another port. |
-| `KAFKA_DATA_DIR` | Data folder (default `./data`). |
+| `KAFKA_DATA_DIR` | Data folder (default `data/` at the project root). |
 | `KAFKA_ALLOWED_HOSTS` | Extra host names accepted behind a tunnel. |
-| `KAFKA_SCHEDULER=0` | No background work. |
-| `KAFKA_OFFLINE=1` | No network. |
-| `KAFKA_OCR=0`, `KAFKA_OCR_BACKEND` | Disable OCR or choose the engine. |
-| `KAFKA_TELEGRAM_TOKEN`, `KAFKA_TELEGRAM_CHAT_ID`, `KAFKA_NTFY_TOPIC`, `KAFKA_SMTP_*`, `KAFKA_FAUSTUS_DIR` | Notification and mail secrets; they can go in `.env` (see `.env.example`) or in Settings. |
+| `KAFKA_SCHEDULER=0` | Disable scheduled scans, reminders and maintenance. |
+| `KAFKA_OFFLINE=1` | Disable scheduled mail scans, calls from the deadline engine to other apps and delivery through the hub notification service. Manual scans use the configured Faustus account. Other configured notification channels can still send. |
+| `KAFKA_OCR=0`, `KAFKA_OCR_BACKEND`, `KAFKA_OCR_LANG` | Disable OCR, choose the initial engine (default `auto`) or set the default OCR language (`es`). A saved engine setting takes precedence over the environment. |
+| `KAFKA_OCR_DEVICE`, `KAFKA_OCR_GPU`, `KAFKA_OCR_THREADS`, `KAFKA_OCR_WORKERS` | Tune Indra's device, GPU index, thread count and PDF workers. The saved device and worker settings take precedence. |
+| `KAFKA_TELEGRAM_TOKEN`, `KAFKA_TELEGRAM_CHAT_ID`, `KAFKA_NTFY_TOPIC`, `KAFKA_NTFY_TOKEN`, `KAFKA_SMTP_*`, `KAFKA_FAUSTUS_DIR` | Notification settings and optional Faustus folder. Set them in the environment, in `.env` (see `.env.example`) or in Settings. |
+| `KAFKA_URL`, `KAFKA_TOKEN_FILE`, `KAFKA_TOKEN`, `KAFKA_BRIDGE_AUTOSTART=0` | For the MCP bridge: use an explicit local URL, use a different file or supply the bearer token directly, or disable automatic start. |
 
-Everything else is a setting stored in `data/kafka.db`. Hoards run on demand: the family hub can list, start and stop this one.
+Set process and bridge variables in the environment. The `.env` file is used for notification and mail settings.
+Application preferences are saved in `kafka.db` in the data folder. The family hub can list, start and stop Kafka on demand.
 
 ## Connect to Faustus and the Hoard family
 
-- **MCP**: `mcp_server.py` is a stdio bridge named `kafka-hoard`. It never opens the database: it proxies every call to the running app with the token in `data/mcp-token`, and starts the app when it is not answering. `faustus-plugin.json` describes the app, its health check and the bridge. The full catalogue, with arguments, is in [docs/API.md](docs/API.md) and at `GET /api/agent/tools`.
-- **Tool groups**:
+- **MCP**. `mcp_server.py` is the `kafka-hoard` stdio bridge. It forwards calls to the local app using a bearer token (by default from `mcp-token` in the data folder). It can start the app on demand when automatic start is enabled. `faustus-plugin.json` declares the app, `GET /api/health` and the bridge. See [docs/API.md](docs/API.md) for tool arguments and `GET /api/agent/tools` for the served catalogue.
+- **Tool groups**
 
 | Area | Tools |
 | --- | --- |
@@ -101,14 +104,15 @@ Everything else is a setting stored in `data/kafka.db`. Hoards run on demand: th
 | Series and warranties | `series_list`, `price_history`, `warranty_check`, `phileas_sync` |
 | Mail and folders | `mail_scan`, `mail_list`, `mail_accept`, `mail_ignore`, `mail_status`, `folders_list`, `folder_add`, `folder_remove`, `folder_scan` |
 | Notifications and settings | `notifications_list`, `notify_status`, `notify_test`, `telegram_find_chat_id`, `settings_set`, `secret_set`, `scheduler_status`, `runs_list`, `housekeeping_run` |
-| Workshop | `pdf_*` operations (more than a hundred), `images_compress`, `tax_pack` |
-| Reading and OCR | `doc_extract`, `ocr_image`, `ocr_file`, `ocr_engine`, `ocr_pdf`, `ocr_status`, `doc_structure` |
+| Workshop | `pdf_*` operations, including `pdf_text_paragraphs`, `pdf_workflow`, `pdf_artifacts`, `pdf_catalog` and `pdf_engine_status` for the native engine, plus `images_compress` and `tax_pack` |
+| Reading and OCR | `doc_extract`, `ocr_image`, `ocr_file`, `ocr_engine`, `ocr_pdf`, `ocr_status`, `ocr_tables`, `pdf_to_markdown`, `pdf_tables`, `doc_structure` |
 
-- **Agent accountability**: every write an assistant makes through MCP needs a `reason` of 3 to 300 characters and is recorded in `data/agent_journal.jsonl` with agent, session and what is needed to take it back. `POST /api/agent/undo` can revert a whole session (dry run first); some tools cannot be undone and are reported as such, and changes made by someone else afterwards are reported as conflicts, not overwritten. Scoped tokens (`read_only`, `drafts`, `all`) are minted with `python -m hoard_link.tokens mint`.
-- **Hub**: notifications (with fallback to the app's own channels), the mail gateway, the family agenda (`GET /api/family/agenda`: renewals, maintenance and deadlines from other apps), and events `kafka.document.archived`, `kafka.warranty.created`, `kafka.deadline.created`, `kafka.deadline.soon` and `kafka.deadline.overdue`. Other apps reach Kafka through the hub (`POST /api/apps/kafka/call`) and use `/api/ui/call`, `/api/agent/call`, `/api/dashboard` and `/api/documents/*`.
-- **Copilot**: a floating Faustus button opens the assistant in a side panel. It is told which document or deadline is open (summary fields only, never document text), which page you are on and any unsaved form fields; the view reloads in place after each turn and forms send only the fields you changed.
+- **Agent accountability**. Tools that write through the agent API require a `reason` of 3 to 300 characters. The journal in the data folder (`agent_journal.jsonl`) is available at `GET /api/agent/journal`. Use `POST /api/agent/undo` to preview or undo a session. The response identifies unsupported undo operations and conflicts with later changes. To issue a scoped token (`read_only`, `drafts`, `all`), run `python -m kafka_hoard.hoard_link.tokens mint --app-data-dir data --agent AGENT --profile PROFILE` with the app's data folder.
+- **Hub**. Notifications with a fallback to the app's own channels, the mail gateway and the family agenda (`GET /api/family/agenda`). Events include `kafka.document.archived`, `kafka.document.added`, `kafka.warranty.created`, `kafka.deadline.created`, `kafka.deadline.soon`, `kafka.deadline.overdue` and `kafka.price.change`. Other apps reach Kafka through `POST /api/apps/kafka/call` on the hub.
+- **Local HTTP API**. `POST /api/ui/call` is the local UI entry point and `POST /api/agent/call` is the authenticated agent entry point. The direct endpoints cover the dashboard, documents and structured exports, workshop, OCR settings, dossiers and requirements comparisons. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DOSSIER.md](docs/DOSSIER.md).
+- **Copilot**. The floating Faustus button opens the assistant in a side panel. Context includes the current section, summaries of the open document or deadline and unsaved changes in document and deadline editors. The view refreshes in place after a turn, and those editors preserve and submit only changed fields.
 - **App Dock**: beside a Faustus chat the page registers `kafka_open`, `kafka_filter` and `kafka_view` so the assistant can open documents, apply filters and switch sections.
-- **Skills**: `paperwork-intake-and-deadlines` and `hoard-daily-digest` are offered to connecting agents.
+- **Skills**. The manifest requests `paperwork-intake-and-deadlines` and `hoard-daily-digest`. When available, agents can discover them with `skills_list` and read them with `skill_read` or as MCP prompts.
 
 ## Project layout
 
@@ -122,16 +126,16 @@ Everything else is a setting stored in `data/kafka.db`. Hoards run on demand: th
 | `tests/` | pytest suite |
 
 ```bash
-python -m pytest -q    # no network; documents and PDFs are generated with invented data
+python -m pytest -q
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Limits
 
-- The workshop does not read scanned pages (that is `doc_extract` and `ocr_pdf`). Compression without Ghostscript only reduces images; encrypted inputs need their password; HEIC needs the optional `pillow-heif`; Word and LibreOffice conversion needs one of them installed; a watermark is plain Latin text.
+- Standard PDF page operations can work on scanned PDFs. Reading the text of a scan requires OCR. Encrypted inputs need their password, HEIC needs optional `pillow-heif` support, office conversion needs Word or LibreOffice, and the standard text watermark uses basic Latin text.
 - Dates are read with rules for Spanish and English text; an unusual layout may land in the review list instead of becoming a deadline.
-- The optional model pass only proposes facts, and anything whose date is not written in the document is discarded. Deadlines from rules are not legal advice: check the original notice for anything important.
+- The optional model pass requires supporting text from the source for proposed dates. Rules and model suggestions can help track deadlines. Check the original notice before relying on a calculated date.
 
 ## License
 
