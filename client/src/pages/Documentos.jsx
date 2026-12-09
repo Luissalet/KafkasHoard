@@ -4,6 +4,7 @@ import { useApp } from "../context.js";
 import { DocRow } from "../components/cards.jsx";
 import UploadZone from "../components/Upload.jsx";
 import TextIntake from "../components/TextIntake.jsx";
+import SelectionDossier from "../components/SelectionDossier.jsx";
 import { Empty, ErrorBox, Field, useLoad } from "../components/ui.jsx";
 import { DOC_KINDS } from "../meta.js";
 import Detalle from "./Detalle.jsx";
@@ -16,6 +17,22 @@ function useDebounced(value, ms = 250) {
 
 function List({ query }) {
   const { t, version } = useApp();
+  const [selected, setSelected] = useState([]);
+  const toggle = (doc) => setSelected((previous) => previous.some((item) => item.id === doc.id)
+    ? previous.filter((item) => item.id !== doc.id)
+    : [...previous, { id: doc.id, title: doc.title }]);
+  const row = (doc, snippet, key = doc.id) => {
+    const checked = selected.some((item) => item.id === doc.id);
+    return (
+      <div key={key} className="grid grid-cols-[auto_minmax(0,1fr)] items-stretch">
+        <label className="flex min-w-11 cursor-pointer items-center justify-center">
+          <input type="checkbox" aria-label={`${t("dos_pick")} · ${doc.title}`} checked={checked}
+            disabled={!checked && selected.length >= 12} onChange={() => toggle(doc)} />
+        </label>
+        <DocRow d={doc} snippet={snippet} />
+      </div>
+    );
+  };
   const filterKey = query?.toString() || "";
   const initial = new URLSearchParams(filterKey);
   const [q, setQ] = useState(() => initial.get("q") || "");
@@ -67,15 +84,15 @@ function List({ query }) {
           </select>
         </Field>
       </div>
+      {selected.length > 0 && <SelectionDossier documents={selected} onRemove={toggle} />}
       <ErrorBox error={error} />
       {data?.mode === "search" && (
         data.results.length === 0 ? <Empty>{t("no_matches", { q: dq })}</Empty> : (
           <div className="space-y-2">
             <p className="help">{t("matches_n", { n: data.count })}</p>
-            {data.results.map((r, i) => (
-              <DocRow key={`${r.doc_id}-${r.page}-${i}`} d={{ id: r.doc_id, title: r.title, issuer: r.issuer, kind: r.kind, kind_label: t(`kind_${r.kind}`), issue_date: r.issue_date, pages: 0 }}
-                snippet={{ snippet: r.snippet, page: r.page }} />
-            ))}
+            {data.results.map((r, i) => row({ id: r.doc_id, title: r.title, issuer: r.issuer, kind: r.kind,
+              kind_label: t(`kind_${r.kind}`), issue_date: r.issue_date, pages: 0 },
+              { snippet: r.snippet, page: r.page }, `${r.doc_id}-${r.page}-${i}`))}
           </div>
         )
       )}
@@ -83,7 +100,7 @@ function List({ query }) {
         data.documents.length === 0 ? <Empty>{t("no_documents")}</Empty> : (
           <div className="space-y-2">
             <p className="help">{t("documents_n", { n: data.count })}</p>
-            {data.documents.map((d) => <DocRow key={d.id} d={d} />)}
+            {data.documents.map((doc) => row(doc))}
           </div>
         )
       )}
