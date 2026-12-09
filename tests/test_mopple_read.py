@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import json
 import threading
-import time
 from urllib.parse import quote
 
 import pytest
@@ -292,17 +291,18 @@ def test_too_many_calls_is_incomplete(svc, monkeypatch):
     assert len(passages.calls) == mopple_read.MAX_CALLS and knowledge(svc)["last_fallback_reason"] == "empty"
 
 
-def test_a_slow_mopple_falls_back_within_the_threshold(svc):
+def test_a_slow_mopple_falls_back_while_the_remote_call_is_pending(svc):
     seed(svc)
     local = local_answer(svc)
     gate = threading.Event()
     inner = FakePassages([hit(d, p) for d, p in keys(local)])
     use(svc, passages=lambda arguments, timeout_s: (gate.wait(5), inner(arguments, timeout_s))[1])
     svc.mopple_read.timeout_s = 0.2
-    started = time.perf_counter()
-    assert tool(svc, "doc_search", query=QUERY) == local
-    assert time.perf_counter() - started < 1.5
-    gate.set()
+    try:
+        assert tool(svc, "doc_search", query=QUERY) == local
+        assert not inner.calls
+    finally:
+        gate.set()
     k = knowledge(svc)
     assert k["fallbacks"] == 1 and k["last_fallback_reason"] == "timeout" and k["timeout_s"] == 0.2
 
