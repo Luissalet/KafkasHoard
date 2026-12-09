@@ -59,6 +59,22 @@ class DeadlineFromAgreement(Delivery):
     payload: AgreementPayload
 
 
+class DocumentDispatch(BaseModel):
+    doc: str = Field(description="ID of the filed document to send.")
+    project: Ref
+    scope: dict[str, str] = Field(default_factory=lambda: {"sphere": "personal"})
+
+
+class PageExcerpt(BaseModel):
+    page: int
+    excerpt: str
+
+
+class SendStudyPassages(DocumentDispatch):
+    notebook: Ref
+    passages: list[PageExcerpt]
+
+
 class DeliveryGet(BaseModel):
     request_id: str
 

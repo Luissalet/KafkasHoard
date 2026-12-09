@@ -855,6 +855,10 @@ def run_deadline_from_agreement(svc: Services, a: handoffs.DeadlineFromAgreement
     return svc.engine.deadline_from_agreement(a)
 
 
+def run_send_study_passages(svc: Services, a: handoffs.SendStudyPassages) -> dict:
+    return svc.engine.send_study_passages(a)
+
+
 def run_family_delivery_get(svc: Services, a: handoffs.DeliveryGet) -> dict:
     receipt = svc.store.family_delivery(a.request_id)
     return receipt["response"] if receipt else {"status": "missing", "request_id": a.request_id}
@@ -1408,6 +1412,10 @@ TOOLS: list[Tool] = [
                                        "The origin and agreement key keep the same deadline when the due date is corrected.",
                                        "acta, acuerdo, corregir fecha, plazo pendiente"),
          handoffs.DeadlineFromAgreement, _ann(False, idempotent=True), run_deadline_from_agreement),
+    Tool("document_send_study_passages", _d("Send cited document passages to an existing study notebook. Enviar pasajes al cuaderno.",
+                                           "Keeps the cited page and the destination's confirmed reference.",
+                                           "enviar citas, cuaderno de estudio, remitir pasajes"),
+         handoffs.SendStudyPassages, _ann(False, idempotent=True, open_world=True), run_send_study_passages),
     Tool("family_delivery_get", _d("Recover the confirmed result of a family delivery. Recuperar una entrega.",
                                    synonyms="resultado de entrega, recuperar confirmacion"),
          handoffs.DeliveryGet, _ann(True), run_family_delivery_get),

@@ -84,6 +84,28 @@ def test_agreement_correction_keeps_deadline_and_both_citations(svc):
     assert [entry["request"]["payload"]["due"] for entry in history] == ["2027-01-22", "2027-01-15"]
 
 
+def test_send_passage_reuses_confirmed_notebook_reference(svc, monkeypatch):
+    doc = tool(svc, "doc_add_text", title="Sample reading", text="The demonstration uses an adjustable stand.")["documents"][0]["id"]
+    calls = []
+
+    def destination(app, operation, delivery):
+        calls.append((app, operation, delivery))
+        return {"ok": True, "result": {"status": "done", "request_id": delivery["request_id"], "outputs": [],
+                                      "result": {"uri": "hoard://hypatia/subject/sample", "revision": "confirmed"}}}
+
+    monkeypatch.setattr(svc.engine, "_fcall", destination)
+    args = {"doc": doc, "notebook": {"uri": "hoard://hypatia/subject/sample", "revision": "current"},
+            "project": {"uri": "hoard://atlas/project/sample", "revision": "1"},
+            "passages": [{"page": 1, "excerpt": "The demonstration uses an adjustable stand."}]}
+    result = tool(svc, "document_send_study_passages", **args)
+    assert tool(svc, "document_send_study_passages", **args) == result
+    app, operation, delivery = calls[0]
+    assert len(calls) == 1 and (app, operation) == ("hypatia", "study_import_passages")
+    assert delivery["payload"]["passages"][0]["source"]["locator"] == "page:1"
+    history = tool(svc, "family_delivery_history", uri=f"hoard://kafka/document/{doc}")["deliveries"]
+    assert history[0]["response"]["result"]["revision"] == "confirmed"
+
+
 def seed(svc):
     for text, title in ((docs.INSURANCE, "Poliza hogar"), (docs.FINE, "Multa velocidad"), (docs.RECEIPT, "Ticket aspirador"),
                         (docs.ITV, "ITV coche"), (docs.DNI, "DNI de Ana")):
