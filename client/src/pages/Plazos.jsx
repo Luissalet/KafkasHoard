@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
+import MinutesIntake from "../components/MinutesIntake.jsx";
 import { AddDeadline, DeadlineCard, DocRow } from "../components/cards.jsx";
 import { Busy, Chip, Empty, Icon, ICONS, Rel, Section, useBusy } from "../components/ui.jsx";
 
@@ -85,6 +86,7 @@ export default function Plazos() {
       </header>
 
       <News news={dash.news} onSeen={seen} />
+      <MinutesIntake onImported={refreshDash} />
       {(counts.review > 0 || counts.mails_review > 0) && (
         <div className="banner banner-warn flex flex-wrap items-center gap-3" role="status">
           <span>{t("review_banner", { items: reviewItems })}</span>
