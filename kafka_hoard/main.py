@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
 from . import __version__
-from . import agenda
+from . import agenda, family_related
 from .api import ROUTERS
 from .config import Config
 from .hoard_link import fam_agenda, family
@@ -44,6 +44,8 @@ def create_app(config: Config | None = None, services: Services | None = None) -
 
     install_guard(app, port_getter=lambda: config.port, allowed_env="KAFKA_ALLOWED_HOSTS", allowed_hosts=config.allowed_hosts)
     fam_agenda.install_fastapi(app, lambda start, end, sphere: agenda.items(app.state.services, start, end, sphere))
+    # Related across the family: what the other apps know about the document on screen (question built from its record).
+    family_related.install(app)
 
     install_error_handlers(app)
 
