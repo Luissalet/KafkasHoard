@@ -30,9 +30,9 @@ function Matches({ args }) {
 }
 
 function HistoryDetail({ id, onChanged }) {
-  const { lang, version } = useApp();
-  const { data, error } = useLoad(() => api.call("deadline_get", { deadline: id }), [id, version]);
-  if (error) return <ErrorBox error={error} />;
+  const { t, lang, version } = useApp();
+  const { data, error, reload } = useLoad(() => api.call("deadline_get", { deadline: id }), [id, version]);
+  if (error) return <><ErrorBox error={error} /><button type="button" className="btn btn-sm" onClick={reload}>{t("retry")}</button></>;
   if (!data) return <p className="help" role="status">{(labels[lang] || labels.es).loading}</p>;
   return (
     <div className="space-y-3">
