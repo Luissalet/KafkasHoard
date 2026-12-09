@@ -8,11 +8,11 @@ export const historyLabels = {
   es: { title: "Entregas de la familia", source: "Abrir origen", previous: "Versión anterior", result: "Abrir resultado",
     dossier: "Abrir expediente", view: "Ver entregas del expediente", quote: "Abrir cita", loading: "Cargando entregas…",
     empty: "Todavía no hay entregas.", revision: "Revisión", due: "Vencimiento de esta revisión",
-    study: "Pasaje enviado a un cuaderno", application: "Documento adjuntado a una candidatura" },
+    study: "Pasaje enviado a un cuaderno", application: "Documento adjuntado a una candidatura", agreements: "Acuerdo y revisiones" },
   en: { title: "Family deliveries", source: "Open source", previous: "Previous revision", result: "Open result",
     dossier: "Open dossier", view: "View dossier deliveries", quote: "Open citation", loading: "Loading deliveries…",
     empty: "There are no deliveries yet.", revision: "Revision", due: "Due date in this revision",
-    study: "Passage sent to a notebook", application: "Document attached to a job application" },
+    study: "Passage sent to a notebook", application: "Document attached to a job application", agreements: "Agreement and revisions" },
 };
 
 function localHref(ref) {
@@ -51,12 +51,13 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
   const { data, error, reload } = useLoad(() => api.call("family_delivery_history", { uri, dossier }), [uri, dossier, version]);
   const root = useRef(null);
   const entries = data?.deliveries || [];
+  const title = uri.startsWith("hoard://kafka/deadline/") ? copy.agreements : copy.title;
   useReferenceLinks(root, data, lang);
 
   if (!entries.length && !showEmpty) return null;
   return (
-    <section className="space-y-2" ref={root} aria-label={copy.title}>
-      {!showEmpty && <h2>{copy.title}</h2>}
+    <section className="space-y-2" ref={root} aria-label={title}>
+      {!showEmpty && <h2>{title}</h2>}
       {error && <><ErrorBox error={error} /><button type="button" className="btn btn-sm" onClick={reload}>{t("retry")}</button></>}
       {!data && !error && <p className="help" role="status">{copy.loading}</p>}
       {data && !entries.length && <Empty>{copy.empty}</Empty>}

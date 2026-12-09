@@ -47,11 +47,13 @@ function Welcome({ status }) {
   );
 }
 
-export default function Plazos({ query }) {
-  const { t, dash, refreshDash, changed, notify } = useApp();
+export default function Plazos({ param, query }) {
+  const { t, dash: dashboard, refreshDash, changed, notify } = useApp();
   const [adding, setAdding] = useState(false);
   const [busy, run] = useBusy();
-  if (!dash) return <div className="space-y-3"><h1>{t("nav_deadlines")}</h1><p className="help">…</p></div>;
+  const selected = param || query?.get("deadline");
+  if (!dashboard && !selected) return <div className="space-y-3"><h1>{t("nav_deadlines")}</h1><p className="help">…</p></div>;
+  const dash = dashboard || {};
   const counts = dash.counts || {};
   const empty = !counts.documents && !counts.deadlines_open;
   const seen = async () => { await api.visit(); await refreshDash(); };
@@ -76,52 +78,57 @@ export default function Plazos({ query }) {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end gap-3">
-        <div className="min-w-0 flex-1">
-          <h1>{t("nav_deadlines")}</h1>
-          <p className="help">{t("deadlines_intro", { n: counts.deadlines_open ?? 0, d: counts.documents ?? 0 })}</p>
-        </div>
-        <Busy className="btn btn-sm" busy={busy.scan} onClick={scanNow}><Icon d={ICONS.refresh} size={14} />{t("scan_folders")}</Busy>
-        <button type="button" className="btn btn-sm" onClick={() => setAdding(true)}><Icon d={ICONS.plus} size={14} />{t("add_deadline")}</button>
-        <a className="btn btn-primary btn-sm" href="#/documentos"><Icon d={ICONS.upload} size={14} />{t("upload_docs")}</a>
-      </header>
+      {selected && <h1>{t("nav_deadlines")}</h1>}
+      {!selected && <>
+        <header className="flex flex-wrap items-end gap-3">
+          <div className="min-w-0 flex-1">
+            <h1>{t("nav_deadlines")}</h1>
+            <p className="help">{t("deadlines_intro", { n: counts.deadlines_open ?? 0, d: counts.documents ?? 0 })}</p>
+          </div>
+          <Busy className="btn btn-sm" busy={busy.scan} onClick={scanNow}><Icon d={ICONS.refresh} size={14} />{t("scan_folders")}</Busy>
+          <button type="button" className="btn btn-sm" onClick={() => setAdding(true)}><Icon d={ICONS.plus} size={14} />{t("add_deadline")}</button>
+          <a className="btn btn-primary btn-sm" href="#/documentos"><Icon d={ICONS.upload} size={14} />{t("upload_docs")}</a>
+        </header>
 
-      <News news={dash.news} onSeen={seen} />
-      <MinutesIntake onImported={refreshDash} />
-      <DeadlineHistory selected={query?.get("deadline")} onChanged={refreshDash} />
-      {(counts.review > 0 || counts.mails_review > 0) && (
-        <div className="banner banner-warn flex flex-wrap items-center gap-3" role="status">
-          <span>{t("review_banner", { items: reviewItems })}</span>
-          <a className="btn btn-sm" href="#/revision">{t("nav_review")}</a>
-        </div>
-      )}
-      {empty && <Welcome status={{ folders: dash.folders }} />}
+        <News news={dash.news} onSeen={seen} />
+        <MinutesIntake onImported={refreshDash} />
+      </>}
+      <DeadlineHistory selected={selected} onChanged={refreshDash} />
+      {!selected && <>
+        {(counts.review > 0 || counts.mails_review > 0) && (
+          <div className="banner banner-warn flex flex-wrap items-center gap-3" role="status">
+            <span>{t("review_banner", { items: reviewItems })}</span>
+            <a className="btn btn-sm" href="#/revision">{t("nav_review")}</a>
+          </div>
+        )}
+        {empty && <Welcome status={{ folders: dash.folders }} />}
 
-      {groups.map((g) => g.rows?.length > 0 && (
-        <Section key={g.id} id={`sec-${g.id}`} title={g.title} count={g.rows.length}>
-          <div className="space-y-2">{g.rows.map((d) => <DeadlineCard key={d.id} d={d} onChanged={refreshDash} />)}</div>
-        </Section>
-      ))}
-      {!empty && none && <Empty>{t("nothing_pending")}</Empty>}
+        {groups.map((g) => g.rows?.length > 0 && (
+          <Section key={g.id} id={`sec-${g.id}`} title={g.title} count={g.rows.length}>
+            <div className="space-y-2">{g.rows.map((d) => <DeadlineCard key={d.id} d={d} onChanged={refreshDash} />)}</div>
+          </Section>
+        ))}
+        {!empty && none && <Empty>{t("nothing_pending")}</Empty>}
 
-      {later.length > 0 && (
-        <details>
-          <summary className="font-semibold">{t("g_later")} <Chip>{later.length}</Chip></summary>
-          <div className="mt-2 space-y-2">{later.map((d) => <DeadlineCard key={d.id} d={d} onChanged={refreshDash} />)}</div>
-        </details>
-      )}
-      {closed.length > 0 && (
-        <details>
-          <summary className="font-semibold">{t("g_closed")} <Chip>{closed.length}</Chip></summary>
-          <div className="mt-2 space-y-2">{closed.map((d) => <DeadlineCard key={d.id} d={d} onChanged={refreshDash} />)}</div>
-        </details>
-      )}
-      {dash.recent_documents?.length > 0 && (
-        <Section id="sec-recent" title={t("g_recent_docs")} actions={<a className="btn btn-sm" href="#/documentos">{t("see_all")}</a>}>
-          <div className="space-y-2">{dash.recent_documents.slice(0, 5).map((d) => <DocRow key={d.id} d={d} />)}</div>
-        </Section>
-      )}
-      {adding && <AddDeadline onClose={() => setAdding(false)} onSaved={async () => { setAdding(false); await refreshDash(); }} />}
+        {later.length > 0 && (
+          <details>
+            <summary className="font-semibold">{t("g_later")} <Chip>{later.length}</Chip></summary>
+            <div className="mt-2 space-y-2">{later.map((d) => <DeadlineCard key={d.id} d={d} onChanged={refreshDash} />)}</div>
+          </details>
+        )}
+        {closed.length > 0 && (
+          <details>
+            <summary className="font-semibold">{t("g_closed")} <Chip>{closed.length}</Chip></summary>
+            <div className="mt-2 space-y-2">{closed.map((d) => <DeadlineCard key={d.id} d={d} onChanged={refreshDash} />)}</div>
+          </details>
+        )}
+        {dash.recent_documents?.length > 0 && (
+          <Section id="sec-recent" title={t("g_recent_docs")} actions={<a className="btn btn-sm" href="#/documentos">{t("see_all")}</a>}>
+            <div className="space-y-2">{dash.recent_documents.slice(0, 5).map((d) => <DocRow key={d.id} d={d} />)}</div>
+          </Section>
+        )}
+        {adding && <AddDeadline onClose={() => setAdding(false)} onSaved={async () => { setAdding(false); await refreshDash(); }} />}
+      </>}
     </div>
   );
 }
