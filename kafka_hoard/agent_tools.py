@@ -16,6 +16,7 @@ from typing import Any, Callable, Literal, Optional
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from . import agent_undo
+from . import handoffs
 from . import model as M
 from . import taxpack
 from . import doccompare
@@ -846,6 +847,19 @@ def run_dossier(svc: Services, a: DossierArgs) -> dict[str, Any]:
     return _dossier_view(svc, svc.engine.dossier_build(a.question, a.doc_ids, lang=a.lang, max_passages=a.max_passages), a.detail)
 
 
+def run_archive_revision(svc: Services, a: handoffs.ArchiveRevision) -> dict:
+    return svc.engine.archive_revision(a)
+
+
+def run_family_delivery_get(svc: Services, a: handoffs.DeliveryGet) -> dict:
+    receipt = svc.store.family_delivery(a.request_id)
+    return receipt["response"] if receipt else {"status": "missing", "request_id": a.request_id}
+
+
+def run_family_delivery_history(svc: Services, a: handoffs.DeliveryHistory) -> dict:
+    return {"deliveries": svc.store.family_deliveries(uri=a.uri, dossier=a.dossier)}
+
+
 def run_dossier_status(svc: Services, a: DossierRef) -> dict[str, Any]:
     if not a.dossier:
         rows = svc.store.dossiers()
@@ -1382,6 +1396,16 @@ TOOLS: list[Tool] = [
                              "sources and never resolved; the conclusion separates agreement, conflict and open questions. No model text. Saves the dossier (dos_…).",
                              "expediente, dossier, contrastar documentos, contradicciones, qué dicen los papeles, fechas distintas, importes que no cuadran, cruzar fuentes"),
          DossierArgs, _ann(False, idempotent=False), run_dossier),
+    Tool("archive_revision", _d("File a delivered revision and its citations in an existing dossier. Archivar revision.",
+                               "Reads the exact file revision from Atlas, files it as a native document and adds its sources to the dossier.",
+                               "acta revisada, archivar anexo, guardar revision"),
+         handoffs.ArchiveRevision, _ann(False, idempotent=True, open_world=True), run_archive_revision),
+    Tool("family_delivery_get", _d("Recover the confirmed result of a family delivery. Recuperar una entrega.",
+                                   synonyms="resultado de entrega, recuperar confirmacion"),
+         handoffs.DeliveryGet, _ann(True), run_family_delivery_get),
+    Tool("family_delivery_history", _d("Read family deliveries and citations for a record or dossier. Historial de entregas.",
+                                       synonyms="historial de revisiones, citas de una entrega"),
+         handoffs.DeliveryHistory, _ann(True), run_family_delivery_history),
     Tool("kafka_dossier_status", _d("Is a dossier up to date? Lists dossiers or one with its stale sections. Estado del expediente.",
                                     "Compares the text hash each source had when the dossier was built with the one it has now: fresh, changed or missing. "
                                     "Without dossier it lists all of them. Read-only.",

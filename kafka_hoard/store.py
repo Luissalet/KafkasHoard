@@ -160,6 +160,28 @@ class Store:
     def delete_dossier(self, did: str) -> None:
         self.db.execute("DELETE FROM dossiers WHERE id = ?", (did,))
 
+    def family_delivery(self, request_id: str) -> dict[str, Any] | None:
+        row = self.db.one("SELECT fingerprint, response FROM family_deliveries WHERE request_id = ?", (request_id,))
+        return {"fingerprint": row["fingerprint"], "response": json.loads(row["response"])} if row else None
+
+    def save_family_delivery(self, operation: str, fingerprint: str, request: dict, response: dict, *,
+                             object_uri: str, dossier_id: str = "") -> None:
+        self.db.execute(
+            "INSERT INTO family_deliveries(request_id, operation, fingerprint, dossier_id, object_uri, request, response) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (request["request_id"], operation, fingerprint, dossier_id, object_uri, _enc(request), _enc(response)),
+        )
+
+    def family_deliveries(self, *, uri: str = "", dossier: str = "") -> list[dict[str, Any]]:
+        return [
+            {"operation": row["operation"], "request": json.loads(row["request"]), "response": json.loads(row["response"])}
+            for row in self.db.query(
+                "SELECT operation, request, response FROM family_deliveries "
+                "WHERE (? = '' OR object_uri = ?) AND (? = '' OR dossier_id = ?) ORDER BY rowid DESC",
+                (uri, uri, dossier, dossier),
+            )
+        ]
+
     # ---------------------------------------------------------- PrintCraft receipts
     def create_printcraft_artifact(self, *, artifact_id: str, source_doc_id: Optional[str], parent_artifact_id: str,
                                    path: str, source_sha: str, output_sha: str, engine_release: str,

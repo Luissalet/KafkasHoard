@@ -1,0 +1,81 @@
+import React, { useEffect, useRef } from "react";
+import { api } from "../api.js";
+import { useApp } from "../context.js";
+import { loadFamilyLinks } from "./FamilyLinks.jsx";
+import { Empty, ErrorBox, useLoad } from "./ui.jsx";
+
+export const historyLabels = {
+  es: { title: "Entregas de la familia", source: "Abrir origen", previous: "Versión anterior", result: "Abrir resultado",
+    dossier: "Abrir expediente", view: "Ver entregas del expediente", quote: "Abrir cita", loading: "Cargando entregas…",
+    empty: "Todavía no hay entregas.", revision: "Revisión" },
+  en: { title: "Family deliveries", source: "Open source", previous: "Previous revision", result: "Open result",
+    dossier: "Open dossier", view: "View dossier deliveries", quote: "Open citation", loading: "Loading deliveries…",
+    empty: "There are no deliveries yet.", revision: "Revision" },
+};
+
+function localHref(ref) {
+  const found = /^hoard:\/\/kafka\/(document|dossier|deadline)\/([^/?#]+)$/.exec(ref.uri);
+  if (!found) return null;
+  const [, kind, id] = found;
+  if (kind === "dossier") return `#/expedientes/${id}`;
+  if (kind === "deadline") return `#/?deadline=${id}`;
+  const page = /^page:(\d+)/.exec(ref.locator || "");
+  return `#/documentos/${id}${page ? `?p=${page[1]}` : ""}`;
+}
+
+function RefLink({ reference, children }) {
+  if (!reference?.uri) return null;
+  const local = localHref(reference);
+  return <a href={local || reference.uri} data-hoard-uri={local ? undefined : reference.uri}
+    data-hoard-locator={local ? undefined : reference.locator}>{children}</a>;
+}
+
+export default function FamilyHistory({ uri = "", dossier = "", showEmpty = false }) {
+  const { t, lang, version } = useApp();
+  const copy = historyLabels[lang] || historyLabels.es;
+  const { data, error, reload } = useLoad(() => api.call("family_delivery_history", { uri, dossier }), [uri, dossier, version]);
+  const root = useRef(null);
+  const entries = data?.deliveries || [];
+  useEffect(() => {
+    const node = root.current;
+    if (!node || !entries.length) return undefined;
+    let active = true;
+    let handle;
+    loadFamilyLinks().then((module) => {
+      if (active && module) handle = module.enhance(node, { lang, describe: false });
+    });
+    return () => { active = false; handle?.disconnect(); };
+  }, [data, lang]);
+
+  if (!entries.length && !showEmpty) return null;
+  return (
+    <section className="space-y-2" ref={root} aria-label={copy.title}>
+      {!showEmpty && <h2>{copy.title}</h2>}
+      {error && <><ErrorBox error={error} /><button type="button" className="btn btn-sm" onClick={reload}>{t("retry")}</button></>}
+      {!data && !error && <p className="help" role="status">{copy.loading}</p>}
+      {data && !entries.length && <Empty>{copy.empty}</Empty>}
+      {entries.map(({ request, response }) => {
+        const { origin, payload } = request;
+        const dossierId = payload.dossier?.uri.split("/").pop();
+        return (
+          <article className="panel space-y-2" key={request.request_id}>
+            <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="font-semibold wrap-anywhere">{copy.revision} {origin.revision}</span>
+              <RefLink reference={origin}>{copy.source}</RefLink>
+              <RefLink reference={response.result}>{copy.result}</RefLink>
+              <RefLink reference={payload.previous}>{copy.previous}</RefLink>
+              <RefLink reference={payload.dossier}>{copy.dossier}</RefLink>
+              {dossierId && !dossier && <a href={`#/documentos?entregas=${encodeURIComponent(dossierId)}`}>{copy.view}</a>}
+            </header>
+            {payload.citations?.map((quote, index) => (
+              <blockquote className="m-0 wrap-anywhere" key={index}>
+                <p>{quote.excerpt}</p>
+                <RefLink reference={quote.source}>{copy.quote}{quote.source.locator ? ` · ${quote.source.locator}` : ""}</RefLink>
+              </blockquote>
+            ))}
+          </article>
+        );
+      })}
+    </section>
+  );
+}

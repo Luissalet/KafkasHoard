@@ -5,6 +5,7 @@ import { DocRow } from "../components/cards.jsx";
 import UploadZone from "../components/Upload.jsx";
 import TextIntake from "../components/TextIntake.jsx";
 import SelectionDossier from "../components/SelectionDossier.jsx";
+import FamilyHistory, { historyLabels } from "../components/FamilyHistory.jsx";
 import { Empty, ErrorBox, Field, useLoad } from "../components/ui.jsx";
 import { DOC_KINDS } from "../meta.js";
 import Detalle from "./Detalle.jsx";
@@ -71,6 +72,7 @@ function List({ query }) {
       <header>
         <h1>{t("nav_documents")}</h1>
         <p className="help">{t("documents_intro")}</p>
+        <a className="btn btn-sm mt-2" href="#/documentos?entregas=1">{(historyLabels[lang] || historyLabels.es).title}</a>
       </header>
       <Field label={t("search")}>
         <input className="field" type="search" data-dock-filter="q" value={q} onChange={updateFilter("q", setQ)} placeholder={t("search_ph")} />
@@ -133,6 +135,20 @@ function List({ query }) {
 }
 
 export default function Documentos({ param, query }) {
-  if (param) return <Detalle id={param} query={query} />;
+  const { t, lang } = useApp();
+  if (param) return (
+    <div className="space-y-4">
+      <Detalle id={param} query={query} />
+      <FamilyHistory key={param} uri={`hoard://kafka/document/${param}`} />
+    </div>
+  );
+  const deliveryDossier = query?.get("entregas");
+  if (deliveryDossier) return (
+    <div className="space-y-4">
+      <a className="btn btn-sm" href="#/documentos">{t("nav_documents")}</a>
+      <h1>{(historyLabels[lang] || historyLabels.es).title}</h1>
+      <FamilyHistory dossier={deliveryDossier === "1" ? "" : deliveryDossier} showEmpty />
+    </div>
+  );
   return <List query={query} />;
 }

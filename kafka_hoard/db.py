@@ -197,6 +197,20 @@ MIGRATIONS: list[str] = [
       PRIMARY KEY (doc_id, page)
     );
     """,
+    # 7: confirmed family handoffs, including the citation and revision at the time of delivery
+    """
+    CREATE TABLE family_deliveries (
+      request_id TEXT PRIMARY KEY,
+      operation TEXT NOT NULL,
+      fingerprint TEXT NOT NULL,
+      dossier_id TEXT NOT NULL,
+      object_uri TEXT NOT NULL,
+      request TEXT NOT NULL,
+      response TEXT NOT NULL
+    );
+    CREATE INDEX family_deliveries_object ON family_deliveries(object_uri);
+    CREATE INDEX family_deliveries_dossier ON family_deliveries(dossier_id);
+    """,
 ]
 
 
@@ -275,12 +289,21 @@ class _Transaction:
 
     def __enter__(self):
         self.db.lock.acquire()
-        self.db.conn.execute("BEGIN IMMEDIATE")
+        try:
+            self.nested = self.db.conn.in_transaction
+            self.db.conn.execute("SAVEPOINT kafka_nested" if self.nested else "BEGIN IMMEDIATE")
+        except BaseException:
+            self.db.lock.release()
+            raise
         return self.db.conn
 
     def __exit__(self, exc_type, exc, tb):
         try:
-            if exc_type is None:
+            if self.nested:
+                if exc_type is not None:
+                    self.db.conn.execute("ROLLBACK TO kafka_nested")
+                self.db.conn.execute("RELEASE kafka_nested")
+            elif exc_type is None:
                 self.db.conn.execute("COMMIT")
             else:
                 self.db.conn.execute("ROLLBACK")
