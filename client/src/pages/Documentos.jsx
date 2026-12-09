@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { DocRow } from "../components/cards.jsx";
 import UploadZone from "../components/Upload.jsx";
+import TextIntake from "../components/TextIntake.jsx";
 import { Empty, ErrorBox, Field, useLoad } from "../components/ui.jsx";
 import { DOC_KINDS } from "../meta.js";
 import Detalle from "./Detalle.jsx";
@@ -42,6 +43,7 @@ function List({ query }) {
         <p className="help">{t("documents_intro")}</p>
       </header>
       <UploadZone />
+      <TextIntake />
       <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
         <Field label={t("search")}><input className="field" type="search" data-dock-filter="q" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search_ph")} /></Field>
         <Field label={t("kind")}>
