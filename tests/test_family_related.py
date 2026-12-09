@@ -99,6 +99,65 @@ def test_memory_down_is_a_quiet_answer(client, monkeypatch):
     fam_related.forget()
 
 
+def test_no_reference_travels_in_the_title_or_the_text(client, memory):
+    doc = new_doc(client, title="Invented power bill March \u00b7 REF-2026-0331", ref="REF-2026-0331", order_ref="PO-77-ZX",
+                  item="Car 1234ABC \u00b7 contract 000123456 \u00b7 PO-77-ZX")
+    r = client.get("/api/family/related", params={"uri": family_related.document_uri(doc["id"])})
+    assert r.status_code == 200
+    [call] = memory
+    query = call["query"].lower()
+    assert query.startswith("invented power bill march")
+    for leaked in ("ref-2026-0331", "2026-0331", "0331", "1234abc", "000123456", "po-77-zx", "77-zx"):
+        assert leaked not in query, leaked
+    assert "\u00b7 \u00b7" not in call["query"] and not call["query"].rstrip().endswith("\u00b7")
+
+
+@pytest.mark.parametrize("title, expected", [
+    ("Factura luz marzo 2026 \u00b7 N\u00ba 12345678", "Factura luz marzo 2026"),
+    ("Contrato alquiler, expediente 2026/000123", "Contrato alquiler"),
+    ("Recibo agua \u00b7 ES9121000418450200051332 \u00b7 Calle Ficticia 7", "Recibo agua \u00b7 Calle Ficticia 7"),
+    ("Q1 2026 report", "Q1 2026 report"),
+])
+def test_scrub_keeps_words_and_cuts_identifiers(title, expected):
+    assert family_related.scrub(title) == expected
+
+
+def test_unknown_document_title_is_scrubbed_too(client, memory):
+    client.get("/api/family/related", params={"uri": "hoard://kafka/document/nope", "title": "Lease \u00b7 REF-9-ABC-1"})
+    [call] = memory
+    assert "ref-9" not in call["query"].lower() and call["query"].startswith("Lease")
+
+
+def test_family_links_routes_are_mounted_ahead_of_the_spa(client):
+    from kafka_hoard.hoard_link import fam_open
+    script = client.get(fam_open.SCRIPT_PATH)
+    assert script.status_code == 200 and "javascript" in script.headers["content-type"]
+    assert "hoard-links" in script.text and "enhance" in script.text
+    bad = client.get(fam_open.OPEN_PATH, params={"uri": "not a uri"})
+    assert bad.status_code == 400 and bad.json() == {"ok": False, "reason": "bad_uri"}
+    assert bad.headers["cache-control"] == "no-store"
+    bad = client.get(fam_open.OPEN_PATH + fam_open.DESCRIBE_SUFFIX, params={"uri": "nope"})
+    assert bad.status_code == 400 and bad.json()["reason"] == "bad_uri"
+    paths = [getattr(r, "path", "") for r in client.app.router.routes]
+    assert fam_open.OPEN_PATH in paths and fam_open.SCRIPT_PATH in paths
+    catch_all = [i for i, p in enumerate(paths) if "{" in p and p.startswith("/{")]
+    assert all(paths.index(fam_open.OPEN_PATH) < i for i in catch_all)
+
+
+def test_family_links_describe_answers_without_the_memory(client, monkeypatch):
+    from kafka_hoard.hoard_link import fam_open
+    monkeypatch.setattr(fam_open, "_ask_memory", lambda uri, timeout_s: ("memory_unavailable", None))
+    fam_open.forget()
+    body = client.get(fam_open.OPEN_PATH + fam_open.DESCRIBE_SUFFIX, params={"uri": "hoard://links/link/l1"}).json()
+    assert body["app"] == "links" and body["kind"] == "link" and body["known"] is False
+    fam_open.forget()
+
+
+def test_shipped_detail_page_enhances_family_links():
+    bundle = "".join(p.read_text(encoding="utf-8") for p in (STATIC / "assets").glob("index-*.js"))
+    assert "uri-links.js" in bundle and "doc-notes-links" in bundle
+
+
 def test_shipped_detail_page_mounts_the_element():
     bundle = "".join(p.read_text(encoding="utf-8") for p in (STATIC / "assets").glob("index-*.js"))
     assert "hoard-related" in bundle and "related.js" in bundle and "hoard://kafka/document/" in bundle

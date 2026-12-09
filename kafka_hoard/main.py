@@ -14,7 +14,7 @@ from . import __version__
 from . import agenda, family_related
 from .api import ROUTERS
 from .config import Config
-from .hoard_link import fam_agenda, family
+from .hoard_link import fam_agenda, fam_open, family
 from .hoard_link.agentkit import format_issues, issues_of
 from .hoard_link.guard import install_guard
 from .hoard_link.service import install_error_handlers, install_pwa, install_spa
@@ -46,6 +46,8 @@ def create_app(config: Config | None = None, services: Services | None = None) -
     fam_agenda.install_fastapi(app, lambda start, end, sphere: agenda.items(app.state.services, start, end, sphere))
     # Related across the family: what the other apps know about the document on screen (question built from its record).
     family_related.install(app)
+    # Family links: hoard://app/type/id written in notes and deadlines become links that open the exact place in its app.
+    fam_open.install_fastapi(app)
 
     install_error_handlers(app)
 
