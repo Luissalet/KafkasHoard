@@ -15,7 +15,8 @@ def _extra(request: Request) -> dict:
     # Cheap on purpose: the launcher, the hub and the MCP bridge poll this.
     svc = services(request)
     return {"dataDirConfigured": request.app.state.config.data_dir_configured, "offline": svc.config.offline,
-            "counts": svc.counts(), "scheduler": svc.scheduler.status()["running"]}
+            "counts": svc.counts(), "scheduler": svc.scheduler.status()["running"],
+            "knowledge": svc.knowledge_summary()}   # memory only: the hub's central memory panel reads it here
 
 
 router = health_router(SERVICE, __version__, extra=_extra)

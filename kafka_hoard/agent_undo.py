@@ -524,6 +524,9 @@ def undo_settings(svc: Any, record: dict, dry_run: bool = False) -> dict:
                 svc.db.execute("DELETE FROM settings WHERE key = ?", (key,))
             else:
                 svc.db.set_setting(key, old)
+    refresh = getattr(svc, "refresh_knowledge_settings", None)
+    if refresh and any(k.startswith("knowledge.") for k in todo):
+        refresh()
     if any(k.startswith("mail.") for k in todo):
         forget = getattr(getattr(svc, "mail", None), "forget_interest", None)
         if forget:
