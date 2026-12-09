@@ -6,6 +6,7 @@ The comparison log holds ids, counts and timings only, never document text or sn
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -27,6 +28,12 @@ QUEUE_SIZE = 16
 TIMEOUT_S = 5.0
 MAX_LINES = 2000
 FETCH_MAX = 50                              # most hits asked of Mopple per comparison
+
+
+def query_fingerprint(query: Any) -> tuple[str, int]:
+    """(first 12 hex chars of the SHA-256 of the stripped, lower-cased query in UTF-8, its length in characters). The text itself is never stored."""
+    text = str(query)
+    return hashlib.sha256(text.strip().lower().encode("utf-8")).hexdigest()[:12], len(text)
 
 
 def doc_uri(doc_id: str) -> str:
@@ -154,7 +161,8 @@ class Shadow:
         if not error:
             union = max(len(local), len(mopple))
             overlap = 1.0 if union == 0 else round(len(set(local) & set(mopple)) / union, 4)
-        row = {"ts": round(job["ts"], 3), "query": job["query"], "filtered": job["filtered"], "local_ids": local, "mopple_ids": mopple,
+        query_sha, query_len = query_fingerprint(job["query"])
+        row = {"ts": round(job["ts"], 3), "query_sha": query_sha, "query_len": query_len, "filtered": job["filtered"], "local_ids": local, "mopple_ids": mopple,
                "overlap_at_k": overlap, "k": k, "missing_in_mopple": [i for i in local if i not in mopple] if not error else [],
                "missing_in_local": [i for i in mopple if i not in local], "unmapped_mopple_uris": unmapped,
                "local_ms": job["local_ms"], "mopple_ms": mopple_ms, "error": error}

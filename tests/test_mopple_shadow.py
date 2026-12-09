@@ -3,6 +3,7 @@ Mopple is never contacted: every recall is a fake."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import threading
 import time
@@ -74,7 +75,8 @@ def test_shadow_returns_exactly_the_local_answer_and_records_a_comparison(svc):
     assert after == before
     assert svc.shadow.drain()
     (row,) = log_rows(svc)
-    assert row["query"] == "velocidad" and row["local_ids"] == ids and row["mopple_ids"] == ids
+    assert "query" not in row and row["query_sha"] == hashlib.sha256(b"velocidad").hexdigest()[:12] and row["query_len"] == 9
+    assert row["local_ids"] == ids and row["mopple_ids"] == ids
     assert row["overlap_at_k"] == 1.0 and row["missing_in_mopple"] == [] and row["missing_in_local"] == [] and row["error"] == ""
     assert row["unmapped_mopple_uris"] == [] and row["local_ms"] >= 0 and row["mopple_ms"] >= 0
     assert len(fake.calls) == 1 and fake.calls[0]["timeout_s"] > 0
@@ -164,8 +166,10 @@ def test_the_log_holds_ids_and_numbers_never_document_text(svc):
     rows = log_rows(svc)
     assert len(rows) == 3
     for row in rows:
-        assert set(row) == {"ts", "query", "filtered", "local_ids", "mopple_ids", "overlap_at_k", "k", "missing_in_mopple",
+        assert set(row) == {"ts", "query_sha", "query_len", "filtered", "local_ids", "mopple_ids", "overlap_at_k", "k", "missing_in_mopple",
                             "missing_in_local", "unmapped_mopple_uris", "local_ms", "mopple_ms", "error"}
+    for query in ("velocidad", "prima", "aspirador"):
+        assert query not in raw                                      # the query text is never persisted, only its short hash
     for title in ("Poliza hogar", "Multa velocidad", "Ticket aspirador", "ITV coche", "DNI de Ana"):
         assert title not in raw
     for text in (docs.INSURANCE, docs.FINE, docs.RECEIPT, docs.ITV, docs.DNI):
