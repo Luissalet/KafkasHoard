@@ -300,10 +300,21 @@ class Store:
 
     def search(self, text: str, *, kind: str = "", issuer: str = "", state: str = "", year: str = "", doc_ids: Optional[list[str]] = None,
                limit: int = 20) -> list[dict[str, Any]]:
-        query = fts_query(text, mode="prefix")
+        """Page hits (``doc_id``, ``page``, ``snippet``, ``rank``), best first: every content word of ``text`` (stopwords dropped)
+        must be on the page, as a prefix of its light stem, in the title, the issuer or the page text."""
+        return self.match_pages(text, kind=kind, issuer=issuer, state=state, year=year, doc_ids=doc_ids, limit=max(1, min(int(limit), 200)))
+
+    def match_pages(self, text: str, *, kind: str = "", issuer: str = "", state: str = "", year: str = "", doc_ids: Optional[list[str]] = None,
+                    words: str = "prefix", text_only: bool = False, limit: Optional[int] = None) -> list[dict[str, Any]]:
+        """The query behind :meth:`search`, with two knobs to compare it with other indexes: ``words`` is ``prefix`` (the search's own
+        rule) or ``whole`` (every word as a whole word), ``text_only`` leaves the title and issuer columns out. ``limit=None`` reads
+        every match. Archived documents are left out unless ``state`` or ``doc_ids`` is given, as in the search."""
+        query = fts_query(text, mode="prefix" if words == "prefix" else "and")
         if not query or (doc_ids is not None and not doc_ids):
             return []
-        sql = ("SELECT f.doc_id AS doc_id, f.page AS page, snippet(pages_fts, 2, ?, ?, '…', 14) AS snippet, bm25(pages_fts, 4.0, 2.0, 1.0) AS rank "
+        if text_only:
+            query = f"text : ({query})"
+        sql = ("SELECT f.doc_id AS doc_id, f.page AS page, snippet(pages_fts, 2, ?, ?, '\u2026', 14) AS snippet, bm25(pages_fts, 4.0, 2.0, 1.0) AS rank "
                "FROM pages_fts f JOIN documents d ON d.id = f.doc_id WHERE pages_fts MATCH ?")
         params: list[Any] = [HIT_OPEN, HIT_CLOSE, query]
         if doc_ids is not None:
@@ -323,11 +334,13 @@ class Store:
         if year:
             sql += " AND substr(d.issue_date, 1, 4) = ?"
             params.append(str(year))
-        sql += " ORDER BY rank LIMIT ?"
-        params.append(max(1, min(int(limit), 200)))
+        sql += " ORDER BY rank"
+        if limit is not None:
+            sql += " LIMIT ?"
+            params.append(int(limit))
         try:
             return [{"doc_id": r["doc_id"], "page": int(r["page"]), "snippet": r["snippet"], "rank": r["rank"]} for r in self.db.query(sql, params)]
-        except Exception:  # noqa: BLE001 — a malformed query must never break the caller
+        except Exception:  # noqa: BLE001 - a malformed query must never break the caller
             return []
 
     # ------------------------------------------------------------------ series

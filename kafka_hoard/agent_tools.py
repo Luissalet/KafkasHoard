@@ -735,15 +735,16 @@ def run_doc_get(svc: Services, a: DocGetArgs) -> dict[str, Any]:
 
 def run_doc_search(svc: Services, a: SearchArgs) -> dict[str, Any]:
     started = time.perf_counter()
-    hits = svc.store.search(a.query, kind=a.kind, issuer=a.issuer, state=a.state, year=a.year, doc_ids=_clean_ids(a.doc_ids), limit=a.limit)
+    doc_ids = _clean_ids(a.doc_ids)
+    hits = svc.store.search(a.query, kind=a.kind, issuer=a.issuer, state=a.state, year=a.year, doc_ids=doc_ids, limit=a.limit)
     out = _search_rows(svc, hits)
     result = cap_result({"query": a.query, "results": out, "count": len(out)})
     backend = svc.setting("knowledge.backend")
     if backend == "shadow":                     # local (default): nothing else runs
         svc.shadow.submit(a.query, list(dict.fromkeys(r["doc_id"] for r in out)), (time.perf_counter() - started) * 1000,
                           filtered=bool(a.kind or a.issuer or a.state or a.year or a.doc_ids), limit=a.limit)
-    elif backend == "mopple":                   # Mopple ranks a free-text search; the local answer stays the fallback
-        return svc.mopple_read.search(a, result, lambda found: _search_answer(svc, a.query, found))
+    elif backend == "mopple":                   # Mopple orders the pages (knowledge.match); the local answer stays the fallback
+        return svc.mopple_read.search(a, result, lambda found: _search_answer(svc, a.query, found), doc_ids=doc_ids)
     return result
 
 

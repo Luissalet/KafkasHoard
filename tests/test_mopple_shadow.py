@@ -202,8 +202,11 @@ def test_the_backend_setting_is_validated(svc):
 def test_mopple_backend_answers_instead_of_comparing(svc):
     seed(svc)
     before = tool(svc, "doc_search", query="velocidad")
-    fake = FakeMopple()                                             # Mopple finds nothing: the local answer is served
+    fake = FakeMopple()
+    calls = []
+    svc.mopple_read.passages = lambda arguments, timeout_s: (calls.append(arguments),          # Mopple finds nothing: the local answer
+                                                             {"ok": True, "result": {"hits": [], "total": 0, "has_more": False}})[1]
     use(svc, fake, backend="mopple")
     assert tool(svc, "doc_search", query="velocidad") == before
-    assert len(fake.calls) == 1 and log_rows(svc) == [] and svc.shadow._thread is None
+    assert len(calls) == 1 and fake.calls == [] and log_rows(svc) == [] and svc.shadow._thread is None
     assert svc.status()["knowledge"]["last_fallback_reason"] == "empty"
