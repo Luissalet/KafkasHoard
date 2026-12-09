@@ -1,0 +1,204 @@
+"""Document search against Mopple in shadow mode: the local answer never changes, the comparison is ids/counts/timings only.
+Mopple is never contacted: every recall is a fake."""
+
+from __future__ import annotations
+
+import json
+import threading
+import time
+from urllib.parse import quote
+
+import pytest
+
+import docs
+from conftest import tool
+from kafka_hoard.errors import KafkaError
+from kafka_hoard.mopple_shadow import LOG_NAME, Shadow, doc_id_of
+
+
+def seed(svc):
+    for text, title in ((docs.INSURANCE, "Poliza hogar"), (docs.FINE, "Multa velocidad"), (docs.RECEIPT, "Ticket aspirador"),
+                        (docs.ITV, "ITV coche"), (docs.DNI, "DNI de Ana")):
+        tool(svc, "doc_add_text", title=title, text=text)
+
+
+def expected_uri(doc_id: str) -> str:     # the importer's rule, written out independently of the module under test
+    return "hoard://kafka/document/" + quote(str(doc_id), safe="")
+
+
+class FakeMopple:
+    def __init__(self, hits=None, envelope=None, delay=0.0, raises=None):
+        self.hits, self.envelope, self.delay, self.raises = hits, envelope, delay, raises
+        self.calls: list[dict] = []
+        self.gate = threading.Event()
+        self.gate.set()
+
+    def __call__(self, query, limit, timeout_s):
+        self.calls.append({"query": query, "limit": limit, "timeout_s": timeout_s})
+        self.gate.wait(5)
+        if self.delay:
+            time.sleep(self.delay)
+        if self.raises:
+            raise self.raises
+        return self.envelope if self.envelope is not None else {"ok": True, "via": "mopple", "result": {"ok": True, "hits": self.hits or []}}
+
+
+def log_rows(svc):
+    path = svc.config.data_dir / LOG_NAME
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+
+
+def use(svc, fake, backend="shadow"):
+    svc.shadow._recall = fake
+    svc.set_settings({"knowledge.backend": backend})
+
+
+def test_default_is_local_and_touches_nothing(svc):
+    seed(svc)
+    fake = FakeMopple()
+    svc.shadow._recall = fake
+    assert svc.setting("knowledge.backend") == "local"
+    result = tool(svc, "doc_search", query="velocidad")
+    assert result["count"] >= 1
+    assert fake.calls == [] and svc.shadow._thread is None and not (svc.config.data_dir / LOG_NAME).exists()
+    assert svc.status()["knowledge"]["effective"] == "local" and svc.status()["knowledge"]["comparisons"] == 0
+
+
+def test_shadow_returns_exactly_the_local_answer_and_records_a_comparison(svc):
+    seed(svc)
+    before = tool(svc, "doc_search", query="velocidad")
+    ids = [r["doc_id"] for r in before["results"]]
+    fake = FakeMopple(hits=[{"uri": expected_uri(i), "kind": "document"} for i in ids])
+    use(svc, fake)
+    after = tool(svc, "doc_search", query="velocidad")
+    assert after == before
+    assert svc.shadow.drain()
+    (row,) = log_rows(svc)
+    assert row["query"] == "velocidad" and row["local_ids"] == ids and row["mopple_ids"] == ids
+    assert row["overlap_at_k"] == 1.0 and row["missing_in_mopple"] == [] and row["missing_in_local"] == [] and row["error"] == ""
+    assert row["unmapped_mopple_uris"] == [] and row["local_ms"] >= 0 and row["mopple_ms"] >= 0
+    assert len(fake.calls) == 1 and fake.calls[0]["timeout_s"] > 0
+    summary = svc.status()["knowledge"]
+    assert summary["effective"] == "shadow" and summary["comparisons"] == 1 and summary["mean_overlap"] == 1.0
+    assert summary["errors"] == 0 and summary["mopple_reachable"] is True
+
+
+def test_id_mapping_follows_the_importer_rule(svc):
+    seed(svc)
+    ids = [r["doc_id"] for r in tool(svc, "doc_search", query="velocidad")["results"]]
+    odd = "d_a/b c%1"
+    assert doc_id_of(expected_uri(odd)) == odd and doc_id_of(expected_uri(ids[0])) == ids[0]
+    hits = [{"uri": expected_uri(odd)}, {"uri": "hoard://kafka/series/s_1"}, {"uri": "hoard://coase/source/x1"}, {"uri": expected_uri(ids[0])}]
+    use(svc, FakeMopple(hits=hits))
+    tool(svc, "doc_search", query="velocidad")
+    assert svc.shadow.drain()
+    (row,) = log_rows(svc)
+    assert row["mopple_ids"] == [odd, ids[0]]                       # another app's document is ignored
+    assert row["unmapped_mopple_uris"] == ["hoard://kafka/series/s_1"]
+    assert row["missing_in_local"] == [odd] and row["missing_in_mopple"] == [i for i in ids if i != ids[0]]
+    assert 0 < row["overlap_at_k"] < 1 or len(ids) == 1
+
+
+def test_mopple_down_never_changes_the_answer_and_is_recorded(svc):
+    seed(svc)
+    before = tool(svc, "doc_search", query="velocidad")
+    use(svc, FakeMopple(envelope={"ok": False, "kind": "hub_down", "error": "no hub", "via": "mopple"}))
+    assert tool(svc, "doc_search", query="velocidad") == before
+    assert svc.shadow.drain()
+    (row,) = log_rows(svc)
+    assert row["error"] == "hub_down" and row["overlap_at_k"] is None and row["mopple_ids"] == []
+    summary = svc.status()["knowledge"]
+    assert summary["errors"] == 1 and summary["last_error"] == "hub_down" and summary["mopple_reachable"] is False
+    assert summary["mean_overlap"] is None
+
+
+def test_a_raising_client_is_recorded_not_raised(svc):
+    seed(svc)
+    use(svc, FakeMopple(raises=RuntimeError("boom")))
+    assert tool(svc, "doc_search", query="velocidad")["count"] >= 1
+    assert svc.shadow.drain()
+    assert "RuntimeError" in log_rows(svc)[0]["error"] and svc.status()["knowledge"]["errors"] == 1
+
+
+def test_a_slow_mopple_does_not_delay_the_answer(svc):
+    seed(svc)
+    fake = FakeMopple()
+    fake.gate.clear()                                               # Mopple hangs until released
+    use(svc, fake)
+    started = time.perf_counter()
+    for _ in range(3):
+        assert tool(svc, "doc_search", query="velocidad")["count"] >= 1
+    assert time.perf_counter() - started < 2.0
+    fake.gate.set()
+    assert svc.shadow.drain()
+    assert len(log_rows(svc)) == 3
+
+
+def test_the_queue_is_bounded_and_drops_when_full(tmp_path):
+    fake = FakeMopple()
+    fake.gate.clear()
+    shadow = Shadow(tmp_path, fake, queue_size=2)
+    started = time.perf_counter()
+    accepted = [shadow.submit(f"q{i}", ["d_1"], 1.0) for i in range(12)]
+    assert time.perf_counter() - started < 1.0                       # submit never waits for the worker
+    assert 2 <= sum(accepted) <= 3 and accepted.count(False) >= 9
+    assert shadow.summary("shadow")["dropped"] == accepted.count(False)
+    fake.gate.set()
+    assert shadow.drain()
+    assert len(log_rows_in(tmp_path)) == sum(accepted)
+    shadow.close()
+
+
+def log_rows_in(directory):
+    path = directory / LOG_NAME
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+
+
+def test_the_log_holds_ids_and_numbers_never_document_text(svc):
+    seed(svc)
+    use(svc, FakeMopple())
+    for query in ("velocidad", "prima", "aspirador"):
+        tool(svc, "doc_search", query=query)
+    assert svc.shadow.drain()
+    raw = (svc.config.data_dir / LOG_NAME).read_text(encoding="utf-8")
+    rows = log_rows(svc)
+    assert len(rows) == 3
+    for row in rows:
+        assert set(row) == {"ts", "query", "filtered", "local_ids", "mopple_ids", "overlap_at_k", "k", "missing_in_mopple",
+                            "missing_in_local", "unmapped_mopple_uris", "local_ms", "mopple_ms", "error"}
+    for title in ("Poliza hogar", "Multa velocidad", "Ticket aspirador", "ITV coche", "DNI de Ana"):
+        assert title not in raw
+    for text in (docs.INSURANCE, docs.FINE, docs.RECEIPT, docs.ITV, docs.DNI):
+        for line in text.splitlines():
+            if len(line.strip()) > 14:
+                assert line.strip() not in raw
+    assert "**" not in raw                                           # no snippet markup either
+
+
+def test_the_log_is_capped(tmp_path):
+    shadow = Shadow(tmp_path, FakeMopple(), max_lines=5)
+    for i in range(260):
+        shadow._append({"i": i})
+    rows = log_rows_in(tmp_path)
+    assert len(rows) <= 205 and rows[-1] == {"i": 259} and len(rows) >= 5
+
+
+def test_the_backend_setting_is_validated(svc):
+    assert svc.settings()["knowledge.backend"] == "local"
+    for value in ("shadow", "mopple", "local"):
+        assert svc.set_settings({"knowledge.backend": value})["knowledge.backend"] == value
+    with pytest.raises(KafkaError):
+        svc.set_settings({"knowledge.backend": "both"})
+    assert svc.setting("knowledge.backend") == "local"
+    svc.set_settings({"knowledge.backend": "mopple"})
+    summary = svc.status()["knowledge"]
+    assert summary["backend"] == "mopple" and summary["effective"] == "shadow" and "not built" in summary["note"]
+
+
+def test_mopple_backend_behaves_as_shadow(svc):
+    seed(svc)
+    before = tool(svc, "doc_search", query="velocidad")
+    fake = FakeMopple()
+    use(svc, fake, backend="mopple")
+    assert tool(svc, "doc_search", query="velocidad") == before
+    assert svc.shadow.drain() and len(fake.calls) == 1

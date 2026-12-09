@@ -25,6 +25,8 @@ from .mail.source import SOURCES as MAIL_SOURCES
 from .mail.source import MailSource
 from .notify import CHANNELS, EMAIL_BACKENDS, VIA_MODES, Notifier
 from .docsvc import DocService
+from .mopple_shadow import BACKENDS as KNOWLEDGE_BACKENDS
+from .mopple_shadow import Shadow
 from .ocr import ENGINES as OCR_ENGINES
 from .ocr import Ocr
 from .scheduler import Scheduler
@@ -61,6 +63,7 @@ UI_SETTINGS: dict[str, Optional[tuple[str, ...]]] = {
     "prices.bills": ("0", "1"),
     "links.phileas": ("1", "0"),
     "links.ledger": ("1", "0"),
+    "knowledge.backend": KNOWLEDGE_BACKENDS,
     "minutes.me": None,
     "workshop.dir": None,
     "printcraft.cli": None,
@@ -77,7 +80,7 @@ UI_SETTINGS: dict[str, Optional[tuple[str, ...]]] = {
 DEFAULTS = {"ui.language": "es", "scheduler.paused": "0", "folders.interval_min": "5", "mail.enabled": "1", "mail.interval_min": "15",
             "mail.window_days": "14", "mail.first_days": "180", "extract.llm": "auto", "ocr.engine": "auto", "ocr.device": "cpu", "ocr.workers": "4",
             "warranty.years": "3", "calendar.region": "ES-MD",
-            "prices.alert_pct": "5", "prices.bills": "0", "links.phileas": "1", "links.ledger": "1", "mail.source": "auto", "notify.via": "auto",
+            "prices.alert_pct": "5", "prices.bills": "0", "links.phileas": "1", "links.ledger": "1", "knowledge.backend": "local", "mail.source": "auto", "notify.via": "auto",
             "notify.night_from": "23", "notify.night_to": "7",
             "notify.night_high": "0", "notify.ntfy.server": "https://ntfy.sh", "notify.email.backend": "auto",
             **{f"remind.{k}": ",".join(str(x) for x in v) for k, v in M.DEFAULT_LEADS.items()}}
@@ -138,6 +141,7 @@ class Services:
         write_url(config)
         self.db = Database(config.db_path)
         self.store = Store(self.db, clock_fn)
+        self.shadow = Shadow(config.data_dir)       # idle unless knowledge.backend is shadow/mopple
         self._load_secrets()
         self.files = FileStore(config.files_dir)
         self.workshop = Workshop(config, self.store, self.files, self.setting)
@@ -194,7 +198,7 @@ class Services:
 
     def stop(self) -> None:
         # Each step runs once even if stop() is called again after a failure.
-        steps = (self.scheduler.stop, self.docsvc.stop, getattr(self.ocr, "close", lambda: None), self.llm.close, self.db.close)
+        steps = (self.shadow.close, self.scheduler.stop, self.docsvc.stop, getattr(self.ocr, "close", lambda: None), self.llm.close, self.db.close)
         done = getattr(self, "_stop_done", 0)
         while done < len(steps):
             try:
@@ -437,6 +441,7 @@ class Services:
                 "llm": {"mode": self.setting("extract.llm"), "available": self._llm_available()},
                 "phileas": {"enabled": self.setting("links.phileas") == "1", "last_sync_ts": float(self.setting("links.phileas.last_sync_ts") or 0) or None,
                             "last_error": self.setting("links.phileas.last_error")},
+                "knowledge": self.shadow.summary(self.setting("knowledge.backend")),
                 "offline": self.config.offline, "recent_runs": self.store.runs(limit=12)}
 
     def _notify_via(self) -> dict[str, Any]:
