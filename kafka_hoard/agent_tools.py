@@ -742,7 +742,8 @@ def run_doc_search(svc: Services, a: SearchArgs) -> dict[str, Any]:
     backend = svc.setting("knowledge.backend")
     if backend == "shadow":                     # local (default): nothing else runs
         svc.shadow.submit(a.query, list(dict.fromkeys(r["doc_id"] for r in out)), (time.perf_counter() - started) * 1000,
-                          filtered=bool(a.kind or a.issuer or a.state or a.year or a.doc_ids), limit=a.limit)
+                          filtered=bool(a.kind or a.issuer or a.state or a.year or a.doc_ids), limit=a.limit,
+                          filters={"kind": a.kind, "issuer": a.issuer, "state": a.state, "year": a.year}, doc_ids=bool(a.doc_ids))
     elif backend == "mopple":                   # Mopple orders the pages (knowledge.match); the local answer stays the fallback
         return svc.mopple_read.search(a, result, lambda found: _search_answer(svc, a.query, found), doc_ids=doc_ids)
     return result

@@ -119,6 +119,8 @@ Application preferences are saved in `kafka.db` in the data folder. The family h
   
   In both, the local answer is served instead, and counted as a fallback, when Mopple fails, takes longer than 2.5 s (all calls together) or, in `strict`, lists fewer of the local pages than the answer needs (`empty`, `incomplete`: its copy is behind); in `semantic`, when it finds nothing where the local search finds something. The local search still runs first on every query, so this mode is never faster than `local`. The `knowledge` block adds `match`, `served_by_mopple`, `fallbacks`, `last_fallback_reason`, `local_only`, `local_only_reasons`, `prefix_expanded`, `unmatched_pages` (pages Mopple listed that the local search does not match), `last_mopple_ms`, `last_mopple_calls`, `timeout_s` and, from shadow comparisons, `mean_local_recall` (share of the local page Mopple also found).
 
+  Shadow log: each line of `mopple-shadow.jsonl` has: `ts`, `query_sha` (first 12 hex characters of the SHA-256 of the trimmed, lower-cased query) and `query_len` (never the query), `filtered`, `lane` (`text`: no filter; `filter_meta`: every filter is `kind`, `state` or a four-digit `year`, which the central memory could take as a `meta` equality; `filter_local`: `issuer` or `doc_ids`), `local_ids`, `mopple_ids`, `overlap_at_k`, `local_recall` (share of the local documents the central answer also lists; `null` when the local answer is empty or the call failed), `k`, `missing_in_mopple`, `missing_in_local`, `unmapped_mopple_uris`, `local_ms`, `mopple_ms`, `error`. The central memory is asked without filters in every lane: Kafka's items there carry no `meta` yet, and a `meta` filter then finds nothing.
+
 ## Project layout
 
 | Path | Contents |
