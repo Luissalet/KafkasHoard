@@ -9,6 +9,7 @@ import dataclasses
 import hashlib
 import json
 import re
+import time
 from datetime import timedelta
 from typing import Any, Callable, Literal, Optional
 
@@ -733,6 +734,7 @@ def run_doc_get(svc: Services, a: DocGetArgs) -> dict[str, Any]:
 
 
 def run_doc_search(svc: Services, a: SearchArgs) -> dict[str, Any]:
+    started = time.perf_counter()
     hits = svc.store.search(a.query, kind=a.kind, issuer=a.issuer, state=a.state, year=a.year, doc_ids=_clean_ids(a.doc_ids), limit=a.limit)
     docs: dict[str, Any] = {}
     out = []
@@ -744,7 +746,11 @@ def run_doc_search(svc: Services, a: SearchArgs) -> dict[str, Any]:
             continue
         out.append({"doc_id": d["id"], "title": d["title"], "issuer": d["issuer"], "kind": d["kind"], "issue_date": d["issue_date"], "page": h["page"],
                     "snippet": _snippet_text(h["snippet"]), "cite": _doc_cite(d["id"], h["page"])})
-    return cap_result({"query": a.query, "results": out, "count": len(out)})
+    result = cap_result({"query": a.query, "results": out, "count": len(out)})
+    if svc.setting("knowledge.backend") in ("shadow", "mopple"):      # local (default): nothing else runs
+        svc.shadow.submit(a.query, list(dict.fromkeys(r["doc_id"] for r in out)), (time.perf_counter() - started) * 1000,
+                          filtered=bool(a.kind or a.issuer or a.state or a.year or a.doc_ids), limit=a.limit)
+    return result
 
 
 def run_doc_compare(svc: Services, a: DocCompareArgs) -> dict[str, Any]:
