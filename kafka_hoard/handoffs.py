@@ -1,0 +1,75 @@
+"""Family delivery arguments, references and completed receipts."""
+
+import hashlib
+import json
+from typing import Literal
+from urllib.parse import unquote, urlsplit
+
+from pydantic import BaseModel, Field
+
+from .errors import KafkaError
+
+
+class Ref(BaseModel):
+    uri: str = Field(description="Stable hoard:// address of the record.")
+    revision: str = Field(description="Revision recorded by the owning app.")
+    locator: str | None = Field(None, description="Optional exact place within the record.")
+
+
+class Quote(BaseModel):
+    source: Ref
+    excerpt: str
+
+
+class Asset(BaseModel):
+    file: Ref
+    mime: str
+    sha256: str
+    size_bytes: int
+
+
+class Delivery(BaseModel):
+    v: Literal[1] = 1
+    request_id: str = Field(description="Identifier of this delivery, reused for a retry.")
+    flow_id: str = Field(description="Workflow that initiated the delivery.")
+    origin: Ref
+    scope: dict[str, str]
+    project: Ref
+
+
+class RevisionPayload(BaseModel):
+    dossier: Ref
+    rendered: Asset
+    citations: list[Quote]
+    previous: Ref | None = None
+
+
+class ArchiveRevision(Delivery):
+    payload: RevisionPayload
+
+
+class DeliveryGet(BaseModel):
+    request_id: str
+
+
+class DeliveryHistory(BaseModel):
+    uri: str = Field("", description="Show deliveries for this record.")
+    dossier: str = Field("", description="Show deliveries filed in this dossier ID.")
+
+
+def record_id(ref: Ref, app: str, kind: str) -> str:
+    address = urlsplit(ref.uri)
+    prefix = f"/{kind}/"
+    record = address.path.removeprefix(prefix) if address.path.startswith(prefix) else ""
+    if address.scheme != "hoard" or address.netloc != app or not record:
+        raise KafkaError("invalid", f"Expected a {kind} address from {app}.")
+    return unquote(record)
+
+
+def fingerprint(operation: str, request: Delivery) -> str:
+    return hashlib.sha256(json.dumps([operation, request.model_dump(mode="json")], sort_keys=True).encode()).hexdigest()
+
+
+def completed(request: Delivery, result: Ref, *, details: dict) -> dict:
+    return {"status": "done", "request_id": request.request_id, "result": result.model_dump(exclude_none=True),
+            "outputs": [], "details": details}

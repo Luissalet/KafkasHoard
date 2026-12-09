@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -14,6 +15,47 @@ from kafka_hoard import model as M
 from kafka_hoard.agent_tools import TOOLS, tool_catalog, uncapped
 from kafka_hoard.workshop.printcraft import load_manifest
 from kafka_hoard.hoard_link.agentkit import AppError
+
+
+def test_archive_revision_preserves_two_delivered_versions(svc, monkeypatch):
+    seed_doc = tool(svc, "doc_add_text", title="Sample agenda", text="Review the demonstration diagram.")["documents"][0]["id"]
+    dossier = tool(svc, "kafka_dossier", question="When is the diagram review?", doc_ids=[seed_doc])["id"]
+    assets = {"first": b"Review the diagram on 12 December.", "second": b"Review the diagram on 19 December."}
+    downloads = []
+
+    def download(asset):
+        downloads.append(asset.file.revision)
+        return assets[asset.file.revision], f"sample-{asset.file.revision}.txt"
+
+    monkeypatch.setattr(svc.engine, "_revision_file", download)
+    project = {"uri": "hoard://atlas/project/sample", "revision": "1"}
+    citation = {"source": {"uri": f"hoard://kafka/document/{seed_doc}", "revision": "1", "locator": "page:1"},
+                "excerpt": "Review the demonstration diagram."}
+
+    def arguments(revision, previous=None):
+        data = assets[revision]
+        return {
+            "request_id": revision, "flow_id": "sample", "project": project, "scope": {"sphere": "work"},
+            "origin": {"uri": "hoard://talos/digest/sample", "revision": revision},
+            "payload": {
+                "dossier": {"uri": f"hoard://kafka/dossier/{dossier}", "revision": "1"},
+                "rendered": {"file": {"uri": "hoard://atlas/file/sample", "revision": revision},
+                             "mime": "text/plain", "sha256": hashlib.sha256(data).hexdigest(), "size_bytes": len(data)},
+                "citations": [citation], "previous": previous,
+            },
+        }
+
+    first_args = arguments("first")
+    first = tool(svc, "archive_revision", **first_args)
+    second = tool(svc, "archive_revision", **arguments("second", first["result"]))
+    assert first["result"] != second["result"]
+    assert tool(svc, "archive_revision", **first_args) == first
+    assert tool(svc, "family_delivery_get", request_id="first") == first
+    assert downloads == ["first", "second"]
+    history = tool(svc, "family_delivery_history", dossier=dossier)["deliveries"]
+    assert history[0]["request"]["payload"]["previous"] == {**first["result"], "locator": None}
+    assert history[0]["request"]["payload"]["citations"] == [citation]
+    assert len(tool(svc, "kafka_dossier_status", dossier=dossier)["status"]["sources"]) == 3
 
 
 def seed(svc):

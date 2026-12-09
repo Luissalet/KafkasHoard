@@ -273,6 +273,52 @@ Undo: no.
 | `max_passages` (integer) | no | Relevant passages kept per source. |
 | `detail` (summary \| full) | no | summary: relevant claims only; full: every claim read from each source. |
 
+## `archive_revision`
+
+File a delivered revision and its citations in an existing dossier. Archivar revision.
+
+Reads the exact file revision from Atlas, files it as a native document and adds its sources to the dossier.
+Sinónimos: acta revisada, archivar anexo, guardar revision
+
+Annotations: idempotentHint, openWorldHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `v` (integer) | no |  |
+| `request_id` (string) | yes | Identifier of this delivery, reused for a retry. |
+| `flow_id` (string) | yes | Workflow that initiated the delivery. |
+| `origin` () | yes |  |
+| `scope` (object) | yes |  |
+| `project` () | yes |  |
+| `payload` () | yes |  |
+
+## `family_delivery_get`
+
+Recover the confirmed result of a family delivery. Recuperar una entrega.
+
+Sinónimos: resultado de entrega, recuperar confirmacion
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `request_id` (string) | yes |  |
+
+## `family_delivery_history`
+
+Read family deliveries and citations for a record or dossier. Historial de entregas.
+
+Sinónimos: historial de revisiones, citas de una entrega
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `uri` (string) | no | Show deliveries for this record. |
+| `dossier` (string) | no | Show deliveries filed in this dossier ID. |
+
 ## `kafka_dossier_status`
 
 Is a dossier up to date? Lists dossiers or one with its stale sections. Estado del expediente.

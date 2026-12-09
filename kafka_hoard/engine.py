@@ -25,7 +25,10 @@ from email.utils import parseaddr
 from pathlib import Path
 from typing import Any, Callable, Optional
 
+import httpx
+
 from . import dossier as dossier_mod
+from . import handoffs
 from . import model as M
 from . import paths, readers
 from .bizdays import Calendar
@@ -397,6 +400,76 @@ class Engine:
         return tried
 
     # ================================================================== ingestion
+    def _delivery_replay(self, request_id: str, fingerprint: str) -> dict | None:
+        receipt = self.store.family_delivery(request_id)
+        if receipt is None:
+            return None
+        if receipt["fingerprint"] != fingerprint:
+            return {"status": "failed", "request_id": request_id, "code": "request_mismatch", "retryable": False}
+        return receipt["response"]
+
+    def _revision_file(self, asset: handoffs.Asset) -> tuple[bytes, str]:
+        file_id = handoffs.record_id(asset.file, "atlas", "file")
+        result = self._unwrap(self._fcall("atlas", "atlas_file_download", {
+            "file_id": file_id, "revision": asset.file.revision,
+        }))
+        if result.get("state") == "revision_unavailable":
+            raise KafkaError("revision_unavailable", "The requested file revision is unavailable.")
+        address = result.get("download_url")
+        base = self.app_url("atlas") if self.app_url and address else ""
+        if not base:
+            raise KafkaError("source_unavailable", "The file provider did not return a download.")
+        try:
+            with httpx.Client(base_url=base, timeout=30, trust_env=False) as client:
+                # The local file server issues its browser session on the app's home route.
+                client.get("/").raise_for_status()
+                with client.stream("GET", address) as response:
+                    if response.status_code in (404, 409):
+                        raise KafkaError("revision_unavailable", "The requested file revision is unavailable.")
+                    response.raise_for_status()
+                    data = bytearray()
+                    for chunk in response.iter_bytes():
+                        data.extend(chunk)
+                        if len(data) > readers.MAX_FILE_BYTES:
+                            raise KafkaError("too_large", "The file is larger than the archive accepts.")
+        except httpx.HTTPError as error:
+            raise KafkaError("source_unavailable", "The file revision could not be downloaded.") from error
+        if len(data) != asset.size_bytes or sha256_of(data) != asset.sha256.lower():
+            raise KafkaError("revision_unavailable", "The downloaded bytes differ from the requested revision.")
+        return bytes(data), result.get("filename") or file_id
+
+    def archive_revision(self, request: handoffs.ArchiveRevision) -> dict:
+        operation = "archive_revision"
+        fingerprint = handoffs.fingerprint(operation, request)
+        if replay := self._delivery_replay(request.request_id, fingerprint):
+            return replay
+        payload = request.payload
+        dossier_id = handoffs.record_id(payload.dossier, "kafka", "dossier")
+        self.store.dossier(dossier_id)
+        try:
+            data, filename = self._revision_file(payload.rendered)
+        except KafkaError as error:
+            return {"status": "failed", "request_id": request.request_id, "code": error.code,
+                    "retryable": error.code == "source_unavailable"}
+        with self.store.db.transaction():
+            if replay := self._delivery_replay(request.request_id, fingerprint):
+                return replay
+            row = self.store.dossier(dossier_id)
+            ingested = self.ingest_bytes(data, filename, source="upload", source_ref=request.origin.uri, quiet=True)
+            documents = ingested["documents"]
+            for document in documents:
+                row = self._attach_dossier_source(row, document)
+            doc = ingested["document"]
+            result = handoffs.Ref(uri=self.doc_ref(doc["id"]), revision=doc["file_sha"])
+            receipt = handoffs.completed(request, result, details={"dossier": payload.dossier.uri})
+            receipt["outputs"] = [
+                handoffs.Ref(uri=self.doc_ref(item["id"]), revision=item["file_sha"]).model_dump(exclude_none=True)
+                for item in documents if item["id"] != doc["id"]
+            ]
+            self.store.save_family_delivery(operation, fingerprint, request.model_dump(mode="json"), receipt,
+                                            object_uri=result.uri, dossier_id=dossier_id)
+            return receipt
+
     def ingest_bytes(self, data: bytes, name: str, *, source: str = "upload", source_ref: str = "", mail: Optional[dict[str, Any]] = None,
                      received_ts: Optional[float] = None, quiet: bool = False) -> dict[str, Any]:
         """Store and read one file. ``created`` is False when the same content is already filed (``document`` is then the existing one)."""
@@ -1680,6 +1753,18 @@ class Engine:
         stale = [s for s in out if s["state"] != "fresh"]
         return {"id": row["id"], "question": row["question"], "state": "stale" if stale else "fresh", "sources": out,
                 "stale_sections": [f"source:{s['doc_id']}" for s in stale] + (["synthesis", "conclusion"] if stale else []), "updated_ts": row["updated_ts"]}
+
+    def _attach_dossier_source(self, row: dict, doc: dict) -> dict:
+        if any(source["doc_id"] == doc["id"] for source in row["sources"]):
+            return row
+        now = self.clock()
+        key = f"source:{doc['id']}"
+        section = dossier_mod.extract_source(doc, self.store.pages(doc["id"]), row["question"],
+                                             max_passages=row["max_passages"], now=now)
+        source = {"doc_id": doc["id"], "title": doc["title"], "text_sha": section["text_sha"], "file_sha": doc["file_sha"]}
+        sections = {**row["sections"], key: section}
+        return self.store.update_dossier(row["id"], sources=[*row["sources"], source],
+                                         **dossier_mod.assemble(sections, row["lang"], now))
 
     def dossier_refresh(self, did: str) -> dict[str, Any]:
         row = self.store.dossier(did)
