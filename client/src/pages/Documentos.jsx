@@ -16,7 +16,8 @@ function useDebounced(value, ms = 250) {
 }
 
 function List({ query }) {
-  const { t, version } = useApp();
+  const { t, lang, version } = useApp();
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [selected, setSelected] = useState([]);
   const toggle = (doc) => setSelected((previous) => previous.some((item) => item.id === doc.id)
     ? previous.filter((item) => item.id !== doc.id)
@@ -60,6 +61,7 @@ function List({ query }) {
     if (searching) return { mode: "search", ...(await api.call("doc_search", { query: dq, kind, year, state, limit: 40 })) };
     return { mode: "list", ...(await api.call("docs_list", { kind, year, state, limit: 200 })) };
   }, [dq, kind, year, state, version]);
+  const filterCount = [kind, year, state].filter(Boolean).length;
   const thisYear = new Date().getFullYear();
   const years = Array.from({ length: 8 }, (_, i) => String(thisYear - i));
 
@@ -69,10 +71,13 @@ function List({ query }) {
         <h1>{t("nav_documents")}</h1>
         <p className="help">{t("documents_intro")}</p>
       </header>
-      <UploadZone />
-      <TextIntake />
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
-        <Field label={t("search")}><input className="field" type="search" data-dock-filter="q" value={q} onChange={updateFilter("q", setQ)} placeholder={t("search_ph")} /></Field>
+      <Field label={t("search")}>
+        <input className="field" type="search" data-dock-filter="q" value={q} onChange={updateFilter("q", setQ)} placeholder={t("search_ph")} />
+      </Field>
+      <button className="btn min-h-11 sm:hidden" type="button" aria-expanded={filtersOpen} aria-controls="document-filters" onClick={() => setFiltersOpen(!filtersOpen)}>
+        {lang === "en" ? "Filters" : "Filtros"}{filterCount > 0 ? ` (${filterCount})` : ""}
+      </button>
+      <div id="document-filters" className={`${filtersOpen ? "grid" : "hidden"} gap-3 sm:grid sm:grid-cols-3`}>
         <Field label={t("kind")}>
           <select className="field" data-dock-filter="kind" value={kind} onChange={updateFilter("kind", setKind)}>
             <option value="">{t("all")}</option>
@@ -94,6 +99,8 @@ function List({ query }) {
           </select>
         </Field>
       </div>
+      <UploadZone compact />
+      <TextIntake />
       {selected.length > 0 && <SelectionDossier documents={selected} onRemove={toggle} />}
       <ErrorBox error={error} />
       {data?.mode === "search" && (
