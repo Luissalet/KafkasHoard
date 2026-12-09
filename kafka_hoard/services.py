@@ -88,6 +88,7 @@ DEFAULTS = {"ui.language": "es", "scheduler.paused": "0", "folders.interval_min"
             **{f"remind.{k}": ",".join(str(x) for x in v) for k, v in M.DEFAULT_LEADS.items()}}
 NUMERIC = {"folders.interval_min": (1, 1440), "mail.interval_min": (5, 1440), "mail.window_days": (1, 365), "mail.first_days": (1, 730),
            "warranty.years": (1, 10), "prices.alert_pct": (1, 100), "notify.night_from": (0, 24), "notify.night_to": (0, 24), "ocr.workers": (0, 16)}
+KNOWLEDGE_SETTINGS = ("knowledge.backend", MATCH_SETTING)     # kept in memory too, so /api/health reports them for free
 SOON_DAYS = 7
 MONTH_DAYS = 30
 
@@ -143,9 +144,11 @@ class Services:
         write_url(config)
         self.db = Database(config.db_path)
         self.store = Store(self.db, clock_fn)
+        self._knowledge_settings: dict[str, str] = {}
         self.shadow = Shadow(config.data_dir)       # idle unless knowledge.backend is shadow
         self.mopple_read = MoppleRead(self.store, lambda: self.shadow._recall,     # idle unless it is mopple
-                                      match_of=lambda: self.setting(MATCH_SETTING))
+                                      match_of=lambda: self.knowledge_setting(MATCH_SETTING))
+        self.refresh_knowledge_settings()
         self._load_secrets()
         self.files = FileStore(config.files_dir)
         self.workshop = Workshop(config, self.store, self.files, self.setting)
@@ -274,6 +277,8 @@ class Services:
                     raise KafkaError("invalid", f"{key}: days must be between 0 and 365.")
                 value = ",".join(str(x) for x in leads)
             self.db.set_setting(key, value)
+            if key in KNOWLEDGE_SETTINGS:
+                self._knowledge_settings[key] = self.setting(key)
             if key == "ocr.engine" and hasattr(self.ocr, "set_backend"):
                 self.ocr.set_backend(value)
             if key == "ocr.device" and hasattr(self.ocr, "set_tuning"):
@@ -428,6 +433,22 @@ class Services:
             out.append({"path": f, "exists": p.is_dir(), "inbox": str(p) == str(self.config.inbox_dir)})
         return out
 
+    def refresh_knowledge_settings(self) -> None:
+        """Read the knowledge settings again into memory (at start, and after a write that bypasses set_settings)."""
+        self._knowledge_settings = {key: self.setting(key) for key in KNOWLEDGE_SETTINGS}
+
+    def knowledge_setting(self, key: str) -> str:
+        """A knowledge setting from memory: read once, kept current by set_settings and refresh_knowledge_settings."""
+        value = self._knowledge_settings.get(key)
+        if value is None:
+            value = self._knowledge_settings[key] = self.setting(key)
+        return value
+
+    def knowledge_summary(self) -> dict[str, Any]:
+        """The central memory block (shadow comparisons plus the Mopple read). Memory only: no query, no file, no network,
+        so /api/health can carry it."""
+        return {**self.shadow.summary(self.knowledge_setting("knowledge.backend")), **self.mopple_read.summary()}
+
     def status(self) -> dict[str, Any]:
         ocr_ok, ocr_note = self.ocr.available()
         ocr_status = self.ocr.status()
@@ -445,7 +466,7 @@ class Services:
                 "llm": {"mode": self.setting("extract.llm"), "available": self._llm_available()},
                 "phileas": {"enabled": self.setting("links.phileas") == "1", "last_sync_ts": float(self.setting("links.phileas.last_sync_ts") or 0) or None,
                             "last_error": self.setting("links.phileas.last_error")},
-                "knowledge": {**self.shadow.summary(self.setting("knowledge.backend")), **self.mopple_read.summary()},
+                "knowledge": self.knowledge_summary(),
                 "offline": self.config.offline, "recent_runs": self.store.runs(limit=12)}
 
     def _notify_via(self) -> dict[str, Any]:

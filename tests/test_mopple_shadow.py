@@ -210,3 +210,28 @@ def test_mopple_backend_answers_instead_of_comparing(svc):
     assert tool(svc, "doc_search", query="velocidad") == before
     assert len(calls) == 1 and fake.calls == [] and log_rows(svc) == [] and svc.shadow._thread is None
     assert svc.status()["knowledge"]["last_fallback_reason"] == "empty"
+
+
+def test_health_carries_the_block_from_memory(client, monkeypatch):
+    """The hub's central memory panel reads /api/health first: the block is there, equal to /api/status, and costs no query."""
+    health = client.get("/api/health").json()["knowledge"]
+    assert health["backend"] == "local" and health["effective"] == "local" and health["comparisons"] == 0
+    assert health["match"] == "strict" and health == client.get("/api/status").json()["knowledge"]
+    client.svc.set_settings({"knowledge.backend": "shadow", "knowledge.match": "semantic"})
+
+    def no_query(*args, **kwargs):
+        raise AssertionError("the knowledge block must not read the settings table")
+    with monkeypatch.context() as m:
+        m.setattr(client.svc.db, "get_setting", no_query)
+        block = client.svc.knowledge_summary()
+    assert block["backend"] == "shadow" and block["effective"] == "shadow" and block["match"] == "semantic"
+    assert client.get("/api/health").json()["knowledge"] == block
+
+
+def test_undoing_a_knowledge_setting_reaches_the_health_block(client):
+    from test_agent_accountability import agent_call, ok, undo
+    ok(agent_call(client, "settings_set", {"values": {"knowledge.backend": "shadow"}}))
+    assert client.get("/api/health").json()["knowledge"]["backend"] == "shadow"
+    ok(undo(client, "s1", confirm=True))
+    assert client.svc.setting("knowledge.backend") == "local"
+    assert client.get("/api/health").json()["knowledge"]["backend"] == "local"
