@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import MinutesIntake from "../components/MinutesIntake.jsx";
+import DeadlineHistory from "../components/DeadlineHistory.jsx";
 import { AddDeadline, DeadlineCard, DocRow } from "../components/cards.jsx";
 import { Busy, Chip, Empty, Icon, ICONS, Rel, Section, useBusy } from "../components/ui.jsx";
 
@@ -46,7 +47,7 @@ function Welcome({ status }) {
   );
 }
 
-export default function Plazos() {
+export default function Plazos({ query }) {
   const { t, dash, refreshDash, changed, notify } = useApp();
   const [adding, setAdding] = useState(false);
   const [busy, run] = useBusy();
@@ -87,6 +88,7 @@ export default function Plazos() {
 
       <News news={dash.news} onSeen={seen} />
       <MinutesIntake onImported={refreshDash} />
+      <DeadlineHistory selected={query?.get("deadline")} onChanged={refreshDash} />
       {(counts.review > 0 || counts.mails_review > 0) && (
         <div className="banner banner-warn flex flex-wrap items-center gap-3" role="status">
           <span>{t("review_banner", { items: reviewItems })}</span>
