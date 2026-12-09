@@ -25,6 +25,7 @@ It is one app of the Hoard family. It runs locally, keeps its data in `data/` by
 - Channels: Windows toast, the Hoard family hub, ntfy, Telegram and e-mail. Recurring deadlines roll to the next occurrence when marked done.
 - Working-day calendars cover national holidays and the regions Madrid, Catalonia, Andalusia, Valencia, Galicia and the Basque Country, plus extra holidays you add.
 - Other family apps (for example home maintenance) send their own deadlines with a source and external key; sending again updates instead of duplicating, and what you change or dismiss here wins.
+- Open by URI: the manifest declares `x-family.open`, so the hub opens `hoard://kafka/document/<id>` on its document page and a passage with the locator `page:N` on that page (`#/documentos/<id>?p=N`).
 
 **Series, warranties and search**
 - Documents can form a series by issuer and stable reference, or by issuer and kind for supported recurring documents without a reference. Insurance and subscriptions can trigger an alert when the price rises by 5% or more (configurable). Alerts for utility bills can be enabled in Settings.
