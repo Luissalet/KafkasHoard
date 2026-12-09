@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { changedFields, docUpdateValues, rebaseForm } from "../copilot-context.js";
 import { useApp } from "../context.js";
 import { AddDeadline, DeadlineCard, DocRow } from "../components/cards.jsx";
+import FamilyLinks, { hasFamilyUri } from "../components/FamilyLinks.jsx";
 import FamilyRelated from "../components/FamilyRelated.jsx";
 import { Busy, Chip, ErrorBox, Field, Icon, ICONS, KindChip, Rel, Section, useBusy, useLoad } from "../components/ui.jsx";
 import { dayLabel, fileSize, money } from "../format.js";
@@ -13,6 +14,9 @@ const PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.
 const FIELD_LABEL = { kind: "f_kind", issuer: "f_issuer", ref: "f_ref", amount: "f_amount", "date:issue": "f_issue", "date:due": "f_due", "date:effect_from": "f_effect_from",
   "date:effect_to": "f_effect_to", "date:renewal": "f_renewal", "date:purchase": "f_purchase", "date:delivery": "f_delivery", "date:expiry": "f_expiry", "date:notified": "f_notified",
   "date:itv_next": "f_itv", "date:permanence_end": "f_permanence", "date:period_from": "f_period_from", "date:period_to": "f_period_to", "date:offence": "f_offence" };
+
+// The key of a box of family links: it changes whenever a text drawn inside changes, so the box is drawn afresh.
+const linksKey = (rows, fields) => rows.map((r) => fields(r).map((v) => String(v ?? "")).join("\u0001")).join("\u0002");
 
 function Preview({ doc, pages, initialPage }) {
   const { t } = useApp();
@@ -245,11 +249,20 @@ export default function Detalle({ id, query }) {
         <div className="min-w-0 space-y-5">
           <Section id="sec-dl" title={t("g_deadlines")} count={data.deadlines.length} actions={<button type="button" className="btn btn-sm" onClick={() => setAdding(true)}><Icon d={ICONS.plus} size={13} />{t("add_deadline")}</button>}>
             {data.deadlines.length === 0 ? <p className="help">{t("no_deadlines")}</p> : (
-              <div className="space-y-2">{data.deadlines.map((d) => <DeadlineCard key={d.id} d={d} showDoc={false} onChanged={reload} />)}</div>
+              <FamilyLinks key={linksKey(data.deadlines, (d) => [d.title, d.notes, d.basis])} lang={lang} className="space-y-2">
+                {data.deadlines.map((d) => <DeadlineCard key={d.id} d={d} showDoc={false} onChanged={reload} />)}
+              </FamilyLinks>
             )}
           </Section>
           <LedgerLink doc={doc} onChanged={refresh} />
           <Fields doc={doc} onSaved={refresh} />
+          {hasFamilyUri(doc.notes) && (
+            <Section id="sec-notes" title={t("notes")}>
+              <FamilyLinks key={doc.notes} lang={lang} className="panel" data-testid="doc-notes-links">
+                <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{doc.notes}</p>
+              </FamilyLinks>
+            </Section>
+          )}
           <SeriesBlock series={data.series} />
           {data.neighbours?.length > 0 && (
             <Section id="sec-neigh" title={t("same_series")}><div className="space-y-2">{data.neighbours.map((n) => <DocRow key={n.id} d={n} />)}</div></Section>
