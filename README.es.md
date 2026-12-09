@@ -25,6 +25,7 @@ Es una app de la familia Hoard. Se ejecuta en local, guarda sus datos en `data/`
 - Canales: aviso de Windows, el hub de la familia Hoard, ntfy, Telegram y correo. Los plazos recurrentes pasan a la siguiente ocurrencia al marcarlos como hechos.
 - Los calendarios de días hábiles cubren los festivos nacionales y las comunidades de Madrid, Cataluña, Andalucía, Valencia, Galicia y País Vasco, más los festivos extra que añadas.
 - Otras apps de la familia (por ejemplo, mantenimiento del hogar) envían sus plazos con un origen y una clave externa; reenviar actualiza en lugar de duplicar, y lo que cambias o descartas aquí prevalece.
+- Abrir por URI: el manifiesto declara `x-family.open`, así que el hub abre `hoard://kafka/document/<id>` en la página del documento y un pasaje con el localizador `page:N` en esa página (`#/documentos/<id>?p=N`).
 
 **Series, garantías y búsqueda**
 - Los documentos pueden formar series por emisor y referencia estable, o por emisor y tipo cuando son documentos recurrentes compatibles sin referencia. Los seguros y las suscripciones pueden generar un aviso si el precio sube un 5 % o más (configurable). Los avisos de facturas de suministros se pueden activar en Ajustes.
