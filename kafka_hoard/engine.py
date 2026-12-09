@@ -24,6 +24,7 @@ from datetime import date, datetime, timedelta
 from email.utils import parseaddr
 from pathlib import Path
 from typing import Any, Callable, Optional
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -920,6 +921,37 @@ class Engine:
         return created
 
     # ------------------------------------------------------------------ deadlines kept for another app (source + external key)
+    def deadline_from_agreement(self, request: handoffs.DeadlineFromAgreement) -> dict:
+        operation = "deadline_from_agreement"
+        fingerprint = handoffs.fingerprint(operation, request)
+        payload = request.payload
+        with self.store.db.transaction():
+            if replay := self._delivery_replay(request.request_id, fingerprint):
+                return replay
+            dossier_id = handoffs.record_id(payload.dossier, "kafka", "dossier")
+            self.store.dossier(dossier_id)
+            source = urlsplit(request.origin.uri).netloc
+            external_key = "agreement:" + sha256_of(f"{request.origin.uri}\n{payload.key}".encode())
+            citation = payload.agreement.source
+            doc_id = ""
+            if citation.uri.startswith("hoard://kafka/document/"):
+                candidate_id = handoffs.record_id(citation, "kafka", "document")
+                if self.store.find_document(candidate_id):
+                    doc_id = candidate_id
+            page = re.match(r"page:(\d+)", citation.locator or "") if doc_id else None
+            outcome = self.upsert_external(
+                source=source, external_key=external_key, title=payload.agreement.excerpt, date_=payload.due,
+                doc_id=doc_id, source_ref=request.origin.uri, basis=payload.agreement.excerpt,
+            )
+            deadline_id = outcome["deadline"]["id"]
+            self.store.update_deadline(deadline_id, doc_id=doc_id or None, page=int(page[1]) if page else None,
+                                       evidence=payload.agreement.excerpt)
+            result = handoffs.Ref(uri=f"hoard://kafka/deadline/{deadline_id}", revision=request.origin.revision)
+            receipt = handoffs.completed(request, result, details={"dossier": payload.dossier.uri, "action": outcome["action"]})
+            self.store.save_family_delivery(operation, fingerprint, request.model_dump(mode="json"), receipt,
+                                            object_uri=result.uri, dossier_id=dossier_id)
+            return receipt
+
     def upsert_external(self, *, source: str, external_key: str, title: str, date_: str, kind: str = M.CUSTOM, remind: Optional[list[int]] = None,
                         recurring: str = "none", notes: str = "", amount: Optional[float] = None, basis: str = "", rule: str = "",
                         url: str = "", doc_id: str = "", source_ref: str = "") -> dict[str, Any]:

@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { dayLabel } from "../format.js";
 import { DeadlineCard } from "./cards.jsx";
+import FamilyHistory from "./FamilyHistory.jsx";
 import { Empty, ErrorBox, Field, useLoad } from "./ui.jsx";
 
 const labels = {
@@ -33,7 +34,12 @@ function HistoryDetail({ id, onChanged }) {
   const { data, error } = useLoad(() => api.call("deadline_get", { deadline: id }), [id, version]);
   if (error) return <ErrorBox error={error} />;
   if (!data) return <p className="help" role="status">{(labels[lang] || labels.es).loading}</p>;
-  return <DeadlineCard d={data.deadline} onChanged={onChanged} />;
+  return (
+    <div className="space-y-3">
+      <DeadlineCard d={data.deadline} onChanged={onChanged} />
+      <FamilyHistory uri={`hoard://kafka/deadline/${id}`} />
+    </div>
+  );
 }
 
 export default function DeadlineHistory({ selected, onChanged }) {

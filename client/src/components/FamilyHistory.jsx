@@ -7,10 +7,10 @@ import { Empty, ErrorBox, useLoad } from "./ui.jsx";
 export const historyLabels = {
   es: { title: "Entregas de la familia", source: "Abrir origen", previous: "Versión anterior", result: "Abrir resultado",
     dossier: "Abrir expediente", view: "Ver entregas del expediente", quote: "Abrir cita", loading: "Cargando entregas…",
-    empty: "Todavía no hay entregas.", revision: "Revisión" },
+    empty: "Todavía no hay entregas.", revision: "Revisión", due: "Vencimiento de esta revisión" },
   en: { title: "Family deliveries", source: "Open source", previous: "Previous revision", result: "Open result",
     dossier: "Open dossier", view: "View dossier deliveries", quote: "Open citation", loading: "Loading deliveries…",
-    empty: "There are no deliveries yet.", revision: "Revision" },
+    empty: "There are no deliveries yet.", revision: "Revision", due: "Due date in this revision" },
 };
 
 function localHref(ref) {
@@ -57,6 +57,7 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
       {entries.map(({ request, response }) => {
         const { origin, payload } = request;
         const dossierId = payload.dossier?.uri.split("/").pop();
+        const quotes = payload.agreement ? [payload.agreement] : (payload.citations || []);
         return (
           <article className="panel space-y-2" key={request.request_id}>
             <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -67,7 +68,8 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
               <RefLink reference={payload.dossier}>{copy.dossier}</RefLink>
               {dossierId && !dossier && <a href={`#/documentos?entregas=${encodeURIComponent(dossierId)}`}>{copy.view}</a>}
             </header>
-            {payload.citations?.map((quote, index) => (
+            {payload.due && <p className="help">{copy.due} <time dateTime={payload.due}>{payload.due}</time></p>}
+            {quotes.map((quote, index) => (
               <blockquote className="m-0 wrap-anywhere" key={index}>
                 <p>{quote.excerpt}</p>
                 <RefLink reference={quote.source}>{copy.quote}{quote.source.locator ? ` · ${quote.source.locator}` : ""}</RefLink>

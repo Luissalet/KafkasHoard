@@ -48,6 +48,17 @@ class ArchiveRevision(Delivery):
     payload: RevisionPayload
 
 
+class AgreementPayload(BaseModel):
+    key: str = Field(description="Stable identifier of this agreement within the originating record.")
+    agreement: Quote
+    due: str = Field(description="Due date in YYYY-MM-DD format.")
+    dossier: Ref
+
+
+class DeadlineFromAgreement(Delivery):
+    payload: AgreementPayload
+
+
 class DeliveryGet(BaseModel):
     request_id: str
 
