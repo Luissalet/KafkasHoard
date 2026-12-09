@@ -334,6 +334,25 @@ Undo: no.
 | `notebook` () | yes |  |
 | `passages` (array) | yes |  |
 
+## `document_attach_to_application`
+
+Attach a filed document to a job application. Adjuntar documento a una candidatura.
+
+Sends the document reference rather than a copy and keeps the confirmed destination.
+Sinónimos: adjuntar papel, vincular documento, candidatura
+
+Annotations: idempotentHint, openWorldHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `doc` (string) | yes | ID of the filed document to send. |
+| `project` () | yes |  |
+| `scope` (object) | no |  |
+| `application` () | yes |  |
+| `purpose` (string) | yes |  |
+
 ## `family_delivery_get`
 
 Recover the confirmed result of a family delivery. Recuperar una entrega.

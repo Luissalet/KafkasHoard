@@ -445,6 +445,13 @@ class Engine:
             "passages": passages, "notebook": request.notebook.model_dump(exclude_none=True),
         })
 
+    def attach_to_application(self, request: handoffs.AttachToApplication) -> dict:
+        origin = self._document_revision(request.doc)
+        return self._dispatch_document("jobhunter", "application_attach_record", request, origin, {
+            "application": request.application.model_dump(exclude_none=True), "document": origin.model_dump(exclude_none=True),
+            "purpose": request.purpose,
+        })
+
     def _revision_file(self, asset: handoffs.Asset) -> tuple[bytes, str]:
         file_id = handoffs.record_id(asset.file, "atlas", "file")
         result = self._unwrap(self._fcall("atlas", "atlas_file_download", {

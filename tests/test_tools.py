@@ -106,6 +106,26 @@ def test_send_passage_reuses_confirmed_notebook_reference(svc, monkeypatch):
     assert history[0]["response"]["result"]["revision"] == "confirmed"
 
 
+def test_attach_document_keeps_exact_application_result(svc, monkeypatch):
+    doc = tool(svc, "doc_add_text", title="Sample attachment", text="A fictional example of a product brief.")["documents"][0]["id"]
+    calls = []
+
+    def destination(app, operation, delivery):
+        calls.append((app, operation, delivery["payload"]))
+        return {"ok": True, "result": {"status": "done", "request_id": delivery["request_id"], "outputs": [],
+                                      "result": {"uri": "hoard://jobhunter/job/sample", "locator": "section:offer", "revision": "confirmed"}}}
+
+    monkeypatch.setattr(svc.engine, "_fcall", destination)
+    args = {"doc": doc, "application": {"uri": "hoard://jobhunter/job/sample", "revision": "current"},
+            "project": {"uri": "hoard://atlas/project/sample", "revision": "1"}, "purpose": "Sample portfolio artefact"}
+    receipt = tool(svc, "document_attach_to_application", **args)
+    assert tool(svc, "document_attach_to_application", **args) == receipt
+    app, operation, payload = calls[0]
+    assert len(calls) == 1 and (app, operation) == ("jobhunter", "application_attach_record")
+    assert payload["document"]["uri"] == f"hoard://kafka/document/{doc}" and payload["purpose"] == args["purpose"]
+    assert tool(svc, "family_delivery_get", request_id=receipt["request_id"])["result"]["locator"] == "section:offer"
+
+
 def seed(svc):
     for text, title in ((docs.INSURANCE, "Poliza hogar"), (docs.FINE, "Multa velocidad"), (docs.RECEIPT, "Ticket aspirador"),
                         (docs.ITV, "ITV coche"), (docs.DNI, "DNI de Ana")):

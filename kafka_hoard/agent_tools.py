@@ -859,6 +859,10 @@ def run_send_study_passages(svc: Services, a: handoffs.SendStudyPassages) -> dic
     return svc.engine.send_study_passages(a)
 
 
+def run_attach_to_application(svc: Services, a: handoffs.AttachToApplication) -> dict:
+    return svc.engine.attach_to_application(a)
+
+
 def run_family_delivery_get(svc: Services, a: handoffs.DeliveryGet) -> dict:
     receipt = svc.store.family_delivery(a.request_id)
     return receipt["response"] if receipt else {"status": "missing", "request_id": a.request_id}
@@ -1416,6 +1420,10 @@ TOOLS: list[Tool] = [
                                            "Keeps the cited page and the destination's confirmed reference.",
                                            "enviar citas, cuaderno de estudio, remitir pasajes"),
          handoffs.SendStudyPassages, _ann(False, idempotent=True, open_world=True), run_send_study_passages),
+    Tool("document_attach_to_application", _d("Attach a filed document to a job application. Adjuntar documento a una candidatura.",
+                                              "Sends the document reference rather than a copy and keeps the confirmed destination.",
+                                              "adjuntar papel, vincular documento, candidatura"),
+         handoffs.AttachToApplication, _ann(False, idempotent=True, open_world=True), run_attach_to_application),
     Tool("family_delivery_get", _d("Recover the confirmed result of a family delivery. Recuperar una entrega.",
                                    synonyms="resultado de entrega, recuperar confirmacion"),
          handoffs.DeliveryGet, _ann(True), run_family_delivery_get),

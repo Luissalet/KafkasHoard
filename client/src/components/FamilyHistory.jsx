@@ -7,10 +7,12 @@ import { Empty, ErrorBox, useLoad } from "./ui.jsx";
 export const historyLabels = {
   es: { title: "Entregas de la familia", source: "Abrir origen", previous: "Versión anterior", result: "Abrir resultado",
     dossier: "Abrir expediente", view: "Ver entregas del expediente", quote: "Abrir cita", loading: "Cargando entregas…",
-    empty: "Todavía no hay entregas.", revision: "Revisión", due: "Vencimiento de esta revisión" },
+    empty: "Todavía no hay entregas.", revision: "Revisión", due: "Vencimiento de esta revisión",
+    study: "Pasaje enviado a un cuaderno", application: "Documento adjuntado a una candidatura" },
   en: { title: "Family deliveries", source: "Open source", previous: "Previous revision", result: "Open result",
     dossier: "Open dossier", view: "View dossier deliveries", quote: "Open citation", loading: "Loading deliveries…",
-    empty: "There are no deliveries yet.", revision: "Revision", due: "Due date in this revision" },
+    empty: "There are no deliveries yet.", revision: "Revision", due: "Due date in this revision",
+    study: "Passage sent to a notebook", application: "Document attached to a job application" },
 };
 
 function localHref(ref) {
@@ -58,14 +60,15 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
       {error && <><ErrorBox error={error} /><button type="button" className="btn btn-sm" onClick={reload}>{t("retry")}</button></>}
       {!data && !error && <p className="help" role="status">{copy.loading}</p>}
       {data && !entries.length && <Empty>{copy.empty}</Empty>}
-      {entries.map(({ request, response }) => {
+      {entries.map(({ request, response, operation }) => {
         const { origin, payload } = request;
         const dossierId = payload.dossier?.uri.split("/").pop();
         const quotes = payload.agreement ? [payload.agreement] : (payload.citations || payload.passages || []);
+        const headings = { study_import_passages: copy.study, application_attach_record: copy.application };
         return (
           <article className="panel space-y-2" key={request.request_id}>
             <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="font-semibold wrap-anywhere">{copy.revision} {origin.revision}</span>
+              <span className="font-semibold wrap-anywhere">{headings[operation] || `${copy.revision} ${origin.revision}`}</span>
               <RefLink reference={origin}>{copy.source}</RefLink>
               <RefLink reference={response.result}>{copy.result}</RefLink>
               <RefLink reference={payload.previous}>{copy.previous}</RefLink>
@@ -73,6 +76,7 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
               {dossierId && !dossier && <a href={`#/documentos?entregas=${encodeURIComponent(dossierId)}`}>{copy.view}</a>}
             </header>
             {payload.due && <p className="help">{copy.due} <time dateTime={payload.due}>{payload.due}</time></p>}
+            {payload.purpose && <p className="wrap-anywhere">{payload.purpose}</p>}
             {quotes.map((quote, index) => (
               <blockquote className="m-0 wrap-anywhere" key={index}>
                 <p>{quote.excerpt}</p>
