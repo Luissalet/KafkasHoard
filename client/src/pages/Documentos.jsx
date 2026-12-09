@@ -57,10 +57,11 @@ function List({ query }) {
   };
   const dq = useDebounced(q.trim());
   const searching = dq.length >= 2;
-  const { data, error } = useLoad(async () => {
+  const { data, error, loading, reload } = useLoad(async () => {
     if (searching) return { mode: "search", ...(await api.call("doc_search", { query: dq, kind, year, state, limit: 40 })) };
     return { mode: "list", ...(await api.call("docs_list", { kind, year, state, limit: 200 })) };
   }, [dq, kind, year, state, version]);
+  const pending = loading || (dq !== q.trim() && (searching || q.trim().length >= 2));
   const filterCount = [kind, year, state].filter(Boolean).length;
   const thisYear = new Date().getFullYear();
   const years = Array.from({ length: 8 }, (_, i) => String(thisYear - i));
@@ -102,8 +103,14 @@ function List({ query }) {
       <UploadZone compact />
       <TextIntake />
       {selected.length > 0 && <SelectionDossier documents={selected} onRemove={toggle} />}
-      <ErrorBox error={error} />
-      {data?.mode === "search" && (
+      {pending && <p className="help" role="status">{lang === "en" ? "Loading documents…" : "Cargando documentos…"}</p>}
+      {!pending && error && (
+        <div className="space-y-2">
+          <ErrorBox error={error} />
+          <button type="button" className="btn btn-sm" onClick={() => reload()}>{t("retry")}</button>
+        </div>
+      )}
+      {!pending && !error && data?.mode === "search" && (
         data.results.length === 0 ? <Empty>{t("no_matches", { q: dq })}</Empty> : (
           <div className="space-y-2">
             <p className="help">{t("matches_n", { n: data.count })}</p>
@@ -113,7 +120,7 @@ function List({ query }) {
           </div>
         )
       )}
-      {data?.mode === "list" && (
+      {!pending && !error && data?.mode === "list" && (
         data.documents.length === 0 ? <Empty>{t("no_documents")}</Empty> : (
           <div className="space-y-2">
             <p className="help">{t("documents_n", { n: data.count })}</p>
