@@ -1,7 +1,7 @@
 """Shadow comparison of the document search against Mopple's Hoard (the family's central memory).
 
 ``knowledge.backend`` is ``local`` (default: nothing here runs), ``shadow`` (the local answer is returned unchanged and the same question
-is asked to Mopple in a background worker, only to compare) or ``mopple`` (not built yet: behaves as ``shadow``).
+is asked to Mopple in a background worker, only to compare) or ``mopple`` (Mopple answers: see ``mopple_read``; no comparison runs).
 The comparison log holds ids, counts and timings only, never document text or snippets."""
 
 from __future__ import annotations
@@ -47,8 +47,8 @@ def doc_id_of(uri: Any) -> Optional[str]:
 
 
 def effective(backend: str) -> str:
-    """What actually answers and is compared: ``mopple`` is not built, so it shadows."""
-    return "local" if backend not in BACKENDS else ("shadow" if backend == "mopple" else backend)
+    """What actually answers: ``local``, ``shadow`` (local answers, Mopple compared) or ``mopple``."""
+    return backend if backend in BACKENDS else "local"
 
 
 def _default_recall(query: str, limit: int, timeout_s: float) -> dict:
@@ -76,7 +76,8 @@ class Shadow:
         self._lock = threading.Lock()
         self._thread: Optional[threading.Thread] = None
         self._lines: Optional[int] = None
-        self._stats = {"comparisons": 0, "overlap_sum": 0.0, "errors": 0, "dropped": 0, "last_error": "", "reachable": None}
+        self._stats = {"comparisons": 0, "overlap_sum": 0.0, "errors": 0, "dropped": 0, "last_error": "", "reachable": None,
+                       "recall_sum": 0.0, "recall_n": 0}
 
     # ------------------------------------------------------------------ request side (never blocks, never raises)
     def submit(self, query: str, local_ids: list[str], local_ms: float, filtered: bool = False, limit: int = 10) -> bool:
@@ -175,6 +176,9 @@ class Shadow:
                 self._stats["last_error"] = error
             else:
                 self._stats["overlap_sum"] += overlap or 0.0
+                if local:           # share of the local page Mopple also found: the overlap is capped by the shorter list
+                    self._stats["recall_sum"] += len(set(local) & set(mopple)) / len(local)
+                    self._stats["recall_n"] += 1
 
     def _fail(self, message: str) -> None:
         with self._lock:
@@ -213,9 +217,10 @@ class Shadow:
             s = dict(self._stats)
         done = s["comparisons"] - s["errors"]
         out = {"backend": backend, "effective": effective(backend), "comparisons": s["comparisons"],
-               "mean_overlap": round(s["overlap_sum"] / done, 4) if done > 0 else None, "errors": s["errors"],
+               "mean_overlap": round(s["overlap_sum"] / done, 4) if done > 0 else None,
+               "mean_local_recall": round(s["recall_sum"] / s["recall_n"], 4) if s["recall_n"] else None, "errors": s["errors"],
                "last_error": s["last_error"], "mopple_reachable": s["reachable"], "dropped": s["dropped"]}
         if backend == "mopple":
-            out["note"] = "mopple answers are not built yet: behaves as shadow (local answers)"
+            out["note"] = "text searches are answered by Mopple and hydrated locally; local answers on error, timeout or empty"
         return out
 

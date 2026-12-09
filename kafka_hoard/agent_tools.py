@@ -736,6 +736,24 @@ def run_doc_get(svc: Services, a: DocGetArgs) -> dict[str, Any]:
 def run_doc_search(svc: Services, a: SearchArgs) -> dict[str, Any]:
     started = time.perf_counter()
     hits = svc.store.search(a.query, kind=a.kind, issuer=a.issuer, state=a.state, year=a.year, doc_ids=_clean_ids(a.doc_ids), limit=a.limit)
+    out = _search_rows(svc, hits)
+    result = cap_result({"query": a.query, "results": out, "count": len(out)})
+    backend = svc.setting("knowledge.backend")
+    if backend == "shadow":                     # local (default): nothing else runs
+        svc.shadow.submit(a.query, list(dict.fromkeys(r["doc_id"] for r in out)), (time.perf_counter() - started) * 1000,
+                          filtered=bool(a.kind or a.issuer or a.state or a.year or a.doc_ids), limit=a.limit)
+    elif backend == "mopple":                   # Mopple ranks a free-text search; the local answer stays the fallback
+        return svc.mopple_read.search(a, result, lambda found: _search_answer(svc, a.query, found))
+    return result
+
+
+def _search_answer(svc: Services, query: str, hits: list[dict[str, Any]]) -> dict[str, Any]:
+    """The doc_search answer for page hits (``doc_id``, ``page``, ``snippet``), whoever ranked them."""
+    out = _search_rows(svc, hits)
+    return cap_result({"query": query, "results": out, "count": len(out)})
+
+
+def _search_rows(svc: Services, hits: list[dict[str, Any]]) -> list[dict[str, Any]]:
     docs: dict[str, Any] = {}
     out = []
     for h in hits:
@@ -746,11 +764,7 @@ def run_doc_search(svc: Services, a: SearchArgs) -> dict[str, Any]:
             continue
         out.append({"doc_id": d["id"], "title": d["title"], "issuer": d["issuer"], "kind": d["kind"], "issue_date": d["issue_date"], "page": h["page"],
                     "snippet": _snippet_text(h["snippet"]), "cite": _doc_cite(d["id"], h["page"])})
-    result = cap_result({"query": a.query, "results": out, "count": len(out)})
-    if svc.setting("knowledge.backend") in ("shadow", "mopple"):      # local (default): nothing else runs
-        svc.shadow.submit(a.query, list(dict.fromkeys(r["doc_id"] for r in out)), (time.perf_counter() - started) * 1000,
-                          filtered=bool(a.kind or a.issuer or a.state or a.year or a.doc_ids), limit=a.limit)
-    return result
+    return out
 
 
 def run_doc_compare(svc: Services, a: DocCompareArgs) -> dict[str, Any]:
