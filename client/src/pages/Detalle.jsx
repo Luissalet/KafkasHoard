@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { changedFields, docUpdateValues, rebaseForm } from "../copilot-context.js";
 import { useApp } from "../context.js";
 import { AddDeadline, DeadlineCard, DocRow } from "../components/cards.jsx";
+import FamilyRelated from "../components/FamilyRelated.jsx";
 import { Busy, Chip, ErrorBox, Field, Icon, ICONS, KindChip, Rel, Section, useBusy, useLoad } from "../components/ui.jsx";
 import { dayLabel, fileSize, money } from "../format.js";
 import { DOC_KINDS, WARRANTY_KINDS } from "../meta.js";
@@ -253,6 +254,7 @@ export default function Detalle({ id, query }) {
           {data.neighbours?.length > 0 && (
             <Section id="sec-neigh" title={t("same_series")}><div className="space-y-2">{data.neighbours.map((n) => <DocRow key={n.id} d={n} />)}</div></Section>
           )}
+          <FamilyRelated key={doc.id} docId={doc.id} title={doc.title} lang={lang} />
           <details>
             <summary className="font-semibold">{t("facts_title")} <Chip>{facts.length}</Chip></summary>
             <div className="panel mt-2 overflow-x-auto p-0">
