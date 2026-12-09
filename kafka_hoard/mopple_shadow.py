@@ -2,7 +2,13 @@
 
 ``knowledge.backend`` is ``local`` (default: nothing here runs), ``shadow`` (the local answer is returned unchanged and the same question
 is asked to Mopple in a background worker, only to compare) or ``mopple`` (Mopple answers: see ``mopple_read``; no comparison runs).
-The comparison log holds ids, counts and timings only, never document text or snippets."""
+The comparison log holds ids, counts and timings only, never document text or snippets.
+
+Each row names its ``lane``: ``text`` (no filter), ``filter_meta`` (every filter is one the central memory could apply as a
+``meta`` equality: ``kind``, ``state``, a four-digit ``year``) or ``filter_local`` (``issuer``, a partial match here, or
+``doc_ids``). The central memory is asked without filters in every lane: Kafka's items there carry no ``meta`` yet, and a
+``meta`` filter then finds nothing (measured 2026-12-09: local recall 0, three to four times slower). ``local_recall`` is the
+share of the local documents the central answer also lists."""
 
 from __future__ import annotations
 
@@ -28,6 +34,8 @@ QUEUE_SIZE = 16
 TIMEOUT_S = 5.0
 MAX_LINES = 2000
 FETCH_MAX = 50                              # most hits asked of Mopple per comparison
+SCOPE = {"sphere": "personal"}
+LANES = ("text", "filter_meta", "filter_local")
 
 
 def query_fingerprint(query: Any) -> tuple[str, int]:
@@ -51,13 +59,33 @@ def effective(backend: str) -> str:
     return backend if backend in BACKENDS else "local"
 
 
+def meta_equivalent(filters: Optional[dict]) -> Optional[dict]:
+    """The ``meta`` filter that would express these local filters exactly (``kind``, ``state``, ``year`` as an integer), or
+    None. Used to name the lane; not sent (see the module note)."""
+    filters = filters or {}
+    meta: dict[str, Any] = {}
+    for name in ("kind", "state"):
+        value = str(filters.get(name) or "").strip()
+        if value:
+            meta[name] = value
+    year = str(filters.get("year") or "").strip()
+    if len(year) == 4 and year.isascii() and year.isdigit():
+        meta["year"] = int(year)
+    return meta or None
+
+
+def lane_of(filters: Optional[dict], doc_ids: bool = False) -> str:
+    """``text`` (no filter), ``filter_meta`` (every filter has a ``meta`` equivalent) or ``filter_local`` (issuer, doc_ids or
+    a year that is not four digits)."""
+    given = {k: str(v).strip() for k, v in (filters or {}).items() if str(v or "").strip()}
+    if not given and not doc_ids:
+        return "text"
+    return "filter_meta" if not doc_ids and set(given) <= set(meta_equivalent(given) or {}) else "filter_local"
+
+
 def _default_recall(query: str, limit: int, timeout_s: float) -> dict:
     from .hoard_link import fam_know
-    scope = {"sphere": "personal"}
-    read = getattr(fam_know, "_read", None)
-    if read is not None:            # same client and transport as recall(), plus the tool's origin-app filter (recall() does not expose it)
-        return read("recall", {"query": query, "scope": scope, "kinds": ["document"], "limit": limit, "source_app": "kafka"}, timeout_s)
-    return fam_know.recall(query, scope=scope, kinds=["document"], limit=min(FETCH_MAX, limit * 3), timeout_s=timeout_s)
+    return fam_know.recall(query, dict(SCOPE), ["document"], limit=limit, source_app="kafka", timeout_s=timeout_s)
 
 
 def _hits(envelope: Any) -> list[dict]:
@@ -80,9 +108,11 @@ class Shadow:
                        "recall_sum": 0.0, "recall_n": 0}
 
     # ------------------------------------------------------------------ request side (never blocks, never raises)
-    def submit(self, query: str, local_ids: list[str], local_ms: float, filtered: bool = False, limit: int = 10) -> bool:
+    def submit(self, query: str, local_ids: list[str], local_ms: float, filtered: bool = False, limit: int = 10,
+               filters: Optional[dict] = None, doc_ids: bool = False) -> bool:
         try:
-            job = {"query": query, "local": list(local_ids), "local_ms": round(local_ms, 1), "filtered": bool(filtered), "k": max(1, int(limit)), "ts": self._clock()}
+            job = {"query": query, "local": list(local_ids), "local_ms": round(local_ms, 1), "filtered": bool(filtered), "k": max(1, int(limit)), "ts": self._clock(),
+                   "lane": lane_of(filters, doc_ids)}
             self._queue.put_nowait(job)
         except queue.Full:
             with self._lock:
@@ -158,13 +188,16 @@ class Shadow:
                 elif doc_id not in mopple:
                     mopple.append(doc_id)
             mopple = mopple[:k]
-        overlap = None
+        overlap = local_recall = None
         if not error:
             union = max(len(local), len(mopple))
             overlap = 1.0 if union == 0 else round(len(set(local) & set(mopple)) / union, 4)
+            if local:
+                local_recall = round(len(set(local) & set(mopple)) / len(local), 4)
         query_sha, query_len = query_fingerprint(job["query"])
-        row = {"ts": round(job["ts"], 3), "query_sha": query_sha, "query_len": query_len, "filtered": job["filtered"], "local_ids": local, "mopple_ids": mopple,
-               "overlap_at_k": overlap, "k": k, "missing_in_mopple": [i for i in local if i not in mopple] if not error else [],
+        row = {"ts": round(job["ts"], 3), "query_sha": query_sha, "query_len": query_len, "filtered": job["filtered"],
+               "lane": job.get("lane") or "text", "local_ids": local, "mopple_ids": mopple,
+               "overlap_at_k": overlap, "local_recall": local_recall, "k": k, "missing_in_mopple": [i for i in local if i not in mopple] if not error else [],
                "missing_in_local": [i for i in mopple if i not in local], "unmapped_mopple_uris": unmapped,
                "local_ms": job["local_ms"], "mopple_ms": mopple_ms, "error": error}
         self._append(row)

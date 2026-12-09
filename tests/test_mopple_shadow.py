@@ -166,8 +166,9 @@ def test_the_log_holds_ids_and_numbers_never_document_text(svc):
     rows = log_rows(svc)
     assert len(rows) == 3
     for row in rows:
-        assert set(row) == {"ts", "query_sha", "query_len", "filtered", "local_ids", "mopple_ids", "overlap_at_k", "k", "missing_in_mopple",
-                            "missing_in_local", "unmapped_mopple_uris", "local_ms", "mopple_ms", "error"}
+        assert set(row) == {"ts", "query_sha", "query_len", "filtered", "lane", "local_ids", "mopple_ids", "overlap_at_k", "local_recall", "k",
+                            "missing_in_mopple", "missing_in_local", "unmapped_mopple_uris", "local_ms", "mopple_ms", "error"}
+        assert row["lane"] == "text"
     for query in ("velocidad", "prima", "aspirador"):
         assert query not in raw                                      # the query text is never persisted, only its short hash
     for title in ("Poliza hogar", "Multa velocidad", "Ticket aspirador", "ITV coche", "DNI de Ana"):
@@ -177,6 +178,51 @@ def test_the_log_holds_ids_and_numbers_never_document_text(svc):
             if len(line.strip()) > 14:
                 assert line.strip() not in raw
     assert "**" not in raw                                           # no snippet markup either
+
+
+@pytest.mark.parametrize("extra,lane", [({}, "text"), ({"kind": "insurance"}, "filter_meta"), ({"year": "2026", "state": "ok"}, "filter_meta"),
+                                        ({"issuer": "x"}, "filter_local"), ({"kind": "insurance", "issuer": "x"}, "filter_local"),
+                                        ({"doc_ids": ["d_x"]}, "filter_local")])
+def test_each_row_names_its_lane_and_the_central_call_is_never_filtered(svc, extra, lane):
+    seed(svc)
+    fake = FakeMopple()
+    use(svc, fake)
+    tool(svc, "doc_search", **{"query": "fecha", **extra})
+    assert svc.shadow.drain()
+    assert log_rows(svc)[-1]["lane"] == lane
+    assert fake.calls and set(fake.calls[-1]) == {"query", "limit", "timeout_s"}   # no meta filter: Kafka's items carry none yet
+
+
+def test_local_recall_is_the_share_of_the_local_documents_found(svc):
+    seed(svc)
+    local = tool(svc, "doc_search", query="fecha")
+    ids = list(dict.fromkeys(r["doc_id"] for r in local["results"]))
+    assert len(ids) >= 2
+    use(svc, FakeMopple(hits=[{"uri": expected_uri(ids[0]), "kind": "document"}]))
+    tool(svc, "doc_search", query="fecha")
+    assert svc.shadow.drain()                       # the worker reads the recall when it runs: one fake at a time
+    use(svc, FakeMopple(envelope={"ok": False, "kind": "timeout"}))
+    tool(svc, "doc_search", query="fecha")
+    assert svc.shadow.drain()
+    use(svc, FakeMopple())
+    tool(svc, "doc_search", query="zzzqqq")
+    assert svc.shadow.drain()
+    found, failed, empty = log_rows(svc)[-3:]
+    assert found["local_recall"] == round(1 / len(ids), 4)
+    assert failed["local_recall"] is None and failed["error"] == "timeout"
+    assert empty["local_ids"] == [] and empty["local_recall"] is None
+
+
+def test_the_default_recall_goes_through_the_public_client(monkeypatch):
+    from kafka_hoard import mopple_shadow
+    from kafka_hoard.hoard_link import fam_know
+    seen = []
+    monkeypatch.setattr(fam_know, "_read", lambda *a, **k: (_ for _ in ()).throw(AssertionError("private reader used")))
+    monkeypatch.setattr(fam_know, "recall", lambda *a, **k: (seen.append((a, k)), {"ok": True, "result": {"hits": []}})[1])
+    assert mopple_shadow._default_recall("fecha", 7, 1.5) == {"ok": True, "result": {"hits": []}}
+    (args, kwargs), = seen
+    assert args == ("fecha", {"sphere": "personal"}, ["document"])
+    assert kwargs == {"limit": 7, "source_app": "kafka", "timeout_s": 1.5}
 
 
 def test_the_log_is_capped(tmp_path):

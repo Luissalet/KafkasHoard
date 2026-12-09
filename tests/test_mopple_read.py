@@ -336,6 +336,34 @@ def test_local_and_shadow_never_use_the_reader(svc):
     assert row["mopple_ids"] == [ids["ITV coche"]] and k["mean_local_recall"] == 0.2  # one of the five local documents
 
 
+def test_default_passages_maps_every_argument_onto_the_public_client(monkeypatch):
+    from kafka_hoard.hoard_link import fam_know
+    seen = []
+    monkeypatch.setattr(fam_know, "_read", lambda *a, **k: (_ for _ in ()).throw(AssertionError("private reader used")))
+    monkeypatch.setattr(fam_know, "recall", lambda *a, **k: (seen.append((a, k)), {"ok": True})[1])
+    arguments = {"query": "fecha", "scope": {"sphere": "personal"}, "kinds": ["document"], "source_app": "kafka", "as_of": "2026-12-09T00:00:00Z",
+                 "granularity": "passage", "per_document": 20, "match": "all", "order": "relevance", "offset": 100, "limit": 100}
+    assert mopple_read.default_passages(dict(arguments), 2.0) == {"ok": True}
+    (args, kwargs), = seen
+    assert args == ("fecha", {"sphere": "personal"}, ["document"], "2026-12-09T00:00:00Z", 100)
+    assert kwargs == {"source_app": "kafka", "granularity": "passage", "per_document": 20, "match": "all", "order": "relevance",
+                      "offset": 100, "options": None, "timeout_s": 2.0}
+    seen.clear()
+    mopple_read.default_passages({**arguments, "with_title": True}, 2.0)
+    assert seen[0][1]["options"] == {"with_title": True}
+
+
+def test_the_strict_read_sends_no_meta_filter(svc):
+    ids = seed(svc)
+    svc.store.db.execute("UPDATE documents SET kind = 'other'")
+    for doc_id in ids.values():
+        svc.store._reindex_meta(doc_id)
+    passages = FakePassages([hit(d) for d in ids.values()])
+    use(svc, passages=passages)
+    assert tool(svc, "doc_search", query=QUERY, kind="other")["count"] >= 1
+    assert len(passages.calls) == 1 and "meta" not in passages.calls[0] and knowledge(svc)["served_by_mopple"] == 1
+
+
 def test_passage_pages_reads_hits_and_also_in():
     hits = [hit("d_a", 2, also_in=[("d_b", 3)]), {"uri": "hoard://kafka/document/d_c", "locator": "chars:0-10"},
             {"uri": "hoard://other/document/d_x", "locator": "page:1"}, {"uri": uri("d_a"), "locator": "page:2", "also_in": "bad"}]

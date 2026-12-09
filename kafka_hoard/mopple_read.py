@@ -22,7 +22,10 @@ pages than the answer needs (``empty``, ``incomplete``: its copy of the document
 
 ``semantic`` is the earlier rule: any word plus meaning, over a window of ``WINDOW`` documents, with at most ``PER_DOC`` pages per
 document chosen by Kafka (the page Mopple cited, then the best local pages, else a plain excerpt); searches with a filter stay
-local. Nothing here writes."""
+local. Nothing here writes.
+
+Filters are applied here, not sent as a ``meta`` filter: Kafka's items in the central memory carry no ``meta`` yet (a ``meta``
+filter found nothing, measured 2026-12-09), and pages outside the filter cost nothing but a dropped key (one call either way)."""
 
 from __future__ import annotations
 
@@ -60,14 +63,18 @@ Recall = Callable[[str, int, float], dict]
 Passages = Callable[[dict, float], dict]
 
 
+_NAMED = ("source_app", "granularity", "per_document", "match", "order", "offset")
+
+
 def default_passages(arguments: dict, timeout_s: float) -> dict:
-    """``mopple_recall`` with every argument as given, through the shared client's transport. ``fam_know.recall()`` takes
-    ``granularity`` and ``per_document`` but not ``match``, ``order``, ``offset`` or ``source_app``."""
+    """``mopple_recall`` with every argument as given, through the shared client's public ``recall``: the named options as
+    keywords, anything else through ``options``."""
     from .hoard_link import fam_know
-    read = getattr(fam_know, "_read", None)
-    if read is None:
-        return {"ok": False, "kind": "client_without_recall_arguments"}
-    return read("recall", arguments, timeout_s)
+    rest = dict(arguments)
+    named = {name: rest.pop(name, None) for name in _NAMED}
+    query, scope, kinds = rest.pop("query"), rest.pop("scope", None), rest.pop("kinds", None)
+    as_of, limit = rest.pop("as_of", None), rest.pop("limit", 10)
+    return fam_know.recall(query, scope, kinds, as_of, limit, **named, options=rest or None, timeout_s=timeout_s)
 
 
 def _locator_page(locator: Any) -> Optional[int]:
