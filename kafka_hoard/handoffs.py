@@ -75,6 +75,11 @@ class SendStudyPassages(DocumentDispatch):
     passages: list[PageExcerpt]
 
 
+class AttachToApplication(DocumentDispatch):
+    application: Ref
+    purpose: str
+
+
 class DeliveryGet(BaseModel):
     request_id: str
 
