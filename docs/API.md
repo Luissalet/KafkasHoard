@@ -315,6 +315,25 @@ Undo: no.
 | `project` () | yes |  |
 | `payload` () | yes |  |
 
+## `document_send_study_passages`
+
+Send cited document passages to an existing study notebook. Enviar pasajes al cuaderno.
+
+Keeps the cited page and the destination's confirmed reference.
+Sinónimos: enviar citas, cuaderno de estudio, remitir pasajes
+
+Annotations: idempotentHint, openWorldHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `doc` (string) | yes | ID of the filed document to send. |
+| `project` () | yes |  |
+| `scope` (object) | no |  |
+| `notebook` () | yes |  |
+| `passages` (array) | yes |  |
+
 ## `family_delivery_get`
 
 Recover the confirmed result of a family delivery. Recuperar una entrega.

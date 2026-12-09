@@ -23,11 +23,24 @@ function localHref(ref) {
   return `#/documentos/${id}${page ? `?p=${page[1]}` : ""}`;
 }
 
-function RefLink({ reference, children }) {
+export function RefLink({ reference, children }) {
   if (!reference?.uri) return null;
   const local = localHref(reference);
   return <a href={local || reference.uri} data-hoard-uri={local ? undefined : reference.uri}
     data-hoard-locator={local ? undefined : reference.locator}>{children}</a>;
+}
+
+export function useReferenceLinks(root, content, lang) {
+  useEffect(() => {
+    const node = root.current;
+    if (!node || !content) return undefined;
+    let active = true;
+    let handle;
+    loadFamilyLinks().then((module) => {
+      if (active && module) handle = module.enhance(node, { lang, describe: false });
+    });
+    return () => { active = false; handle?.disconnect(); };
+  }, [root, content, lang]);
 }
 
 export default function FamilyHistory({ uri = "", dossier = "", showEmpty = false }) {
@@ -36,16 +49,7 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
   const { data, error, reload } = useLoad(() => api.call("family_delivery_history", { uri, dossier }), [uri, dossier, version]);
   const root = useRef(null);
   const entries = data?.deliveries || [];
-  useEffect(() => {
-    const node = root.current;
-    if (!node || !entries.length) return undefined;
-    let active = true;
-    let handle;
-    loadFamilyLinks().then((module) => {
-      if (active && module) handle = module.enhance(node, { lang, describe: false });
-    });
-    return () => { active = false; handle?.disconnect(); };
-  }, [data, lang]);
+  useReferenceLinks(root, data, lang);
 
   if (!entries.length && !showEmpty) return null;
   return (
@@ -57,7 +61,7 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
       {entries.map(({ request, response }) => {
         const { origin, payload } = request;
         const dossierId = payload.dossier?.uri.split("/").pop();
-        const quotes = payload.agreement ? [payload.agreement] : (payload.citations || []);
+        const quotes = payload.agreement ? [payload.agreement] : (payload.citations || payload.passages || []);
         return (
           <article className="panel space-y-2" key={request.request_id}>
             <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">

@@ -6,6 +6,7 @@ import UploadZone from "../components/Upload.jsx";
 import TextIntake from "../components/TextIntake.jsx";
 import SelectionDossier from "../components/SelectionDossier.jsx";
 import FamilyHistory, { historyLabels } from "../components/FamilyHistory.jsx";
+import FamilySend from "../components/FamilySend.jsx";
 import { Empty, ErrorBox, Field, useLoad } from "../components/ui.jsx";
 import { DOC_KINDS } from "../meta.js";
 import Detalle from "./Detalle.jsx";
@@ -138,6 +139,7 @@ export default function Documentos({ param, query }) {
   const { t, lang } = useApp();
   if (param) return (
     <div className="space-y-4">
+      <FamilySend key={param} doc={param} initialPage={query?.get("p")} />
       <Detalle id={param} query={query} />
       <FamilyHistory key={param} uri={`hoard://kafka/document/${param}`} />
     </div>

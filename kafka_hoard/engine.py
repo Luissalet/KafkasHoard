@@ -409,6 +409,42 @@ class Engine:
             return {"status": "failed", "request_id": request_id, "code": "request_mismatch", "retryable": False}
         return receipt["response"]
 
+    def _document_revision(self, doc_id: str) -> handoffs.Ref:
+        doc = self.store.document(doc_id)
+        return handoffs.Ref(uri=self.doc_ref(doc["id"]), revision=doc["file_sha"] or str(doc["updated_ts"]))
+
+    def _dispatch_document(self, app: str, operation: str, request: handoffs.DocumentDispatch, origin: handoffs.Ref,
+                           payload: dict) -> dict:
+        delivery = {
+            "v": 1, "flow_id": f"kafka-{request.doc}", "origin": origin.model_dump(exclude_none=True),
+            "scope": request.scope, "project": request.project.model_dump(exclude_none=True), "payload": payload,
+        }
+        fingerprint = sha256_of(json.dumps([operation, delivery], sort_keys=True).encode())
+        request_id = delivery["request_id"] = f"kafka-{fingerprint}"
+        if replay := self._delivery_replay(request_id, fingerprint):
+            return replay
+        outcome = self._unwrap(self._fcall(app, operation, delivery))
+        if not outcome.get("ok"):
+            return {"status": "failed", "request_id": request_id, "code": "destination_unavailable", "retryable": True}
+        receipt = {key: value for key, value in outcome.items() if key != "ok"}
+        if receipt.get("status") != "done":
+            return receipt
+        with self.store.db.transaction():
+            if replay := self._delivery_replay(request_id, fingerprint):
+                return replay
+            self.store.save_family_delivery(operation, fingerprint, delivery, receipt, object_uri=origin.uri)
+        return receipt
+
+    def send_study_passages(self, request: handoffs.SendStudyPassages) -> dict:
+        origin = self._document_revision(request.doc)
+        passages = [
+            {"source": {**origin.model_dump(exclude_none=True), "locator": f"page:{passage.page}"}, "excerpt": passage.excerpt}
+            for passage in request.passages
+        ]
+        return self._dispatch_document("hypatia", "study_import_passages", request, origin, {
+            "passages": passages, "notebook": request.notebook.model_dump(exclude_none=True),
+        })
+
     def _revision_file(self, asset: handoffs.Asset) -> tuple[bytes, str]:
         file_id = handoffs.record_id(asset.file, "atlas", "file")
         result = self._unwrap(self._fcall("atlas", "atlas_file_download", {
