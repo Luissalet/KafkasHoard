@@ -221,6 +221,7 @@ class Shadow:
                "mean_local_recall": round(s["recall_sum"] / s["recall_n"], 4) if s["recall_n"] else None, "errors": s["errors"],
                "last_error": s["last_error"], "mopple_reachable": s["reachable"], "dropped": s["dropped"]}
         if backend == "mopple":
-            out["note"] = "text searches are answered by Mopple and hydrated locally; local answers on error, timeout or empty"
+            out["note"] = ("text searches are answered by Mopple and hydrated locally (knowledge.match: strict keeps the local matches, "
+                           "semantic adds meaning); local answers on error, timeout, empty or incomplete")
         return out
 

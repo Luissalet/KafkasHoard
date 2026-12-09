@@ -26,7 +26,7 @@ from .mail.source import MailSource
 from .notify import CHANNELS, EMAIL_BACKENDS, VIA_MODES, Notifier
 from .docsvc import DocService
 from .mopple_shadow import BACKENDS as KNOWLEDGE_BACKENDS
-from .mopple_read import MoppleRead
+from .mopple_read import MATCH_SETTING, MATCHES as KNOWLEDGE_MATCHES, MoppleRead
 from .mopple_shadow import Shadow
 from .ocr import ENGINES as OCR_ENGINES
 from .ocr import Ocr
@@ -65,6 +65,7 @@ UI_SETTINGS: dict[str, Optional[tuple[str, ...]]] = {
     "links.phileas": ("1", "0"),
     "links.ledger": ("1", "0"),
     "knowledge.backend": KNOWLEDGE_BACKENDS,
+    MATCH_SETTING: KNOWLEDGE_MATCHES,
     "minutes.me": None,
     "workshop.dir": None,
     "printcraft.cli": None,
@@ -81,7 +82,7 @@ UI_SETTINGS: dict[str, Optional[tuple[str, ...]]] = {
 DEFAULTS = {"ui.language": "es", "scheduler.paused": "0", "folders.interval_min": "5", "mail.enabled": "1", "mail.interval_min": "15",
             "mail.window_days": "14", "mail.first_days": "180", "extract.llm": "auto", "ocr.engine": "auto", "ocr.device": "cpu", "ocr.workers": "4",
             "warranty.years": "3", "calendar.region": "ES-MD",
-            "prices.alert_pct": "5", "prices.bills": "0", "links.phileas": "1", "links.ledger": "1", "knowledge.backend": "local", "mail.source": "auto", "notify.via": "auto",
+            "prices.alert_pct": "5", "prices.bills": "0", "links.phileas": "1", "links.ledger": "1", "knowledge.backend": "local", MATCH_SETTING: "strict", "mail.source": "auto", "notify.via": "auto",
             "notify.night_from": "23", "notify.night_to": "7",
             "notify.night_high": "0", "notify.ntfy.server": "https://ntfy.sh", "notify.email.backend": "auto",
             **{f"remind.{k}": ",".join(str(x) for x in v) for k, v in M.DEFAULT_LEADS.items()}}
@@ -143,7 +144,8 @@ class Services:
         self.db = Database(config.db_path)
         self.store = Store(self.db, clock_fn)
         self.shadow = Shadow(config.data_dir)       # idle unless knowledge.backend is shadow
-        self.mopple_read = MoppleRead(self.store, lambda: self.shadow._recall)     # idle unless it is mopple
+        self.mopple_read = MoppleRead(self.store, lambda: self.shadow._recall,     # idle unless it is mopple
+                                      match_of=lambda: self.setting(MATCH_SETTING))
         self._load_secrets()
         self.files = FileStore(config.files_dir)
         self.workshop = Workshop(config, self.store, self.files, self.setting)
