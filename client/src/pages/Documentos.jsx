@@ -44,6 +44,16 @@ function List({ query }) {
     setQ(next.get("q") || ""); setKind(next.get("kind") || "");
     setYear(next.get("year") || ""); setState(next.get("state") || "");
   }, [filterKey]);
+  const updateFilter = (key, setValue) => (event) => {
+    const value = event.target.value;
+    setValue(value);
+    const current = new URL(window.location.href);
+    const params = new URLSearchParams(current.hash.split("?")[1]);
+    if (value) params.set(key, value);
+    else params.delete(key);
+    current.hash = params.size ? `#/documentos?${params}` : "#/documentos";
+    window.history.replaceState(window.history.state, "", current);
+  };
   const dq = useDebounced(q.trim());
   const searching = dq.length >= 2;
   const { data, error } = useLoad(async () => {
@@ -62,21 +72,21 @@ function List({ query }) {
       <UploadZone />
       <TextIntake />
       <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
-        <Field label={t("search")}><input className="field" type="search" data-dock-filter="q" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search_ph")} /></Field>
+        <Field label={t("search")}><input className="field" type="search" data-dock-filter="q" value={q} onChange={updateFilter("q", setQ)} placeholder={t("search_ph")} /></Field>
         <Field label={t("kind")}>
-          <select className="field" data-dock-filter="kind" value={kind} onChange={(e) => setKind(e.target.value)}>
+          <select className="field" data-dock-filter="kind" value={kind} onChange={updateFilter("kind", setKind)}>
             <option value="">{t("all")}</option>
             {DOC_KINDS.map((k) => <option key={k} value={k}>{t(`kind_${k}`)}</option>)}
           </select>
         </Field>
         <Field label={t("year")}>
-          <select className="field" data-dock-filter="year" value={year} onChange={(e) => setYear(e.target.value)}>
+          <select className="field" data-dock-filter="year" value={year} onChange={updateFilter("year", setYear)}>
             <option value="">{t("all")}</option>
             {years.map((y) => <option key={y} value={y}>{y}</option>)}
           </select>
         </Field>
         <Field label={t("state")}>
-          <select className="field" data-dock-filter="state" value={state} onChange={(e) => setState(e.target.value)}>
+          <select className="field" data-dock-filter="state" value={state} onChange={updateFilter("state", setState)}>
             <option value="">{t("state_active")}</option>
             <option value="review">{t("needs_review")}</option>
             <option value="ok">{t("state_ok")}</option>
