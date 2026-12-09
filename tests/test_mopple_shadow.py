@@ -196,13 +196,14 @@ def test_the_backend_setting_is_validated(svc):
     assert svc.setting("knowledge.backend") == "local"
     svc.set_settings({"knowledge.backend": "mopple"})
     summary = svc.status()["knowledge"]
-    assert summary["backend"] == "mopple" and summary["effective"] == "shadow" and "not built" in summary["note"]
+    assert summary["backend"] == "mopple" and summary["effective"] == "mopple" and "answered by Mopple" in summary["note"]
 
 
-def test_mopple_backend_behaves_as_shadow(svc):
+def test_mopple_backend_answers_instead_of_comparing(svc):
     seed(svc)
     before = tool(svc, "doc_search", query="velocidad")
-    fake = FakeMopple()
+    fake = FakeMopple()                                             # Mopple finds nothing: the local answer is served
     use(svc, fake, backend="mopple")
     assert tool(svc, "doc_search", query="velocidad") == before
-    assert svc.shadow.drain() and len(fake.calls) == 1
+    assert len(fake.calls) == 1 and log_rows(svc) == [] and svc.shadow._thread is None
+    assert svc.status()["knowledge"]["last_fallback_reason"] == "empty"
