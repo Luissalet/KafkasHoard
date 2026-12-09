@@ -58,6 +58,32 @@ def test_archive_revision_preserves_two_delivered_versions(svc, monkeypatch):
     assert len(tool(svc, "kafka_dossier_status", dossier=dossier)["status"]["sources"]) == 3
 
 
+def test_agreement_correction_keeps_deadline_and_both_citations(svc):
+    stored = tool(svc, "doc_add_text", title="Sample agreement", text="Review the demonstration diagram.")
+    doc = stored["documents"][0]["id"]
+    dossier = tool(svc, "kafka_dossier", question="When is the diagram review?", doc_ids=[doc])["id"]
+
+    def arguments(revision, date):
+        return {
+            "request_id": f"agreement-{revision}", "flow_id": "sample", "scope": {"sphere": "work"},
+            "project": {"uri": "hoard://atlas/project/sample", "revision": "1"},
+            "origin": {"uri": "hoard://talos/digest/sample", "revision": revision},
+            "payload": {"key": "diagram", "due": date, "dossier": {"uri": f"hoard://kafka/dossier/{dossier}", "revision": "1"},
+                        "agreement": {"source": {"uri": f"hoard://kafka/document/{doc}", "locator": "page:1", "revision": revision},
+                                      "excerpt": "Review the demonstration diagram."}},
+        }
+
+    first = tool(svc, "deadline_from_agreement", **arguments("1", "2027-01-15"))
+    corrected = tool(svc, "deadline_from_agreement", **arguments("2", "2027-01-22"))
+    assert first["result"]["uri"] == corrected["result"]["uri"]
+    assert corrected["result"]["revision"] == "2"
+    assert tool(svc, "deadline_from_agreement", **arguments("1", "2027-01-15")) == first
+    deadline = tool(svc, "deadline_get", deadline=first["result"]["uri"].rsplit("/", 1)[-1])["deadline"]
+    assert (deadline["date"], deadline["page"], deadline["doc_id"]) == ("2027-01-22", 1, doc)
+    history = tool(svc, "family_delivery_history", uri=first["result"]["uri"])["deliveries"]
+    assert [entry["request"]["payload"]["due"] for entry in history] == ["2027-01-22", "2027-01-15"]
+
+
 def seed(svc):
     for text, title in ((docs.INSURANCE, "Poliza hogar"), (docs.FINE, "Multa velocidad"), (docs.RECEIPT, "Ticket aspirador"),
                         (docs.ITV, "ITV coche"), (docs.DNI, "DNI de Ana")):

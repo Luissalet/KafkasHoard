@@ -851,6 +851,10 @@ def run_archive_revision(svc: Services, a: handoffs.ArchiveRevision) -> dict:
     return svc.engine.archive_revision(a)
 
 
+def run_deadline_from_agreement(svc: Services, a: handoffs.DeadlineFromAgreement) -> dict:
+    return svc.engine.deadline_from_agreement(a)
+
+
 def run_family_delivery_get(svc: Services, a: handoffs.DeliveryGet) -> dict:
     receipt = svc.store.family_delivery(a.request_id)
     return receipt["response"] if receipt else {"status": "missing", "request_id": a.request_id}
@@ -1400,6 +1404,10 @@ TOOLS: list[Tool] = [
                                "Reads the exact file revision from Atlas, files it as a native document and adds its sources to the dossier.",
                                "acta revisada, archivar anexo, guardar revision"),
          handoffs.ArchiveRevision, _ann(False, idempotent=True, open_world=True), run_archive_revision),
+    Tool("deadline_from_agreement", _d("Create or update a deadline from a cited agreement. Plazo de un acuerdo.",
+                                       "The origin and agreement key keep the same deadline when the due date is corrected.",
+                                       "acta, acuerdo, corregir fecha, plazo pendiente"),
+         handoffs.DeadlineFromAgreement, _ann(False, idempotent=True), run_deadline_from_agreement),
     Tool("family_delivery_get", _d("Recover the confirmed result of a family delivery. Recuperar una entrega.",
                                    synonyms="resultado de entrega, recuperar confirmacion"),
          handoffs.DeliveryGet, _ann(True), run_family_delivery_get),

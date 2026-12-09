@@ -294,6 +294,27 @@ Undo: no.
 | `project` () | yes |  |
 | `payload` () | yes |  |
 
+## `deadline_from_agreement`
+
+Create or update a deadline from a cited agreement. Plazo de un acuerdo.
+
+The origin and agreement key keep the same deadline when the due date is corrected.
+Sinónimos: acta, acuerdo, corregir fecha, plazo pendiente
+
+Annotations: idempotentHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `v` (integer) | no |  |
+| `request_id` (string) | yes | Identifier of this delivery, reused for a retry. |
+| `flow_id` (string) | yes | Workflow that initiated the delivery. |
+| `origin` () | yes |  |
+| `scope` (object) | yes |  |
+| `project` () | yes |  |
+| `payload` () | yes |  |
+
 ## `family_delivery_get`
 
 Recover the confirmed result of a family delivery. Recuperar una entrega.
