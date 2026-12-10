@@ -23,10 +23,10 @@ function deadlineSearchHref({ text, filter }, deadline = "") {
   return `#/?${query}`;
 }
 
-function Matches({ args }) {
+function Matches({ args, repeat }) {
   const { t, lang, version } = useApp();
   const copy = labels[lang] || labels.es;
-  const { data, error, loading, reload } = useLoad(() => api.call("deadlines_list", args), [args, version]);
+  const { data, error, loading, reload } = useLoad(() => api.call("deadlines_list", args), [args, version, repeat]);
   return (
     <div className="space-y-2">
       {loading && <p className="help" role="status">{copy.loading}</p>}
@@ -66,6 +66,7 @@ export default function DeadlineHistory({ selected, onChanged, focusProofs, quer
   const [text, setText] = useState(searchedText);
   const [filter, setFilter] = useState(searchedFilter);
   const [open, setOpen] = useState(Boolean(searching));
+  const [repeat, setRepeat] = useState(0);
   const detail = useRef(null);
   useEffect(() => {
     setText(searchedText);
@@ -86,7 +87,9 @@ export default function DeadlineHistory({ selected, onChanged, focusProofs, quer
       <summary className="font-semibold">{copy.title}</summary>
       <form className="my-3 flex flex-wrap items-end gap-3" onSubmit={(event) => {
         event.preventDefault();
-        window.location.hash = deadlineSearchHref({ text: text.trim(), filter });
+        const href = deadlineSearchHref({ text: text.trim(), filter });
+        if (window.location.hash === href) setRepeat((previous) => previous + 1);
+        else window.location.hash = href;
       }}>
         <Field label={t("search")} className="min-w-44 flex-1">
           <input type="search" className="field" value={text} onChange={(event) => setText(event.target.value)} maxLength={80} />
@@ -103,7 +106,7 @@ export default function DeadlineHistory({ selected, onChanged, focusProofs, quer
         <button type="submit" className="btn btn-primary">{t("search")}</button>
       </form>
       <SearchPresets area="deadlines" parameters={args || {}} canSave={Boolean(args)} href={deadlineSearchHref} />
-      {args && <Matches args={args} />}
+      {args && <Matches args={args} repeat={repeat} />}
     </details>
   );
 }
