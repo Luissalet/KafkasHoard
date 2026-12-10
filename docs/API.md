@@ -559,6 +559,21 @@ Undo: no.
 |---|---|---|
 | `id` (string) | yes | Identifier from family_pending_deliveries. |
 
+## `family_pending_retry_many`
+
+Resume selected pending document deliveries. Reintentar varios envíos pendientes.
+
+Each attempt reports its own outcome. A destination that is still unavailable remains in the pending list.
+Sinónimos: reanudar varios envíos, reintentar todos, completar publicaciones pendientes
+
+Annotations: idempotentHint, openWorldHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `ids` (array) | yes | Pending delivery identifiers to resume. |
+
 ## `kafka_dossier_status`
 
 Is a dossier up to date? Lists dossiers or one with its stale sections. Estado del expediente.

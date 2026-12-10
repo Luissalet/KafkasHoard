@@ -40,7 +40,7 @@ El envío de originales, paquetes, citas de estudio y documentos para candidatur
 
 La selección se mantiene en la pestaña al abrir una ficha o volver de una búsqueda. **Vaciar selección** desmarca todos sus documentos.
 
-En **Entregas de la familia**, **Envíos pendientes** guarda las publicaciones y subidas de originales que han quedado a medias. Tras recargar o volver a arrancar Kafka, puedes abrir el documento y continuar hacia el mismo destino. El resultado pasa al historial al completarse.
+En **Entregas de la familia**, **Envíos pendientes** guarda las publicaciones y subidas de originales que han quedado a medias. Tras recargar o volver a arrancar Kafka, puedes abrir el documento y continuar hacia el mismo destino. **Reintentar todos** retoma el conjunto pendiente. Cada resultado pasa al historial al completarse.
 
 El historial se puede filtrar por tipo de entrega y avanzar hacia los resultados más antiguos. La dirección conserva el filtro y la página.
 
@@ -64,5 +64,6 @@ El historial se puede filtrar por tipo de entrega y avanzar hacia los resultados
 - `document_send_study_passages` envía una lista de pasajes con sus páginas. `document_attach_to_application` envía la referencia del documento y su propósito.
 - `family_delivery_get` recupera el resultado por identificador de petición. `family_delivery_history` permite consultar las entregas por documento, plazo o expediente.
 - `family_pending_deliveries` lista los envíos pendientes. `family_pending_retry` intenta completarlos con el documento y el destino registrados.
+- `family_pending_retry_many` retoma un grupo de envíos pendientes y devuelve el resultado de cada uno.
 
 El catálogo de herramientas describe los argumentos y el acceso por API y MCP. [Referencia de la API](API.md)
