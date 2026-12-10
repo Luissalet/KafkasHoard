@@ -922,6 +922,10 @@ def run_add_dossier_deadline(svc: Services, a: handoffs.DossierDeadline) -> dict
     return svc.engine.add_dossier_deadline(a)
 
 
+def run_dossier_calendar(svc: Services, a: DossierPackageArgs) -> dict:
+    return svc.engine.dossier_calendar(a.dossier)
+
+
 def run_send_dossier_package(svc: Services, a: handoffs.SendDossierPackage) -> dict:
     return svc.engine.send_dossier_package(a)
 
@@ -1557,6 +1561,10 @@ TOOLS: list[Tool] = [
          "Keeps the deadline in the family agenda and adds its dossier reference to the delivery history.",
          "crear seguimiento, plazo propio del expediente, vencimiento del caso"),
          handoffs.DossierDeadline, _ann(False, idempotent=True), run_add_dossier_deadline),
+    Tool("kafka_dossier_calendar", _d("Export open dossier deadlines as iCalendar. Descargar el calendario del expediente.",
+         "Outputs one all-day event per open deadline with its current date, stable identifier and family address.",
+         "calendario del expediente, exportar plazos, descargar ics"),
+         DossierPackageArgs, _ann(True), run_dossier_calendar),
     Tool("kafka_dossier_send_package", _d("Save the dossier package to an existing project. Guardar expediente en un proyecto.",
                                          "Uploads the archive in resumable blocks and saves the file address confirmed by the project.",
                                          "enviar expediente, guardar zip en proyecto"),

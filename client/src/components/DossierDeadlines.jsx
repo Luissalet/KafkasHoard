@@ -7,10 +7,10 @@ import { Busy, DaysChip, Empty, ErrorBox, Field, useBusy, useLoad } from "./ui.j
 const labels = {
   es: { title: "Plazos del expediente", closed: "Incluir cerrados", loading: "Cargando plazos…",
     empty: "El expediente no tiene plazos abiertos.", emptyAll: "El expediente todavía no tiene plazos.",
-    add: "Crear plazo en el expediente" },
+    add: "Crear plazo en el expediente", calendar: "Descargar calendario" },
   en: { title: "Dossier deadlines", closed: "Include closed deadlines", loading: "Loading deadlines…",
     empty: "The dossier has no open deadlines.", emptyAll: "The dossier has no deadlines yet.",
-    add: "Create a dossier deadline" },
+    add: "Create a dossier deadline", calendar: "Download calendar" },
 };
 
 function sourceHref(document, page) {
@@ -67,6 +67,9 @@ export default function DossierDeadlines({ dossier, focus }) {
         </label>
       </header>
       <AddDossierDeadline dossier={dossier} label={copy.add} />
+      {!loading && !error && data?.deadlines.some(({ state }) => state === "open") && (
+        <a className="btn btn-sm" href={`/api/dossiers/${encodeURIComponent(dossier)}/calendar.ics`}>{copy.calendar}</a>
+      )}
       {loading && <p className="help" role="status">{copy.loading}</p>}
       {error && <div className="space-y-2"><ErrorBox error={error} /><button className="btn btn-sm" type="button" onClick={reload}>{t("retry")}</button></div>}
       {!loading && !error && data && (data.deadlines.length === 0

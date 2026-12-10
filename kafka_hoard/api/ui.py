@@ -11,7 +11,7 @@ import time
 from typing import Any
 
 from fastapi import APIRouter, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 from pydantic import BaseModel, Field
 
 from ..agent_tools import TOOLS_BY_NAME, tool_catalog
@@ -40,6 +40,13 @@ def visit(request: Request):
 def archive_source(request: Request, uri: str, revision: str | None = None):
     source = tool(request, "family_file_revision_link", {"uri": uri, "revision": revision})
     return RedirectResponse(source["url"])
+
+
+@router.get("/dossiers/{dossier}/calendar.ics")
+def dossier_calendar(request: Request, dossier: str):
+    calendar = tool(request, "kafka_dossier_calendar", {"dossier": dossier})
+    return Response(calendar["ics"], media_type="text/calendar",
+                    headers={"Content-Disposition": 'attachment; filename="dossier-deadlines.ics"'})
 
 
 class OcrEngineBody(BaseModel):

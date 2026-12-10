@@ -50,6 +50,7 @@ from .hoard_link.money import format_money
 from .hoard_link.notify_channels import in_quiet_hours
 from .hoard_link.text import clamp_text, fold
 from .hoard_link.dates import add_months, parse_iso
+from .hoard_link.ics import build_ics
 from .util import human_day, issuer_key, ts_date
 from .workshop import jobs as workshop_jobs
 
@@ -2045,6 +2046,24 @@ class Engine:
                 deadlines[deadline_id] = deadline
         visible = (item for item in deadlines.values() if include_closed or (item["state"] == M.OPEN and not item["archived"]))
         return sorted(visible, key=lambda item: (item["state"] != M.OPEN, item["date"], item["id"]))
+
+    def dossier_calendar(self, dossier_id: str) -> dict:
+        with self.store.db.lock:
+            row = self.store.dossier(dossier_id)
+            deadlines = self._dossier_deadline_rows(row)
+        return self._build_dossier_calendar(row, deadlines)
+
+    @staticmethod
+    def _build_dossier_calendar(row: dict, deadlines: list[dict]) -> dict:
+        events = [
+            {"id": f"kafka:deadline:{item['id']}", "title": item["title"], "start": item["date"],
+             "all_day": True, "url": f"hoard://kafka/deadline/{item['id']}",
+             "description": item["basis"], "categories": [item["kind"]]}
+            for item in deadlines if parse_iso(item["date"])
+        ]
+        stamp = max([row["updated_ts"], *(item["updated_ts"] for item in deadlines)])
+        calendar = build_ics(events, name=row["question"], now=datetime.fromtimestamp(stamp, timezone.utc))
+        return {"ics": calendar, "count": len(events)}
 
     def export_dossier(self, dossier_id: str) -> dict:
         with self.store.db.lock:
