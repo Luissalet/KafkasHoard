@@ -34,7 +34,7 @@ Desde un fragmento completo de una sola página de la comparación, puedes crear
 
 Al seleccionar documentos, **Enviar originales a un proyecto** guarda los archivos individuales en Atlas. El resultado de cada archivo enlaza con su copia en el proyecto y queda en el historial del documento. Los envíos interrumpidos se pueden reintentar desde la selección.
 
-El envío de originales y de paquetes permite elegir un proyecto del catálogo por su nombre o escribir su dirección.
+El envío de originales, paquetes, citas de estudio y documentos para candidaturas permite elegir un proyecto del catálogo por su nombre o escribir su dirección. En la ficha se mantiene el proyecto al alternar entre el cuaderno y la candidatura.
 
 **Publicar selección en la memoria** envía los documentos seleccionados con sus páginas. Puedes abrir el resultado de cada publicación en el buscador familiar y reintentar los documentos pendientes.
 

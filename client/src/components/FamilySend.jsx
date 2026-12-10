@@ -2,17 +2,18 @@ import React, { useRef, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { RefLink, useReferenceLinks } from "./FamilyHistory.jsx";
+import ProjectPicker from "./ProjectPicker.jsx";
 import { Busy, ErrorBox, Field, useBusy, useLoad } from "./ui.jsx";
 
 const labels = {
-  es: { title: "Enviar a otra aplicación", study: "Pasaje a un cuaderno", target: "Dirección del cuaderno", project: "Dirección del proyecto",
+  es: { title: "Enviar a otra aplicación", study: "Pasaje a un cuaderno", target: "Dirección del cuaderno",
     application: "Documento a una candidatura", applicationTarget: "Dirección de la candidatura", purpose: "Uso del documento",
     attached: "Documento adjuntado", openApplication: "Abrir candidatura",
     add: "Añadir pasaje", selected: "Pasajes seleccionados", sentPassages: "Pasajes enviados",
     sphere: "Ámbito", personal: "Personal", work: "Trabajo", page: "Página", excerpt: "Pasaje citado", send: "Enviar",
     failed: "No se pudo completar el envío.", pending: "El destino sigue procesando el envío.",
     open: "Abrir cuaderno", noText: "Este documento no tiene texto extraído.", loading: "Cargando páginas…" },
-  en: { title: "Send to another app", study: "Passage to a notebook", target: "Notebook address", project: "Project address",
+  en: { title: "Send to another app", study: "Passage to a notebook", target: "Notebook address",
     application: "Document to a job application", applicationTarget: "Job application address", purpose: "Purpose of the document",
     attached: "Document attached", openApplication: "Open job application",
     add: "Add passage", selected: "Selected passages", sentPassages: "Passages sent",
@@ -21,10 +22,9 @@ const labels = {
     open: "Open notebook", noText: "This document has no extracted text.", loading: "Loading pages…" },
 };
 
-function SendDocument({ doc, initialPage, copy, study }) {
+function SendDocument({ doc, initialPage, copy, study, project, setProject }) {
   const { t, lang, changed } = useApp();
   const [target, setTarget] = useState("");
-  const [project, setProject] = useState("");
   const [sphere, setSphere] = useState("personal");
   const [page, setPage] = useState(Number(initialPage));
   const [excerpt, setExcerpt] = useState(null);
@@ -70,7 +70,7 @@ function SendDocument({ doc, initialPage, copy, study }) {
         <Field label={study ? copy.target : copy.applicationTarget}>
           <input className="field" required value={target} onChange={(event) => setTarget(event.target.value)} />
         </Field>
-        <Field label={copy.project}><input className="field" required value={project} onChange={(event) => setProject(event.target.value)} /></Field>
+        <ProjectPicker opened value={project} onChange={setProject} disabled={busy.send} />
         <Field label={copy.sphere}>
           <select className="field" value={sphere} onChange={(event) => setSphere(event.target.value)}>
             <option value="personal">{copy.personal}</option>
@@ -122,6 +122,7 @@ export default function FamilySend({ doc, initialPage }) {
   const copy = labels[lang] || labels.es;
   const [opened, setOpened] = useState(false);
   const [study, setStudy] = useState(true);
+  const [project, setProject] = useState("");
   return (
     <details className="panel panel-tight" onToggle={(event) => { if (event.currentTarget.open) setOpened(true); }}>
       <summary className="font-semibold">{copy.title}</summary>
@@ -130,7 +131,7 @@ export default function FamilySend({ doc, initialPage }) {
           <button type="button" className="btn btn-sm" aria-pressed={study} onClick={() => setStudy(true)}>{copy.study}</button>
           <button type="button" className="btn btn-sm" aria-pressed={!study} onClick={() => setStudy(false)}>{copy.application}</button>
         </div>
-        <SendDocument key={String(study)} doc={doc} initialPage={initialPage} copy={copy} study={study} />
+        <SendDocument key={String(study)} doc={doc} initialPage={initialPage} copy={copy} study={study} project={project} setProject={setProject} />
       </>}
     </details>
   );
