@@ -68,7 +68,7 @@ El ZIP del expediente conserva el justificante, el vencimiento y la página corr
 
 En **Documentos**, **Búsquedas guardadas** permite dar un nombre al texto y a los filtros actuales. Al abrir una búsqueda se aplican de nuevo al archivo. Guardarla con el mismo nombre actualiza sus filtros.
 
-En **Buscar en la familia**, las búsquedas guardadas conservan el ámbito de la memoria. Al abrirlas desde un expediente o un plazo, los resultados conservan el destino con el que entraste.
+En **Buscar en la familia**, puedes acotar los resultados por aplicación y tipo. Los enlaces y las búsquedas guardadas conservan estos filtros y el ámbito de la memoria. Al abrir una búsqueda guardada desde un expediente o un plazo, los resultados conservan el destino con el que entraste.
 
 En **Buscar plazos**, las búsquedas guardadas recuperan el texto y el estado. Al abrir un plazo desde el listado de resultados aparece un enlace para volver a la misma búsqueda.
 

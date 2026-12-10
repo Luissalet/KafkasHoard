@@ -483,12 +483,13 @@ class Engine:
         self.store.remove_search_preset(preset_id)
         return {"removed": preset_id}
 
-    def search_family(self, query: str, sphere: str, offset: int) -> dict:
+    def search_family(self, query: str, sphere: str, offset: int, *, source_app: str = "", kind: str = "") -> dict:
         if not query.strip():
             return {"hits": [], "total": 0, "offset": 0, "next_offset": None, "previous_offset": None}
         page_size = 24
         scope = None if sphere == "all" else {"sphere": sphere}
         response = fam_know.recall(query.strip(), scope, limit=page_size, offset=offset, match="all",
+                                  source_app=source_app or None, kinds=[kind] if kind else None, facets=["origin_app", "kind"],
                                   options={"scope_mode": "all" if scope is None else "sphere"}, timeout_s=8)
         if not response.get("ok"):
             raise KafkaError("memory_unavailable", "The central memory could not return these results.", status=503)
@@ -500,6 +501,7 @@ class Engine:
         ]
         return {
             "hits": hits, "total": result.get("total", len(hits)), "offset": offset,
+            "facets": result.get("facets") or {},
             "next_offset": offset + page_size if result.get("has_more") else None,
             "previous_offset": max(0, offset - page_size) if offset else None,
         }

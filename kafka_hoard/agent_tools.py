@@ -240,6 +240,8 @@ class FamilySearchArgs(BaseModel):
     query: str = Field(description="Search words for family results.")
     sphere: str = Field("personal", description="Memory sphere, or all to include every sphere.")
     offset: int = Field(0, description="Number of earlier results to skip.")
+    source_app: str = Field("", description="Keep results from this application.")
+    kind: str = Field("", description="Keep results of this memory kind.")
 
 
 class SearchPresetArea(BaseModel):
@@ -868,7 +870,7 @@ def _search_rows(svc: Services, hits: list[dict[str, Any]]) -> list[dict[str, An
 
 
 def run_family_search(svc: Services, a: FamilySearchArgs) -> dict:
-    return svc.engine.search_family(a.query, a.sphere, a.offset)
+    return svc.engine.search_family(a.query, a.sphere, a.offset, source_app=a.source_app, kind=a.kind)
 
 
 def run_search_presets(svc: Services, a: SearchPresetArea) -> dict:

@@ -793,6 +793,8 @@ Annotations: readOnlyHint, idempotentHint.
 | `query` (string) | yes | Search words for family results. |
 | `sphere` (string) | no | Memory sphere, or all to include every sphere. |
 | `offset` (integer) | no | Number of earlier results to skip. |
+| `source_app` (string) | no | Keep results from this application. |
+| `kind` (string) | no | Keep results of this memory kind. |
 
 ## `search_presets_list`
 

@@ -482,6 +482,23 @@ def test_family_search_uses_scope_and_keeps_citation(svc, monkeypatch):
     assert observed["scope"] == {"sphere": "work"} and observed["options"]["options"] == {"scope_mode": "sphere"}
 
 
+def test_family_search_filters_by_app_and_kind(svc, monkeypatch):
+    facets = {"origin_app": {"atlas": 4}, "kind": {"file": 4}}
+
+    def recall(query, scope, **options):
+        assert query == "sample report" and scope is None
+        assert options["source_app"] == "atlas" and options["kinds"] == ["file"]
+        assert options["facets"] == ["origin_app", "kind"]
+        return {"ok": True, "result": {"total": 4, "facets": facets, "hits": [{
+            "uri": "hoard://atlas/file/sample", "locator": "page:7",
+        }]}}
+
+    monkeypatch.setattr("kafka_hoard.engine.fam_know.recall", recall)
+    data = tool(svc, "family_search", query="sample report", sphere="all", source_app="atlas", kind="file")
+    assert data["total"] == 4 and data["facets"] == facets
+    assert data["hits"][0]["locator"] == "page:7"
+
+
 def test_archive_family_file_keeps_exact_revision_and_replays(svc, monkeypatch):
     uri = "hoard://atlas/file/sample"
     versions = {"1": b"The sample display opens in April.", "2": b"The sample display opens in May."}
