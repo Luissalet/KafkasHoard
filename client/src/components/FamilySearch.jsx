@@ -1,0 +1,111 @@
+import React, { useEffect, useRef, useState } from "react";
+import { api } from "../api.js";
+import { useApp } from "../context.js";
+import { fileDetail, fileFromFamily } from "./FamilyFileIntake.jsx";
+import { RefLink, useReferenceLinks } from "./FamilyHistory.jsx";
+import { Busy, Empty, Field, useBusy, useLoad } from "./ui.jsx";
+
+const labels = {
+  es: { title: "Buscar en la familia", scope: "Ámbito", personal: "Personal", work: "Trabajo", all: "Todos los ámbitos",
+    loading: "Buscando en la memoria…", empty: "La memoria no ha encontrado resultados.", count: "resultados",
+    failed: "No se pudo consultar la memoria.", file: "Archivar original", next: "Siguiente", previous: "Anterior" },
+  en: { title: "Search the family", scope: "Scope", personal: "Personal", work: "Work", all: "All scopes",
+    loading: "Searching memory…", empty: "Memory found no results.", count: "results",
+    failed: "The memory search could not be completed.", file: "File original", next: "Next", previous: "Previous" },
+};
+
+export function familySearchLabel(lang) {
+  return (labels[lang] || labels.es).title;
+}
+
+export function familySearchHref(query = "", { sphere = "personal", offset = 0, back = "" } = {}) {
+  const params = new URLSearchParams({ familia: "1" });
+  if (query) params.set("q", query);
+  if (sphere !== "personal") params.set("ambito", sphere);
+  if (offset > 0) params.set("desde", String(offset));
+  if (back) params.set("vuelta", back);
+  return `#/documentos?${params}`;
+}
+
+function FileResult({ hit, children }) {
+  const { changed } = useApp();
+  const [busy, run] = useBusy();
+  return <Busy className="btn btn-sm" busy={busy.file} onClick={() => run("file", async () => {
+    const receipt = await fileFromFamily(hit.uri, hit.revision);
+    changed();
+    window.location.hash = fileDetail(receipt);
+  })}>{children}</Busy>;
+}
+
+export default function FamilySearch({ query }) {
+  const { t, lang } = useApp();
+  const copy = labels[lang] || labels.es;
+  const active = query.get("q") || "";
+  const sphere = query.get("ambito") || "personal";
+  const offset = Math.max(0, Number.parseInt(query.get("desde"), 10) || 0);
+  const back = query.get("vuelta") || "";
+  const [text, setText] = useState(active);
+  const [draftSphere, setDraftSphere] = useState(sphere);
+  const [busy, run] = useBusy();
+  const root = useRef(null);
+  useEffect(() => { setText(active); setDraftSphere(sphere); }, [active, sphere]);
+  const { data, error, loading, reload } = useLoad(
+    () => active ? api.call("family_search", { query: active, sphere, offset }) : Promise.resolve(null),
+    [active, sphere, offset],
+  );
+  useReferenceLinks(root, data, lang);
+
+  const submit = (event) => {
+    event.preventDefault();
+    const value = text.trim();
+    const next = familySearchHref(value, { sphere: draftSphere, back });
+    if (window.location.hash === next && value) run("search", reload);
+    else window.location.hash = next;
+  };
+  const hits = data?.hits || [];
+  return (
+    <div className="space-y-4" ref={root}>
+      <a className="btn btn-sm" href={`#/documentos${back ? `?${new URLSearchParams(back)}` : ""}`}>{t("nav_documents")}</a>
+      <h1>{copy.title}</h1>
+      <form className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] sm:items-end" onSubmit={submit}>
+        <Field label={t("search")}><input type="search" className="field" value={text} onChange={(event) => setText(event.target.value)} /></Field>
+        <Field label={copy.scope}>
+          <select className="field" aria-label={copy.scope} value={draftSphere} onChange={(event) => setDraftSphere(event.target.value)}>
+            <option value="personal">{copy.personal}</option>
+            <option value="work">{copy.work}</option>
+            <option value="all">{copy.all}</option>
+          </select>
+        </Field>
+        <button type="submit" className="btn btn-primary">{t("search")}</button>
+      </form>
+      {active && (loading || busy.search) && <p className="help" role="status">{copy.loading}</p>}
+      {active && !loading && !busy.search && error && (
+        <div className="space-y-2">
+          <p className="banner banner-danger" role="alert">{copy.failed}</p>
+          <button type="button" className="btn btn-sm" onClick={() => run("search", reload)}>{t("retry")}</button>
+        </div>
+      )}
+      {!loading && !busy.search && !error && data && (
+        <section className="space-y-2" aria-label={copy.count}>
+          {!hits.length && <Empty>{copy.empty}</Empty>}
+          {hits.length > 0 && <p className="help" role="status">{data.total} {copy.count}</p>}
+          {hits.map((hit) => (
+            <article key={`${hit.uri}-${hit.locator || ""}`} className="panel panel-tight space-y-2">
+              <div className="flex flex-wrap items-baseline gap-2">
+                <h2 className="min-w-0 flex-1 wrap-anywhere"><RefLink reference={hit}>{hit.title || hit.uri}</RefLink></h2>
+                <span className="chip">{hit.by_app || hit.uri.split("/")[2]}</span>
+                {hit.locator && <span className="help wrap-anywhere">{hit.locator}</span>}
+              </div>
+              {hit.snippet && hit.snippet !== hit.title && <p className="help wrap-anywhere">{hit.snippet}</p>}
+              {hit.uri.startsWith("hoard://atlas/file/") && <FileResult hit={hit}>{copy.file}</FileResult>}
+            </article>
+          ))}
+          <div className="flex flex-wrap gap-2">
+            {data.previous_offset !== null && <a className="btn btn-sm" href={familySearchHref(active, { sphere, offset: data.previous_offset, back })}>{copy.previous}</a>}
+            {data.next_offset !== null && <a className="btn btn-sm" href={familySearchHref(active, { sphere, offset: data.next_offset, back })}>{copy.next}</a>}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

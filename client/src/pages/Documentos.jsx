@@ -8,6 +8,7 @@ import SelectionDossier from "../components/SelectionDossier.jsx";
 import FamilyHistory, { historyLabels } from "../components/FamilyHistory.jsx";
 import FamilySend from "../components/FamilySend.jsx";
 import FamilyFileIntake from "../components/FamilyFileIntake.jsx";
+import FamilySearch, { familySearchHref, familySearchLabel } from "../components/FamilySearch.jsx";
 import DossierWorkspace from "../components/DossierWorkspace.jsx";
 import { Empty, ErrorBox, Field, useLoad } from "../components/ui.jsx";
 import { DOC_KINDS } from "../meta.js";
@@ -75,7 +76,10 @@ function List({ query }) {
       <header>
         <h1>{t("nav_documents")}</h1>
         <p className="help">{t("documents_intro")}</p>
-        <a className="btn btn-sm mt-2" href="#/documentos?entregas=1">{(historyLabels[lang] || historyLabels.es).title}</a>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <a className="btn btn-sm" href="#/documentos?entregas=1">{(historyLabels[lang] || historyLabels.es).title}</a>
+          <a className="btn btn-sm" href={familySearchHref(q, { back: window.location.hash.split("?")[1] })}>{familySearchLabel(lang)}</a>
+        </div>
       </header>
       <Field label={t("search")}>
         <input className="field" type="search" data-dock-filter="q" value={q} onChange={updateFilter("q", setQ)} placeholder={t("search_ph")} />
@@ -148,5 +152,6 @@ export default function Documentos({ param, query }) {
   );
   const deliveryDossier = query?.get("entregas");
   if (deliveryDossier) return <DossierWorkspace dossier={deliveryDossier === "1" ? "" : deliveryDossier} />;
+  if (query?.has("familia")) return <FamilySearch query={query} />;
   return <List query={query} />;
 }

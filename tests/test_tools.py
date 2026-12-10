@@ -22,6 +22,24 @@ from kafka_hoard.workshop.printcraft import load_manifest
 from kafka_hoard.hoard_link.agentkit import AppError
 
 
+def test_family_search_uses_scope_and_keeps_citation(svc, monkeypatch):
+    observed = {}
+
+    def recall(query, scope, **options):
+        observed.update(query=query, scope=scope, options=options)
+        return {"ok": True, "result": {"total": 32, "has_more": True, "hits": [{
+            "uri": "hoard://atlas/file/sample", "title": "Sample blueprint", "by_app": "atlas",
+            "locator": "page:7", "snippet": "The sample uses a movable board.", "kind": "file",
+            "meta": {"revision": "confirmed"},
+        }]}}
+
+    monkeypatch.setattr("kafka_hoard.engine.fam_know.recall", recall)
+    data = tool(svc, "family_search", query="sample blueprint", sphere="work")
+    assert data["total"] == 32 and data["next_offset"] == 24
+    assert data["hits"][0]["locator"] == "page:7" and data["hits"][0]["revision"] == "confirmed"
+    assert observed["scope"] == {"sphere": "work"} and observed["options"]["options"] == {"scope_mode": "sphere"}
+
+
 def test_archive_family_file_keeps_exact_revision_and_replays(svc, monkeypatch):
     uri = "hoard://atlas/file/sample"
     versions = {"1": b"The sample display opens in April.", "2": b"The sample display opens in May."}

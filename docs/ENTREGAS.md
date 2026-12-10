@@ -8,6 +8,8 @@ También puedes seleccionar documentos ya archivados en **Documentos** y añadir
 
 **Archivar desde Atlas** trae a Documentos el original que corresponde a una dirección de archivo. Deja la revisión vacía para traer la versión actual. La ficha archivada conserva el origen y la revisión que recibió.
 
+**Buscar en la familia** consulta la memoria desde Documentos. Cada resultado muestra su fragmento y abre el localizador que devuelve la memoria. Los archivos de Atlas se pueden archivar directamente desde el resultado.
+
 **Descargar ZIP** reúne el índice, los originales archivados, el texto extraído, las citas y el historial de revisiones. Desde el índice puedes abrir las fuentes disponibles y leer los pasajes citados y el vencimiento de cada acuerdo.
 
 **Guardar en un proyecto** envía ese mismo ZIP a Atlas. Indica la dirección del proyecto. Si se interrumpe el envío, vuelve a pulsar **Reintentar**. El historial conserva el archivo confirmado y permite abrirlo desde el expediente.
@@ -18,6 +20,7 @@ Desde **Plazos → Buscar plazos**, abre un plazo recibido de un acta para ver e
 
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
 - `archive_family_file` archiva directamente la revisión elegida de un archivo registrado en Atlas.
+- `family_search` busca en la memoria de la familia y devuelve las direcciones y los localizadores de los resultados.
 - `kafka_dossier_prepare` crea un expediente vacío y devuelve su dirección.
 - `kafka_dossier_add_sources` añade documentos archivados a un expediente que ya existe.
 - `kafka_dossier_package` devuelve la descarga del paquete y su huella.

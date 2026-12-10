@@ -229,6 +229,12 @@ class SearchArgs(BaseModel):
     reveal: bool = Field(False, description="Show personal identifiers unmasked (only when the user asks for that exact number).")
 
 
+class FamilySearchArgs(BaseModel):
+    query: str = Field(description="Search words for family results.")
+    sphere: str = Field("personal", description="Memory sphere, or all to include every sphere.")
+    offset: int = Field(0, description="Number of earlier results to skip.")
+
+
 _KIND_ARG = f"Kind to file it as, when the caller knows it (e.g. manual for an instruction manual); kept like a user edit. One of {', '.join(M.KINDS)}."
 
 
@@ -787,6 +793,10 @@ def _search_rows(svc: Services, hits: list[dict[str, Any]]) -> list[dict[str, An
         out.append({"doc_id": d["id"], "title": d["title"], "issuer": d["issuer"], "kind": d["kind"], "issue_date": d["issue_date"], "page": h["page"],
                     "snippet": _snippet_text(h["snippet"]), "cite": _doc_cite(d["id"], h["page"])})
     return out
+
+
+def run_family_search(svc: Services, a: FamilySearchArgs) -> dict:
+    return svc.engine.search_family(a.query, a.sphere, a.offset)
 
 
 def run_doc_compare(svc: Services, a: DocCompareArgs) -> dict[str, Any]:
@@ -1513,6 +1523,10 @@ TOOLS: list[Tool] = [
                                        "changes and the dates, amounts, durations or obligations that differ. Works for two sources too. Archived text only; no legal reading.",
                                        "qué cambió, requisitos nuevos, cláusulas modificadas, comparar versiones del contrato, qué requisitos han cambiado"),
          RequirementsDiffArgs, _ann(True), run_requirements_diff),
+    Tool("family_search", _d("Find family records and their exact citations. Buscar en la familia.",
+                             "Returns page links and a result count from the central memory.",
+                             "buscar otras apps, memoria de la familia, localizar una fuente"),
+         FamilySearchArgs, _ann(True), run_family_search),
     Tool("doc_search", _d("Full-text search over every page, with snippets and citations. Buscar en los documentos.",
                           "Quote only what the snippets say and cite them as [d_id · p. N].",
                           "busca, encuentra, dónde pone, cuánto pagué, número de póliza, buscar en mis papeles"), SearchArgs, _ann(True), run_doc_search),

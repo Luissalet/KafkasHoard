@@ -520,6 +520,21 @@ Annotations: readOnlyHint, idempotentHint.
 | `offset` (integer) | no | Zero-based change index; use next_offset for more. |
 | `limit` (integer) | no | Maximum clause changes returned. |
 
+## `family_search`
+
+Find family records and their exact citations. Buscar en la familia.
+
+Returns page links and a result count from the central memory.
+Sinónimos: buscar otras apps, memoria de la familia, localizar una fuente
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `query` (string) | yes | Search words for family results. |
+| `sphere` (string) | no | Memory sphere, or all to include every sphere. |
+| `offset` (integer) | no | Number of earlier results to skip. |
+
 ## `doc_search`
 
 Full-text search over every page, with snippets and citations. Buscar en los documentos.
