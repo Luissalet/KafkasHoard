@@ -1998,6 +1998,13 @@ class Engine:
             raise
         return {**counts, "path": path, "sha256": sha256_file(path), "size_bytes": path.stat().st_size}
 
+    def family_projects(self) -> dict:
+        response = self._unwrap(self._fcall("atlas", "atlas_projects", {"state": "active"}))
+        if not response.get("ok"):
+            raise KafkaError("projects_unavailable", "The project catalogue did not answer.", status=503)
+        return {"projects": [{"name": project["name"], "uri": f"hoard://atlas/project/{project['id']}"}
+                             for project in response["projects"]]}
+
     def send_document_originals(self, request: handoffs.SendDocumentOriginals) -> dict:
         project_id = handoffs.record_id(request.project, "atlas", "project")
         return {"items": [self._send_document_original(doc_id, request.project, project_id) for doc_id in dict.fromkeys(request.doc_ids)]}

@@ -442,6 +442,15 @@ Undo: no.
 | `project` () | yes |  |
 | `payload` () | yes |  |
 
+## `family_projects`
+
+List available family projects with their addresses. Elegir un proyecto de la familia.
+
+Lists active projects by name and address for sending originals or dossier packages.
+Sinónimos: seleccionar proyecto, catálogo de proyectos, destino del envío
+
+Annotations: readOnlyHint, idempotentHint, openWorldHint.
+
 ## `document_send_originals`
 
 Send filed originals to a project as individual files. Enviar originales a un proyecto.
