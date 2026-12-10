@@ -531,6 +531,7 @@ Annotations: readOnlyHint, idempotentHint.
 | `uri` (string) | no | Show deliveries for this record. |
 | `dossier` (string) | no | Show deliveries filed in this dossier ID. |
 | `operation` (string) | no | Only show this delivery operation, such as document_original_upload. |
+| `request_id` (string) | no | Show the exact delivery with this request ID. |
 | `offset` (integer) | no | Skip this many matching deliveries, newest first. |
 | `limit` (integer/null) | no | Page size. Omit for the full history. |
 

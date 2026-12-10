@@ -16,7 +16,9 @@ export const historyLabels = {
     previousUnavailable: "El expediente aún no tiene archivada la revisión anterior.", sharedOriginal: "Original enviado a un proyecto",
     history: "Historial de entregas", operation: "Tipo de entrega", every: "Todas las operaciones", nextPage: "Entregas anteriores",
     previousPage: "Entregas más recientes", receivedRevision: "Revisión recibida", receivedAgreement: "Acuerdo recibido",
-    noMatches: "No hay entregas con este filtro." },
+    noMatches: "No hay entregas con este filtro.", receiptTitle: "Entrega de la familia",
+    receiptMissing: "La entrega no está en el historial.", openReceipt: "Ver entrega", copyReceipt: "Copiar enlace de la entrega",
+    backToHistory: "Volver al historial" },
   en: { title: "Family deliveries", source: "Open source", previous: "Previous revision", result: "Open result",
     dossier: "Open dossier", view: "View dossier deliveries", quote: "Open citation", loading: "Loading deliveries…",
     empty: "There are no deliveries yet.", revision: "Revision", due: "Due date in this revision",
@@ -27,13 +29,16 @@ export const historyLabels = {
     previousUnavailable: "The previous revision is still pending in this dossier.", sharedOriginal: "Original sent to a project",
     history: "Delivery history", operation: "Delivery type", every: "All operations", nextPage: "Older deliveries",
     previousPage: "Newer deliveries", receivedRevision: "Received revision", receivedAgreement: "Received agreement",
-    noMatches: "No deliveries match this filter." },
+    noMatches: "No deliveries match this filter.", receiptTitle: "Family delivery",
+    receiptMissing: "The delivery is no longer in the history.", openReceipt: "View delivery", copyReceipt: "Copy delivery link",
+    backToHistory: "Back to history" },
 };
 
-export function deliveryHistoryHref({ dossier = "", operation = "", offset = 0 } = {}) {
+export function deliveryHistoryHref({ dossier = "", operation = "", offset = 0, receipt = "" } = {}) {
   const query = new URLSearchParams({ entregas: dossier || "1" });
   if (operation) query.set("tipoEntrega", operation);
   if (offset > 0) query.set("desdeEntrega", String(offset));
+  if (receipt) query.set("entrega", receipt);
   return `#/documentos?${query}`;
 }
 
@@ -68,20 +73,34 @@ export function useReferenceLinks(root, content, lang) {
 }
 
 export default function FamilyHistory({ uri = "", dossier = "", showEmpty = false, browse, query }) {
-  const { t, lang, version } = useApp();
+  const { t, lang, version, notify } = useApp();
   const copy = historyLabels[lang] || historyLabels.es;
-  const operation = browse ? query?.get("tipoEntrega") || "" : "";
+  const filter = browse ? query?.get("tipoEntrega") || "" : "";
   const offset = browse ? Math.max(0, Number.parseInt(query?.get("desdeEntrega"), 10) || 0) : 0;
+  const receipt = browse ? query?.get("entrega") || "" : "";
   const { data, error, loading, reload } = useLoad(
-    () => api.call("family_delivery_history", { uri, dossier, operation, offset, limit: browse ? 12 : undefined }),
-    [uri, dossier, operation, offset, browse, version],
+    () => api.call("family_delivery_history", receipt ? { request_id: receipt }
+      : { uri, dossier, operation: filter, offset, limit: browse ? 12 : undefined }),
+    [uri, dossier, filter, offset, receipt, browse, version],
   );
   const root = useRef(null);
+  const receiptNode = useRef(null);
   const entries = !loading && !error ? data?.deliveries || [] : [];
   const title = uri.startsWith("hoard://kafka/deadline/")
     ? (entries.some(({ operation }) => operation === "deadline_from_citation") ? copy.deadlineSources : copy.agreements)
     : copy.title;
   useReferenceLinks(root, data, lang);
+  useEffect(() => {
+    if (receipt) receiptNode.current?.focus();
+  }, [receipt, data]);
+  const copyLink = async (href) => {
+    try {
+      await navigator.clipboard.writeText(new URL(href, window.location.href).href);
+      notify(t("copied"));
+    } catch {
+      notify(t("copy_failed"), "error");
+    }
+  };
 
   if (!entries.length && !showEmpty) return null;
   const headings = { study_import_passages: copy.study, application_attach_record: copy.application,
@@ -89,12 +108,16 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
     deadline_from_citation: copy.citedDeadline, dossier_add_citation: copy.filedCitation, document_original_upload: copy.sharedOriginal };
   const operations = { archive_revision: copy.receivedRevision, deadline_from_agreement: copy.receivedAgreement, ...headings };
   return (
-    <section className="space-y-2" ref={root} aria-label={browse ? copy.history : title}>
+    <section className="space-y-2" ref={root} aria-label={receipt ? copy.receiptTitle : browse ? copy.history : title}>
       {!showEmpty && <h2>{title}</h2>}
-      {browse && <>
+      {receipt && <>
+        <a className="btn btn-sm" href={deliveryHistoryHref({ dossier, operation: filter, offset })}>{copy.backToHistory}</a>
+        <h1>{copy.receiptTitle}</h1>
+      </>}
+      {browse && !receipt && <>
         <h2>{copy.history}</h2>
         <Field label={copy.operation}>
-          <select className="field max-w-full sm:max-w-sm" value={operation}
+          <select className="field max-w-full sm:max-w-sm" value={filter}
             onChange={(event) => { window.location.hash = deliveryHistoryHref({ dossier, operation: event.target.value }); }}>
             <option value="">{copy.every}</option>
             {Object.entries(operations).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
@@ -103,16 +126,17 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
       </>}
       {error && <><ErrorBox error={error} /><button type="button" className="btn btn-sm" onClick={reload}>{t("retry")}</button></>}
       {loading && <p className="help" role="status">{copy.loading}</p>}
-      {!loading && !error && data && !entries.length && <Empty>{operation ? copy.noMatches : copy.empty}</Empty>}
+      {!loading && !error && data && !entries.length && <Empty>{receipt ? copy.receiptMissing : filter ? copy.noMatches : copy.empty}</Empty>}
       {entries.map(({ request, response, operation, comparison }) => {
         const { origin, payload } = request;
         const dossierId = payload.dossier?.uri.split("/").pop();
+        const href = deliveryHistoryHref({ dossier: browse ? dossier : dossierId, operation: filter, offset, receipt: request.request_id });
         const quotes = payload.agreement ? [payload.agreement] : (payload.citations || payload.passages || []);
         const sourceView = operation === "atlas_file_archive" && payload.source_revision
           ? `/api/family/archive-source?${new URLSearchParams({ uri: origin.uri, revision: payload.source_revision })}`
           : null;
         return (
-          <article className="panel space-y-2" key={request.request_id}>
+          <article className="panel space-y-2" key={request.request_id} ref={receipt ? receiptNode : undefined} tabIndex={receipt ? -1 : undefined}>
             <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="font-semibold wrap-anywhere">{headings[operation] || `${copy.revision} ${origin.revision}`}</span>
               <RefLink reference={origin}>{copy.source}</RefLink>
@@ -123,6 +147,8 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
               <RefLink reference={payload.dossier}>{copy.dossier}</RefLink>
               <RefLink reference={payload.project}>{copy.project}</RefLink>
               {dossierId && !dossier && <a href={`#/documentos?entregas=${encodeURIComponent(dossierId)}`}>{copy.view}</a>}
+              {!receipt && <a href={href}>{copy.openReceipt}</a>}
+              <button type="button" className="btn btn-sm" onClick={() => copyLink(href)}>{copy.copyReceipt}</button>
             </header>
             {operation === "archive_revision" && payload.previous && !comparison && <p className="help">{copy.previousUnavailable}</p>}
             {payload.due && <p className="help">{copy.due} <time dateTime={payload.due}>{payload.due}</time></p>}
@@ -138,10 +164,10 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
           </article>
         );
       })}
-      {browse && data && !loading && !error && (
+      {browse && !receipt && data && !loading && !error && (
         <div className="flex flex-wrap gap-2">
-          {data.previous_offset !== null && <a className="btn btn-sm" href={deliveryHistoryHref({ dossier, operation, offset: data.previous_offset })}>{copy.previousPage}</a>}
-          {data.next_offset !== null && <a className="btn btn-sm" href={deliveryHistoryHref({ dossier, operation, offset: data.next_offset })}>{copy.nextPage}</a>}
+          {data.previous_offset !== null && <a className="btn btn-sm" href={deliveryHistoryHref({ dossier, operation: filter, offset: data.previous_offset })}>{copy.previousPage}</a>}
+          {data.next_offset !== null && <a className="btn btn-sm" href={deliveryHistoryHref({ dossier, operation: filter, offset: data.next_offset })}>{copy.nextPage}</a>}
         </div>
       )}
     </section>

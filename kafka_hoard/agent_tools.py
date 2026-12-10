@@ -960,7 +960,8 @@ def run_family_delivery_get(svc: Services, a: handoffs.DeliveryGet) -> dict:
 
 def run_family_delivery_history(svc: Services, a: handoffs.DeliveryHistory) -> dict:
     entries = svc.engine.family_delivery_history(
-        uri=a.uri, dossier=a.dossier, operation=a.operation, offset=a.offset, limit=a.limit + 1 if a.limit else -1,
+        uri=a.uri, dossier=a.dossier, operation=a.operation, request_id=a.request_id, offset=a.offset,
+        limit=a.limit + 1 if a.limit else -1,
     )
     if not a.limit:
         return {"deliveries": entries}
