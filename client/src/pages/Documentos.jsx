@@ -11,7 +11,7 @@ import FamilyFileIntake from "../components/FamilyFileIntake.jsx";
 import FamilySearch, { familySearchHref, familySearchLabel } from "../components/FamilySearch.jsx";
 import MemoryPublish from "../components/MemoryPublish.jsx";
 import DossierWorkspace from "../components/DossierWorkspace.jsx";
-import { Empty, ErrorBox, Field, useLoad } from "../components/ui.jsx";
+import { Empty, ErrorBox, Field, Icon, ICONS, useLoad } from "../components/ui.jsx";
 import { DOC_KINDS } from "../meta.js";
 import Detalle from "./Detalle.jsx";
 
@@ -110,9 +110,16 @@ function List({ query }) {
           </select>
         </Field>
       </div>
-      <UploadZone compact />
-      <TextIntake />
-      <FamilyFileIntake />
+      <details>
+        <summary className="btn btn-sm inline-flex min-h-11 cursor-pointer">
+          <Icon d={ICONS.plus} size={14} />{lang === "en" ? "Add document" : "Añadir documento"}
+        </summary>
+        <div className="mt-2 space-y-2">
+          <UploadZone compact />
+          <TextIntake />
+          <FamilyFileIntake />
+        </div>
+      </details>
       {selected.length > 0 && <SelectionDossier documents={selected} onRemove={toggle} />}
       {pending && <p className="help" role="status">{lang === "en" ? "Loading documents…" : "Cargando documentos…"}</p>}
       {!pending && error && (

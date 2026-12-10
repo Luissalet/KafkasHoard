@@ -24,6 +24,8 @@ En un resultado de **Buscar en la familia**, **Crear plazo** permite elegir la f
 
 **Guardar cita en un expediente** conserva el fragmento y su dirección en el historial del expediente elegido. El fragmento, la revisión disponible y el localizador también figuran en el paquete descargable.
 
+En **Documentos**, **Añadir documento** reúne la subida de archivos, el pegado de texto y el archivado desde Atlas. La búsqueda y el listado quedan visibles al abrir la pantalla.
+
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
 - `archive_family_file` archiva directamente la revisión elegida de un archivo registrado en Atlas.
 - `family_file_revision_link` devuelve la dirección de esa revisión en su aplicación de origen.
