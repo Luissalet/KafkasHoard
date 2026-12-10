@@ -39,6 +39,13 @@ Es una app de la familia Hoard. Se ejecuta en local, guarda sus datos en `data/`
 - Se pueden importar como plazos las tareas con fecha que tienes asignadas o que figuran sin responsable en actas de reuniones. El seguimiento de envíos puede añadir plazos de garantía de las compras entregadas que cumplen los requisitos.
 - Prepara una carpeta o ZIP de la renta del año natural con los documentos pertinentes, un índice, un CSV, el resumen del libro de cuentas si está disponible y la lista de certificados que faltan.
 
+**Expedientes, citas y justificantes**
+- Un expediente se prepara vacío o desde documentos seleccionados y reúne fuentes, citas de la familia, plazos y justificantes. Se descarga como ZIP con índice de pasajes citados, originales, texto por página, calendario de plazos abiertos y manifiesto, o se guarda en un proyecto de Atlas.
+- **Comparar documentos** muestra lo añadido, eliminado o modificado entre dos documentos o versiones, con intervalos de páginas propios para cada una. Un pasaje comparado se convierte en cita o en plazo.
+- Los plazos nacen de actas, citas o a mano. Una corrección conserva el plazo original. Un justificante acredita un vencimiento, enlaza su página exacta y completa la ocurrencia, también en plazos recurrentes.
+- Envíos a la familia con historial filtrable y ficha enlazable: originales a proyectos, citas al cuaderno de estudio o a una candidatura y páginas a la memoria central. Los envíos interrumpidos se reanudan desde **Envíos pendientes**.
+- **Buscar en la familia** filtra por aplicación y tipo, muestra fechas, ordena por relevancia o recencia y guarda búsquedas con nombre y enlace. Detalle en [docs/ENTREGAS.md](docs/ENTREGAS.md).
+
 **Taller**
 - Une PDF, divide por página, rangos o cada N páginas, extrae, elimina, gira o reordena páginas, comprime (Ghostscript si está instalado o el compresor incluido, con un tamaño objetivo opcional), pone o quita contraseñas (AES-256 al cifrar), estampa una marca de agua de texto, consulta y edita metadatos, convierte fotos o documentos de Word, ODT y RTF a PDF y convierte páginas de PDF en imágenes. El taller también comprime PNG, JPEG y WebP hasta un tamaño objetivo y exporta Markdown estructurado y tablas (XLSX o CSV) a partir de PDF o imágenes, con OCR para los escaneos.
 - El taller básico funciona con las dependencias de Python. Compila el motor PDF nativo opcional de Kafka con `python scripts/build_pdf_engine.py` (requiere Rust) para editar párrafos, encadenar cambios en PDF y consultar o descargar revisiones guardadas. Su catálogo para agentes también incluye marcadores, formularios, anotaciones, firmas, supresión de contenido y accesibilidad. Véanse las operaciones en [docs/API.md](docs/API.md).
