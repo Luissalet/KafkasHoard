@@ -52,7 +52,7 @@ function useSelectionAction(documents, tool) {
   return { items, reset: () => setItems([]), busy: busy.batch, retrying: retry.length > 0, start };
 }
 
-function SendOriginals({ documents }) {
+export function SendOriginals({ documents, heading }) {
   const { t, lang } = useApp();
   const copy = labels[lang] || labels.es;
   const [project, setProject] = useState("");
@@ -64,7 +64,7 @@ function SendOriginals({ documents }) {
   };
   return (
     <details className="panel panel-tight space-y-2" onToggle={(event) => { if (event.currentTarget.open) setOpened(true); }}>
-      <summary className="cursor-pointer font-semibold">{copy.originals}</summary>
+      <summary className="cursor-pointer font-semibold">{heading || copy.originals}</summary>
       <form className="space-y-2" onSubmit={send}>
         <ProjectPicker opened={opened} value={project} onChange={(value) => { setProject(value); reset(); }} disabled={busy} />
         <Busy className="btn btn-sm" type="submit" busy={busy}>{retrying ? t("retry") : copy.send}</Busy>
