@@ -24,6 +24,21 @@ from kafka_hoard.hoard_link.agentkit import AppError
 from kafka_hoard.hoard_link.ics import parse_ics
 
 
+def test_family_search_presets_keep_their_scope_and_are_listed_separately(svc, monkeypatch):
+    observed = {}
+
+    def recall(query, scope, **options):
+        observed.update(query=query, scope=scope)
+        return {"ok": True, "result": {"hits": []}}
+
+    monkeypatch.setattr("kafka_hoard.engine.fam_know.recall", recall)
+    tool(svc, "search_preset_save", area="documents", name="Sample notes", parameters={"q": "local terms"})
+    saved = tool(svc, "search_preset_save", area="family", name="Sample notes", parameters={"q": "sample note", "sphere": "work"})
+    assert tool(svc, "search_presets_list", area="family")["searches"] == [saved]
+    tool(svc, "family_search", query=saved["parameters"]["q"], sphere=saved["parameters"]["sphere"])
+    assert observed == {"query": "sample note", "scope": {"sphere": "work"}}
+
+
 def test_search_preset_retains_filters_after_reopening_and_can_be_updated(svc, clock, fake_mail):
     args = {"area": "documents", "name": "Sample invoices", "parameters": {"q": "sample", "kind": "invoice", "year": "2026", "state": "ok"}}
     original = tool(svc, "search_preset_save", **args)

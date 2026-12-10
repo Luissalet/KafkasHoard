@@ -68,6 +68,8 @@ El ZIP del expediente conserva el justificante, el vencimiento y la página corr
 
 En **Documentos**, **Búsquedas guardadas** permite dar un nombre al texto y a los filtros actuales. Al abrir una búsqueda se aplican de nuevo al archivo. Guardarla con el mismo nombre actualiza sus filtros.
 
+En **Buscar en la familia**, las búsquedas guardadas conservan el ámbito de la memoria. Al abrirlas desde un expediente o un plazo, los resultados conservan el destino con el que entraste.
+
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
 - `archive_family_file` archiva directamente la revisión elegida de un archivo registrado en Atlas.
 - `family_file_revision_link` devuelve la dirección de esa revisión en su aplicación de origen.

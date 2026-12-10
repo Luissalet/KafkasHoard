@@ -242,7 +242,7 @@ class FamilySearchArgs(BaseModel):
 
 
 class SearchPresetArea(BaseModel):
-    area: Literal["documents"] = Field("documents", description="Search view that owns these saved searches.")
+    area: Literal["documents", "family"] = Field("documents", description="Search view that owns these saved searches.")
 
 
 class SaveSearchPresetArgs(SearchPresetArea):
