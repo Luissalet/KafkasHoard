@@ -15,8 +15,9 @@ _TOKENS = {"DNI": "[oculto: DNI]", "NIE": "[oculto: NIE]", "IBAN": "[oculto: IBA
 
 
 def mask_text(text: str) -> str:
-    """Replace identifiers in free text. Pure and idempotent."""
-    if not text:
+    """Replace identifiers in free text. Pure and idempotent. A family address (``hoard://…``) is an id, never masked: a
+    dated session id can pass a check digit by chance, and a masked address no longer opens."""
+    if not text or text.startswith("hoard://"):
         return text
     out = text
     for hit in reversed(idcheck.scan_pii(text, kinds=_TOKENS)):

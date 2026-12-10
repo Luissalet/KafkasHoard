@@ -26,7 +26,7 @@ from datetime import date, datetime, timedelta, timezone
 from email.utils import parseaddr
 from pathlib import Path
 from typing import Any, Callable, Optional
-from urllib.parse import parse_qs, urljoin, urlsplit
+from urllib.parse import parse_qs, quote, urljoin, urlsplit
 
 import httpx
 
@@ -351,14 +351,17 @@ class Engine:
         return owner in mine or any(part.strip() in mine for part in re.split(r"[,/&]|\by\b|\band\b", owner) if part.strip())
 
     def deadlines_from_minutes(self, minutes_id: str) -> dict[str, Any]:
-        """Read the minutes from Funes through the hub; one deadline per action item that has a date and is not someone else's."""
-        res = self._unwrap(self._fcall("funes", "minutes_get", {"minutes_id": minutes_id}, timeout=30.0))
+        """Read the minutes from Talos through the hub; one deadline per action item that has a date and is not someone else's.
+
+        An item that carries its id and address (current Talos) is kept under the same key Talos uses when it sends the
+        commitment itself, so both paths reach the same deadline, which opens at that item of the minutes."""
+        res = self._unwrap(self._fcall("talos", "minutes_get", {"minutes_id": minutes_id}, timeout=30.0))
         if not res.get("ok"):
-            return {"ok": False, "error": res.get("error") or "Funes did not answer", "added": [], "skipped": []}
+            return {"ok": False, "error": res.get("error") or "Talos did not answer", "added": [], "skipped": []}
         title = str(res.get("title") or "").strip()
         when = parse_iso(str(res.get("date") or ""))
         es = self.lang() == "es"
-        ref = f"hoard://funes/minutes/{minutes_id}"
+        ref = f"hoard://talos/minutes/{quote(minutes_id, safe='')}"
         added: list[dict[str, Any]] = []
         skipped: list[dict[str, Any]] = []
         for item in res.get("action_items") or []:
@@ -377,11 +380,15 @@ class Engine:
             if not self._mine(owner):
                 skipped.append({"text": text, "reason": f"belongs to {owner}"})
                 continue
-            key = f"minutes:{minutes_id}:{hashlib.sha1(fold(text).encode('utf-8')).hexdigest()[:12]}"
+            address = str(item.get("address") or "")
+            if item.get("id") and address.startswith("hoard://talos/minutes/"):
+                source, key, item_ref = "talos", self.milestone_key(address.split("#", 1)[0], str(item["id"])), address
+            else:
+                source, key, item_ref = "funes", f"minutes:{minutes_id}:{hashlib.sha1(fold(text).encode('utf-8')).hexdigest()[:12]}", ref
             basis = ((f"Acción acordada en la reunión «{title}»" + (f" del {human_day(when, True)}" if when else "") + ".") if es else
                      (f"Action item from the meeting «{title}»" + (f" of {human_day(when, False)}" if when else "") + "."))
-            r = self.upsert_external(source="funes", external_key=key, title=text, date_=due.isoformat(), kind=M.CUSTOM, basis=basis,
-                                     rule="Funes", source_ref=ref)
+            r = self.upsert_external(source=source, external_key=key, title=text, date_=due.isoformat(), kind=M.CUSTOM, basis=basis,
+                                     rule="Talos", source_ref=item_ref)
             row = {"deadline_id": r["deadline"]["id"], "title": text, "due": due.isoformat(), "action": r["action"]}
             if r["action"] == "created":
                 added.append(row)
@@ -1231,6 +1238,79 @@ class Engine:
                                             object_uri=result.uri, dossier_id=dossier_id)
             return receipt
 
+    # ------------------------------------------------------------------ commitments kept in step with their origin
+    @staticmethod
+    def milestone_key(origin_uri: str, key: str) -> str:
+        """The external key of a commitment another app owns: its origin address and its key, whatever path brought it."""
+        return "milestone:" + sha256_of(f"{origin_uri}\n{key}".encode())[:48]
+
+    @staticmethod
+    def _local_day(value: str) -> str:
+        text = str(value or "").strip()
+        if len(text) > 10:
+            moment = datetime.fromisoformat(text.replace("Z", "+00:00"))
+            return (moment.astimezone() if moment.tzinfo else moment).date().isoformat()
+        day = parse_iso(text)
+        if day is None:
+            raise KafkaError("invalid", "start must be YYYY-MM-DD or an ISO date-time.")
+        return day.isoformat()
+
+    def put_milestone(self, request: handoffs.MilestonePut) -> dict:
+        """A commitment of another app (Talos's minutes) as one deadline: same origin and key, same deadline, whatever
+        the date or how often it is sent. A repeated request id returns the saved receipt."""
+        operation = "agenda_put_milestone"
+        fingerprint = handoffs.fingerprint(operation, request)
+        payload = request.payload
+        with self.store.db.transaction():
+            if replay := self._delivery_replay(request.request_id, fingerprint):
+                return replay
+            source = urlsplit(request.origin.uri).netloc
+            address = request.origin.uri + (f"#{request.origin.locator}" if request.origin.locator else "")
+            es = self.lang() == "es"
+            quote = payload.quote.strip()
+            basis = ((f"Acuerdo de una reunión: «{quote}»." if es else f"Agreed in a meeting: «{quote}».") if quote
+                     else (f"Compromiso enviado por {source}." if es else f"Commitment sent by {source}."))
+            outcome = self.upsert_external(source=source, external_key=self.milestone_key(request.origin.uri, payload.key),
+                                           title=payload.caption, date_=self._local_day(payload.start), basis=basis,
+                                           rule=source.capitalize(), source_ref=address)
+            deadline = outcome["deadline"]
+            wanted = {"done": M.DONE, "cancelled": M.DISMISSED}.get(payload.state, M.OPEN)
+            if deadline["state"] != wanted and not (wanted == M.OPEN and deadline["edited"]):
+                deadline = self.store.update_deadline(deadline["id"], state=wanted,
+                                                      done_ts=self.clock() if wanted != M.OPEN else None)
+            result = handoffs.Ref(uri=f"hoard://kafka/deadline/{deadline['id']}", revision=request.origin.revision)
+            receipt = handoffs.completed(request, result, details={"key": payload.key, "action": outcome["action"],
+                                                                   "due": deadline["date"], "original": address})
+            self.store.save_family_delivery(operation, fingerprint, request.model_dump(mode="json"), receipt, object_uri=result.uri)
+            return receipt
+
+    def _return_milestone_change(self, before: dict[str, Any], after: dict[str, Any]) -> Optional[dict[str, Any]]:
+        """The user moved, closed or reopened here a deadline that came from another app's commitment: tell that app,
+        which passes it on to the others that hold the same commitment."""
+        sent = self.store.family_deliveries(uri=f"hoard://kafka/deadline/{after['id']}", operation="agenda_put_milestone", limit=1)
+        if not sent:
+            return None
+        state_of = {M.DONE: "done", M.DISMISSED: "cancelled"}
+        state = state_of.get(after["state"], "planned")
+        if after["date"] == before["date"] and state == state_of.get(before["state"], "planned"):
+            return None
+        origin_request = sent[0]["request"]
+        origin = origin_request["origin"]
+        app = urlsplit(origin["uri"]).netloc
+        change = {
+            "v": 1, "request_id": "kafka-" + sha256_of(f"{after['id']}|{after['date']}|{state}|{self.clock()}".encode())[:32],
+            "flow_id": origin_request.get("flow_id") or "", "origin": {"uri": f"hoard://kafka/deadline/{after['id']}", "revision": f"{after['date']}|{state}"},
+            "scope": origin_request.get("scope") or {}, "project": origin_request.get("project"),
+            "payload": {"key": origin_request["payload"]["key"], "start": after["date"], "state": state, "original": origin},
+        }
+        answer = self._unwrap(self._fcall(app, "agenda_apply_change", change, timeout=20.0))
+        if answer.get("ok") and answer.get("status") == "done":
+            # The origin now holds this date: a later send of the same date is not a new one.
+            self.store.update_deadline(after["id"], ext_date=after["date"])
+            return {"app": app, "status": "done", "passed_on": (answer.get("details") or {}).get("passed_on") or {}}
+        return {"app": app, "status": "failed", "error": answer.get("error") or answer.get("code") or "no answer",
+                "request_id": change["request_id"]}
+
     def upsert_external(self, *, source: str, external_key: str, title: str, date_: str, kind: str = M.CUSTOM, remind: Optional[list[int]] = None,
                         recurring: str = "none", notes: str = "", amount: Optional[float] = None, basis: str = "", rule: str = "",
                         url: str = "", doc_id: str = "", source_ref: str = "") -> dict[str, Any]:
@@ -1357,7 +1437,12 @@ class Engine:
             fields["done_ts"] = self.clock() if state in (M.DONE, M.DISMISSED) else None
             if state == M.OPEN and "date" not in fields:
                 fields["notified"] = ["overdue"] if (parse_iso(d["date"]) or self.today()) < self.today() else []
-        return self.store.update_deadline(tid, **fields)
+        updated = self.store.update_deadline(tid, **fields)
+        if str(d.get("external_key") or "").startswith("milestone:"):
+            synced = self._return_milestone_change(d, updated)
+            if synced is not None:
+                return {**updated, "origin_sync": synced}
+        return updated
 
     def add_deadline_proof(self, request: handoffs.DeadlineProof) -> dict:
         with self.store.db.transaction():

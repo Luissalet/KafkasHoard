@@ -64,6 +64,21 @@ class DeadlineFromAgreement(Delivery):
     payload: AgreementPayload
 
 
+class MilestonePayload(BaseModel):
+    key: str = Field(description="Stable identifier of the commitment within its origin record.")
+    caption: str = Field(description="What has to be done, with who does it.")
+    start: str = Field(description="Due day (YYYY-MM-DD) or local date-time.")
+    end: str | None = None
+    state: Literal["planned", "done", "cancelled"] = "planned"
+    person: str = Field("", description="The other person of the commitment, when there is one.")
+    direction: str = Field("", description="i_owe or owed_to_me.")
+    quote: str = Field("", description="The words the commitment comes from.")
+
+
+class MilestonePut(Delivery):
+    payload: MilestonePayload
+
+
 class DeadlineFromCitation(BaseModel):
     title: str = Field(description="Title of the follow-up.")
     due: str = Field(description="Date chosen for the follow-up in YYYY-MM-DD format.")
