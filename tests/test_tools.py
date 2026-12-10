@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
+import io
 import json
+import random
 import re
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -55,6 +58,47 @@ def test_dossier_package_keeps_originals_and_identifies_text_only_sources(svc):
         assert second["pages"] == [{"uri": f"hoard://kafka/document/{text_only['id']}", "locator": "page:1"}]
         assert b"Original unavailable" in archive.read("index.md")
     assert result["sha256"] == tool(svc, "kafka_dossier_package", dossier=dossier)["sha256"]
+
+
+def test_dossier_package_upload_resumes_and_keeps_confirmed_file(svc, monkeypatch):
+    content = random.Random(12).randbytes(320 * 1024)
+    sha, _ = svc.files.put(content, "bin")
+    doc = svc.store.create_document(title="Sample attachment", file_name="sample.bin", file_sha=sha, file_ext="bin")
+    dossier = tool(svc, "kafka_dossier", question="What files are part of the sample?", doc_ids=[doc["id"]])["id"]
+    stored = bytearray()
+    calls = []
+    failed = False
+
+    def upload(app, operation, args, **options):
+        nonlocal failed
+        assert (app, operation, args["project_id"]) == ("atlas", "atlas_file_upload", "sample")
+        offset = args["offset"]
+        calls.append((args["upload_id"], offset))
+        if offset and not failed:
+            failed = True
+            return {"ok": False}
+        chunk = base64.b64decode(args["data"])
+        existing = stored[offset:offset + len(chunk)]
+        assert chunk.startswith(existing)
+        stored.extend(chunk[len(existing):])
+        result = {"written": len(stored)}
+        if len(stored) == args["size"]:
+            result["file"] = {"uri": "hoard://atlas/file/sample-package", "revision": "confirmed"}
+        return {"ok": True, "result": result}
+
+    monkeypatch.setattr(svc.engine, "_fcall", upload)
+    args = {"dossier": dossier, "project": {"uri": "hoard://atlas/project/sample", "revision": "1"}}
+    partial = tool(svc, "kafka_dossier_send_package", **args)
+    assert partial["status"] == "failed" and partial["retryable"]
+    saved = tool(svc, "kafka_dossier_send_package", **args)
+    assert saved["result"] == {"uri": "hoard://atlas/file/sample-package", "revision": "confirmed"}
+    assert tool(svc, "kafka_dossier_send_package", **args) == saved
+    assert len({request_id for request_id, _ in calls}) == 1
+    assert [offset for _, offset in calls] == [0, 262144, 0, 262144]
+    with ZipFile(io.BytesIO(stored)) as archive:
+        assert archive.read("originals/001-sample.bin") == content
+    history = tool(svc, "family_delivery_history", dossier=dossier)["deliveries"]
+    assert [entry["response"] for entry in history] == [saved]
 
 
 def test_archive_revision_preserves_two_delivered_versions(svc, monkeypatch):

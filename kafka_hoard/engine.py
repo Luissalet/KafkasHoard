@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 
+import base64
 import hashlib
 import json
 import logging
@@ -1809,6 +1810,54 @@ class Engine:
             path.unlink(missing_ok=True)
             raise
         return {**counts, "path": path, "sha256": sha256_file(path), "size_bytes": path.stat().st_size}
+
+    def send_dossier_package(self, request: handoffs.SendDossierPackage) -> dict:
+        project_id = handoffs.record_id(request.project, "atlas", "project")
+        artifact = self.export_dossier(request.dossier)
+        path = artifact["path"]
+        fingerprint = sha256_of(f"{project_id}\n{artifact['sha256']}".encode())
+        request_id = f"kafka-dossier-{fingerprint}"
+        try:
+            if replay := self._delivery_replay(request_id, fingerprint):
+                return replay
+            size = artifact["size_bytes"]
+            original = handoffs.Ref(uri=f"hoard://kafka/dossier/{request.dossier}", revision=artifact["sha256"])
+            with path.open("rb") as stream:
+                file = self._upload_dossier_package(stream, path.name, size, project_id, request_id)
+            if not file:
+                return {"status": "failed", "request_id": request_id, "code": "upload_incomplete", "retryable": True}
+            receipt = {"status": "done", "request_id": request_id,
+                       "result": {"uri": file["uri"], "revision": file["revision"]},
+                       "outputs": [], "details": {"name": file.get("name") or path.name}}
+            envelope = {"request_id": request_id, "origin": original.model_dump(exclude_none=True),
+                        "payload": {"dossier": original.model_dump(exclude_none=True),
+                                    "project": request.project.model_dump(exclude_none=True), "name": path.name}}
+            with self.store.db.transaction():
+                if replay := self._delivery_replay(request_id, fingerprint):
+                    return replay
+                self.store.save_family_delivery("dossier_package_upload", fingerprint, envelope, receipt,
+                                                object_uri=original.uri, dossier_id=request.dossier)
+            return receipt
+        finally:
+            path.unlink(missing_ok=True)
+
+    def _upload_dossier_package(self, stream, name: str, size: int, project_id: str, upload_id: str) -> dict | None:
+        offset = 0
+        while offset < size:
+            stream.seek(offset)
+            block = stream.read(256 * 1024)
+            answer = self._unwrap(self._fcall("atlas", "atlas_file_upload", {
+                "project_id": project_id, "upload_id": upload_id, "name": name, "size": size,
+                "offset": offset, "data": base64.b64encode(block).decode("ascii"),
+            }, timeout=30))
+            file = answer.get("file")
+            if isinstance(file, dict) and file.get("uri") and file.get("revision"):
+                return file
+            written = answer.get("written")
+            if not answer.get("ok") or not isinstance(written, int) or not offset < written <= size:
+                return None
+            offset = written
+        return None
 
     def dossier_build(self, question: str, doc_ids: Optional[list[str]] = None, *, lang: str = "es", max_passages: int = 6) -> dict[str, Any]:
         question = " ".join((question or "").split())

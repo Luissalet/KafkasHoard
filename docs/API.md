@@ -304,6 +304,22 @@ Undo: no.
 |---|---|---|
 | `dossier` (string) | yes | ID of the dossier to package. |
 
+## `kafka_dossier_send_package`
+
+Save the dossier package to an existing project. Guardar expediente en un proyecto.
+
+Uploads the archive in resumable blocks and saves the file address confirmed by the project.
+Sinónimos: enviar expediente, guardar zip en proyecto
+
+Annotations: idempotentHint, openWorldHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `dossier` (string) | yes | ID of the dossier to package. |
+| `project` () | yes |  |
+
 ## `archive_revision`
 
 File a delivered revision and its citations in an existing dossier. Archivar revision.

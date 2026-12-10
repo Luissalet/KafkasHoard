@@ -80,6 +80,11 @@ class AttachToApplication(DocumentDispatch):
     purpose: str
 
 
+class SendDossierPackage(BaseModel):
+    dossier: str = Field(description="ID of the dossier to package.")
+    project: Ref
+
+
 class DeliveryGet(BaseModel):
     request_id: str
 
