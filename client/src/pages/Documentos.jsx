@@ -6,6 +6,7 @@ import { DocRow } from "../components/cards.jsx";
 import UploadZone from "../components/Upload.jsx";
 import TextIntake from "../components/TextIntake.jsx";
 import SelectionDossier from "../components/SelectionDossier.jsx";
+import SelectionFamilyActions from "../components/SelectionFamilyActions.jsx";
 import FamilyHistory, { historyLabels } from "../components/FamilyHistory.jsx";
 import FamilySend from "../components/FamilySend.jsx";
 import FamilyFileIntake from "../components/FamilyFileIntake.jsx";
@@ -128,6 +129,7 @@ function List({ query }) {
         </a>
       )}
       {selected.length > 0 && <SelectionDossier documents={selected} onRemove={toggle} />}
+      {selected.length > 0 && <SelectionFamilyActions key={selected.map(({ id }) => id).join(",")} documents={selected} />}
       {pending && <p className="help" role="status">{lang === "en" ? "Loading documents…" : "Cargando documentos…"}</p>}
       {!pending && error && (
         <div className="space-y-2">

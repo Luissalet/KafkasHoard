@@ -13,7 +13,7 @@ export const historyLabels = {
     package: "Paquete guardado en un proyecto", project: "Abrir proyecto", atlas: "Original archivado desde Atlas",
     memory: "Documento publicado en la memoria", sourceRevision: "Abrir revisión original", citedDeadline: "Plazo creado desde una cita",
     deadlineSources: "Citas y revisiones", filedCitation: "Cita guardada en el expediente", compare: "Comparar con la revisión anterior",
-    previousUnavailable: "El expediente aún no tiene archivada la revisión anterior." },
+    previousUnavailable: "El expediente aún no tiene archivada la revisión anterior.", sharedOriginal: "Original enviado a un proyecto" },
   en: { title: "Family deliveries", source: "Open source", previous: "Previous revision", result: "Open result",
     dossier: "Open dossier", view: "View dossier deliveries", quote: "Open citation", loading: "Loading deliveries…",
     empty: "There are no deliveries yet.", revision: "Revision", due: "Due date in this revision",
@@ -21,7 +21,7 @@ export const historyLabels = {
     package: "Package saved to a project", project: "Open project", atlas: "Original filed from Atlas",
     memory: "Document published to memory", sourceRevision: "Open original revision", citedDeadline: "Deadline created from a citation",
     deadlineSources: "Citations and revisions", filedCitation: "Citation saved to the dossier", compare: "Compare with previous revision",
-    previousUnavailable: "The previous revision is still pending in this dossier." },
+    previousUnavailable: "The previous revision is still pending in this dossier.", sharedOriginal: "Original sent to a project" },
 };
 
 function localHref(ref) {
@@ -81,7 +81,7 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
           : null;
         const headings = { study_import_passages: copy.study, application_attach_record: copy.application,
           dossier_package_upload: copy.package, atlas_file_archive: copy.atlas, memory_document_publish: copy.memory,
-          deadline_from_citation: copy.citedDeadline, dossier_add_citation: copy.filedCitation };
+          deadline_from_citation: copy.citedDeadline, dossier_add_citation: copy.filedCitation, document_original_upload: copy.sharedOriginal };
         return (
           <article className="panel space-y-2" key={request.request_id}>
             <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">

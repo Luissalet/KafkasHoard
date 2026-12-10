@@ -1986,6 +1986,42 @@ class Engine:
             raise
         return {**counts, "path": path, "sha256": sha256_file(path), "size_bytes": path.stat().st_size}
 
+    def send_document_originals(self, request: handoffs.SendDocumentOriginals) -> dict:
+        project_id = handoffs.record_id(request.project, "atlas", "project")
+        return {"items": [self._send_document_original(doc_id, request.project, project_id) for doc_id in dict.fromkeys(request.doc_ids)]}
+
+    def _send_document_original(self, doc_id: str, project: handoffs.Ref, project_id: str) -> dict:
+        doc = self.store.find_document(doc_id)
+        if doc is None:
+            return {"doc_id": doc_id, "status": "missing"}
+        sha = doc["file_sha"]
+        if not sha:
+            return {"doc_id": doc_id, "status": "no_original"}
+        origin = {"uri": self.doc_ref(doc_id), "revision": sha}
+        fingerprint = sha256_of(f"{project_id}\n{doc_id}\n{sha}".encode())
+        request_id = f"kafka-original-{fingerprint}"
+        if replay := self._delivery_replay(request_id, fingerprint):
+            return replay
+        path = self.files.path_of(sha, doc["file_ext"])
+        name = doc["file_name"] or f"{doc_id}.{doc['file_ext']}"
+        try:
+            with path.open("rb") as stream:
+                file = self._upload_project_file(stream, name, os.fstat(stream.fileno()).st_size, project_id, request_id)
+        except FileNotFoundError:
+            return {"doc_id": doc_id, "status": "no_original"}
+        if not file:
+            return {"doc_id": doc_id, "status": "failed", "request_id": request_id, "retryable": True}
+        receipt = {"doc_id": doc_id, "status": "done", "request_id": request_id,
+                   "result": {"uri": file["uri"], "revision": file["revision"]},
+                   "outputs": [], "details": {"name": file.get("name") or name}}
+        envelope = {"request_id": request_id, "origin": origin,
+                    "payload": {"project": project.model_dump(exclude_none=True), "name": name}}
+        with self.store.db.transaction():
+            if replay := self._delivery_replay(request_id, fingerprint):
+                return replay
+            self.store.save_family_delivery("document_original_upload", fingerprint, envelope, receipt, object_uri=origin["uri"])
+        return receipt
+
     def send_dossier_package(self, request: handoffs.SendDossierPackage) -> dict:
         project_id = handoffs.record_id(request.project, "atlas", "project")
         artifact = self.export_dossier(request.dossier)
@@ -1998,7 +2034,7 @@ class Engine:
             size = artifact["size_bytes"]
             original = handoffs.Ref(uri=f"hoard://kafka/dossier/{request.dossier}", revision=artifact["sha256"])
             with path.open("rb") as stream:
-                file = self._upload_dossier_package(stream, path.name, size, project_id, request_id)
+                file = self._upload_project_file(stream, path.name, size, project_id, request_id)
             if not file:
                 return {"status": "failed", "request_id": request_id, "code": "upload_incomplete", "retryable": True}
             receipt = {"status": "done", "request_id": request_id,
@@ -2016,7 +2052,7 @@ class Engine:
         finally:
             path.unlink(missing_ok=True)
 
-    def _upload_dossier_package(self, stream, name: str, size: int, project_id: str, upload_id: str) -> dict | None:
+    def _upload_project_file(self, stream, name: str, size: int, project_id: str, upload_id: str) -> dict | None:
         offset = 0
         while offset < size:
             stream.seek(offset)
