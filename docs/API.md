@@ -88,6 +88,24 @@ Undo: no.
 | `page` (integer/null) | no | Physical page of the proof, when it has a specific page. |
 | `occurrence` (string) | no | Due date of the occurrence. Defaults to the deadline's current date. |
 
+## `deadline_complete_with_proof`
+
+Record the proof and complete its occurrence. Guardar justificante y completar el plazo.
+
+Completes the supplied occurrence if it is still open. Recurring deadlines move to the next date and retain the proof.
+Sinónimos: completar con justificante, cerrar con comprobante, marcar hecho con documento
+
+Annotations: idempotentHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `deadline` (string) | yes | ID of the deadline the proof documents. |
+| `doc` (string) | yes | ID of the filed proof document. |
+| `page` (integer/null) | no | Physical page of the proof, when it has a specific page. |
+| `occurrence` (string) | yes | Exact due date of the occurrence to complete in YYYY-MM-DD format. |
+
 ## `deadline_list_proofs`
 
 List the filed proof documents of a deadline. Ver justificantes de un plazo.

@@ -708,6 +708,10 @@ def run_deadline_add_proof(svc: Services, a: handoffs.DeadlineProof) -> dict:
     return svc.engine.add_deadline_proof(a)
 
 
+def run_deadline_complete_with_proof(svc: Services, a: handoffs.CompleteDeadlineProof) -> dict:
+    return svc.engine.complete_deadline_with_proof(a)
+
+
 def run_deadline_list_proofs(svc: Services, a: DeadlineRef) -> dict:
     deadline = svc.store.deadline(a.deadline)
     proofs = svc.store.deadline_proofs(deadline["id"])
@@ -1514,6 +1518,10 @@ TOOLS: list[Tool] = [
          "Keeps the document and exact page with the chosen due date. Repeating the same link keeps one attachment.",
          "añadir justificante, adjuntar comprobante, guardar acreditación"),
          handoffs.DeadlineProof, _ann(False, idempotent=True), run_deadline_add_proof),
+    Tool("deadline_complete_with_proof", _d("Record the proof and complete its occurrence. Guardar justificante y completar el plazo.",
+         "Completes the supplied occurrence if it is still open. Recurring deadlines move to the next date and retain the proof.",
+         "completar con justificante, cerrar con comprobante, marcar hecho con documento"),
+         handoffs.CompleteDeadlineProof, _ann(False, idempotent=True), run_deadline_complete_with_proof),
     Tool("deadline_list_proofs", _d("List the filed proof documents of a deadline. Ver justificantes de un plazo.",
          "Returns their due dates and exact document references.",
          "ver justificantes, comprobantes del plazo, papeles acreditativos"),

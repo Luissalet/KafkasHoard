@@ -1349,6 +1349,15 @@ class Engine:
             deadline = self.store.deadline(request.deadline)
             return self._record_deadline_proof(deadline, request)
 
+    def complete_deadline_with_proof(self, request: handoffs.CompleteDeadlineProof) -> dict:
+        with self.store.db.transaction():
+            deadline = self.store.deadline(request.deadline)
+            proof = self._record_deadline_proof(deadline, request)
+            completed = deadline["state"] == M.OPEN and deadline["date"] == proof["occurrence"]
+            if completed:
+                deadline = self.update_deadline(deadline["id"], {"state": M.DONE})
+        return {"proof": proof, "completed": completed, "current": {key: deadline[key] for key in ("id", "state", "date")}}
+
     def _record_deadline_proof(self, deadline: dict, request: handoffs.DeadlineProof) -> dict:
         source = self._document_revision(request.doc)
         occurrence = parse_iso(request.occurrence or deadline["date"])

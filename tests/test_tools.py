@@ -24,6 +24,18 @@ from kafka_hoard.hoard_link.agentkit import AppError
 from kafka_hoard.hoard_link.ics import parse_ics
 
 
+def test_completing_a_recurring_deadline_with_proof_advances_once(svc):
+    doc = tool(svc, "doc_add_text", title="Sample receipt", text="The fictional payment was received.")["documents"][0]["id"]
+    deadline = tool(svc, "deadline_add", title="Monthly sample", date="2027-01-21", recurring="monthly")["deadline_id"]
+    args = {"deadline": deadline, "doc": doc, "occurrence": "2027-01-21", "page": 1}
+    first = tool(svc, "deadline_complete_with_proof", **args)
+    repeat = tool(svc, "deadline_complete_with_proof", **args)
+    assert first["completed"] and not repeat["completed"]
+    assert first["current"] == repeat["current"] == {"id": deadline, "state": "open", "date": "2027-02-21"}
+    proofs = tool(svc, "deadline_list_proofs", deadline=deadline)["proofs"]
+    assert len(proofs) == 1 and proofs[0]["occurrence"] == "2027-01-21"
+
+
 def test_deadline_proof_keeps_the_date_and_the_exact_page(svc):
     source = tool(svc, "doc_add_text", title="Sample notice", text="The fictional notice has one requirement.")["documents"][0]["id"]
     proof = svc.store.create_document(title="Sample acknowledgement", source="manual", state="archived")["id"]
