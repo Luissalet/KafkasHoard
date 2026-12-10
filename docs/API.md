@@ -88,6 +88,25 @@ Undo: no.
 | `page` (integer/null) | no | Physical page of the proof, when it has a specific page. |
 | `occurrence` (string) | no | Due date of the occurrence. Defaults to the deadline's current date. |
 
+## `deadline_archive_proof`
+
+File an original from the family as deadline proof. Archivar un justificante de la familia.
+
+Files the requested Atlas revision and keeps it as proof of the chosen deadline occurrence.
+Sinónimos: justificante de la familia, archivar comprobante, traer justificante de un proyecto
+
+Annotations: idempotentHint, openWorldHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `uri` (string) | yes | Address hoard://atlas/file/... of the registered original. |
+| `revision` (string/null) | no | Exact Atlas revision or sequence number. Defaults to the current revision. |
+| `deadline` (string) | yes | ID of the deadline the archived original documents. |
+| `page` (integer/null) | no | Physical page of the proof when known. |
+| `occurrence` (string) | no | Due date of the occurrence. Defaults to the deadline's current date. |
+
 ## `deadline_complete_with_proof`
 
 Record the proof and complete its occurrence. Guardar justificante y completar el plazo.

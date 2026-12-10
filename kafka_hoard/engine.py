@@ -1349,6 +1349,17 @@ class Engine:
             deadline = self.store.deadline(request.deadline)
             return self._record_deadline_proof(deadline, request)
 
+    def add_atlas_deadline_proof(self, request: handoffs.AtlasDeadlineProof) -> dict:
+        deadline = self.store.deadline(request.deadline)
+        archived = self.archive_family_file(request)
+        if archived["status"] != "done":
+            return archived
+        reference = handoffs.Ref.model_validate(archived["result"])
+        doc_id = handoffs.record_id(reference, "kafka", "document")
+        proof = self.add_deadline_proof(handoffs.DeadlineProof(deadline=deadline["id"], doc=doc_id, page=request.page,
+                                                              occurrence=request.occurrence or deadline["date"]))
+        return {"status": "done", **proof}
+
     def complete_deadline_with_proof(self, request: handoffs.CompleteDeadlineProof) -> dict:
         with self.store.db.transaction():
             deadline = self.store.deadline(request.deadline)

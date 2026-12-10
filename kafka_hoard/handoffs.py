@@ -82,6 +82,12 @@ class CompleteDeadlineProof(DeadlineProof):
     occurrence: str = Field(description="Exact due date of the occurrence to complete in YYYY-MM-DD format.")
 
 
+class AtlasDeadlineProof(ArchiveFamilyFile):
+    deadline: str = Field(description="ID of the deadline the archived original documents.")
+    page: int | None = Field(None, gt=0, description="Physical page of the proof when known.")
+    occurrence: str = Field("", description="Due date of the occurrence. Defaults to the deadline's current date.")
+
+
 class DocumentDispatch(BaseModel):
     doc: str = Field(description="ID of the filed document to send.")
     project: Ref
