@@ -4,6 +4,7 @@ import { changedFields, deadlineUpdateValues, parseReminders } from "../copilot-
 import { useApp } from "../context.js";
 import { dayLabel, money } from "../format.js";
 import { DEADLINE_KINDS, RECURRING } from "../meta.js";
+import FamilyLinks, { localLink } from "./FamilyLinks.jsx";
 import { Busy, Chip, DaysChip, Field, Icon, ICONS, KindChip, Modal, useBusy } from "./ui.jsx";
 
 const SOURCE_NAMES = { homehoard: "HomeHoard" };
@@ -16,6 +17,7 @@ export function DeadlineCard({ d, onChanged, showDoc = true, compact = false }) 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const doc = d.document;
+  const sourceUrl = localLink(d.url);
   const closed = d.state !== "open";
   const after = async () => { changed(); await onChanged?.(); };
   const update = (values, message) => run("u", async () => {
@@ -33,12 +35,12 @@ export function DeadlineCard({ d, onChanged, showDoc = true, compact = false }) 
     <article className={`panel space-y-2 ${late ? "card-late" : ""}`} aria-label={d.title}>
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
         <div className="min-w-0 flex-1 basis-60">
-          <div className="font-semibold" style={{ overflowWrap: "anywhere" }}>{d.title}</div>
+          <FamilyLinks lang={lang} key={d.title} className="font-semibold wrap-anywhere">{d.title}</FamilyLinks>
           <div className="help flex flex-wrap items-center gap-x-2">
             <span className="num">{dayLabel(d.date, lang, { year: true })}</span>
             {d.amount !== null && d.amount !== undefined && <span className="num">{money(d.amount, doc?.currency, lang)}</span>}
             {showDoc && doc && <a href={`#/documentos/${doc.id}${d.page ? `?p=${d.page}` : ""}`}>{doc.title}</a>}
-            {d.source && (d.url ? <a href={d.url} target="_blank" rel="noreferrer">{t("from_source", { source: sourceName(d.source) })}</a>
+            {d.source && (sourceUrl ? <a href={sourceUrl} target="_blank" rel="noreferrer">{t("from_source", { source: sourceName(d.source) })}</a>
               : <span>{t("from_source", { source: sourceName(d.source) })}</span>)}
           </div>
         </div>
@@ -69,14 +71,14 @@ export function DeadlineCard({ d, onChanged, showDoc = true, compact = false }) 
       )}
       {open && (
         <div className="space-y-1.5 rounded-md border p-2.5" style={{ borderColor: "var(--line)", background: "var(--field)" }}>
-          <p>{d.basis}</p>
-          {d.evidence && <blockquote className="help m-0 border-l-2 pl-2" style={{ borderColor: "var(--accent)" }}>«{d.evidence}»</blockquote>}
+          <FamilyLinks as="p" lang={lang} key={`basis/${d.basis}`} className="wrap-anywhere">{d.basis}</FamilyLinks>
+          {d.evidence && <FamilyLinks as="blockquote" lang={lang} key={`evidence/${d.evidence}`} className="help m-0 wrap-anywhere">«{d.evidence}»</FamilyLinks>}
           <p className="help">
             {d.confidence ? `${t("confidence")}: ${d.confidence} %` : ""}
             {doc && d.page ? <> · <a href={`#/documentos/${doc.id}?p=${d.page}`}>{t("see_page", { n: d.page })}</a></> : null}
             {d.remind?.length ? <> · {t("reminders_at", { days: d.remind.join(", ") })}</> : null}
           </p>
-          {d.notes && <p className="help">{d.notes}</p>}
+          {d.notes && <FamilyLinks as="p" lang={lang} key={`notes/${d.notes}`} className="help wrap-anywhere">{d.notes}</FamilyLinks>}
         </div>
       )}
       {editing && <DeadlineEditor d={d} onClose={() => setEditing(false)} onSaved={async () => { setEditing(false); await after(); }} />}

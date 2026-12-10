@@ -307,6 +307,32 @@ def test_a_slow_mopple_falls_back_while_the_remote_call_is_pending(svc):
     assert k["fallbacks"] == 1 and k["last_fallback_reason"] == "timeout" and k["timeout_s"] == 0.2
 
 
+def test_saturated_memory_search_keeps_serving_the_local_answer(svc):
+    from concurrent.futures import ThreadPoolExecutor
+
+    seed(svc)
+    local = local_answer(svc)
+    use(svc, passages=lambda *args: pytest.fail("a saturated search must stay local"))
+    reader = svc.mopple_read
+    reader.timeout_s = 15
+    ready = threading.Barrier(mopple_read.WORKERS + 1)
+    release = threading.Event()
+
+    def occupy_slot():
+        ready.wait(timeout=10)
+        assert release.wait(10)
+
+    with ThreadPoolExecutor(max_workers=mopple_read.WORKERS) as pool:
+        running = [pool.submit(reader._remote, occupy_slot) for _ in range(mopple_read.WORKERS)]
+        try:
+            ready.wait(timeout=10)
+            assert tool(svc, "doc_search", query=QUERY) == local
+            assert knowledge(svc)["last_fallback_reason"] == "busy"
+        finally:
+            release.set()
+        assert [f.result() for f in running] == [(None, "")] * mopple_read.WORKERS
+
+
 def test_mopple_gets_the_content_words(svc):
     seed(svc)
     passages = FakePassages([])

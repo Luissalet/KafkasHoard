@@ -3,10 +3,12 @@ import { api } from "../api.js";
 import { changedFields, docUpdateValues, rebaseForm } from "../copilot-context.js";
 import { useApp } from "../context.js";
 import { AddDeadline, DeadlineCard, DocRow } from "../components/cards.jsx";
-import FamilyLinks, { hasFamilyUri } from "../components/FamilyLinks.jsx";
+import FamilyLinks, { localLink } from "../components/FamilyLinks.jsx";
+import { ArrivalNotice, FamilyAddress, ItemError, useArrival } from "../components/FamilyArrival.jsx";
+import { SeriesBlock } from "./FamilyDetails.jsx";
 import FamilyRelated from "../components/FamilyRelated.jsx";
 import { Busy, Chip, ErrorBox, Field, Icon, ICONS, KindChip, Rel, Section, useBusy, useLoad } from "../components/ui.jsx";
-import { dayLabel, fileSize, money } from "../format.js";
+import { fileSize, money } from "../format.js";
 import { DOC_KINDS, WARRANTY_KINDS } from "../meta.js";
 
 const PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
@@ -15,22 +17,21 @@ const FIELD_LABEL = { kind: "f_kind", issuer: "f_issuer", ref: "f_ref", amount: 
   "date:effect_to": "f_effect_to", "date:renewal": "f_renewal", "date:purchase": "f_purchase", "date:delivery": "f_delivery", "date:expiry": "f_expiry", "date:notified": "f_notified",
   "date:itv_next": "f_itv", "date:permanence_end": "f_permanence", "date:period_from": "f_period_from", "date:period_to": "f_period_to", "date:offence": "f_offence" };
 
-// The key of a box of family links: it changes whenever a text drawn inside changes, so the box is drawn afresh.
-const linksKey = (rows, fields) => rows.map((r) => fields(r).map((v) => String(v ?? "")).join("\u0001")).join("\u0002");
-
-function Preview({ doc, pages, initialPage }) {
-  const { t } = useApp();
+function Preview({ doc, pages, initialPage, family }) {
+  const { t, lang } = useApp();
   const total = Math.max(1, doc.pages || pages.length || 1);
-  const [page, setPage] = useState(Math.min(Math.max(1, initialPage || 1), total));
+  const requested = Math.min(initialPage || 1, total);
+  const [selection, select] = useState({ locator: initialPage, page: requested });
+  const page = selection.locator === initialPage ? Math.min(selection.page, total) : requested;
+  const setPage = (next) => select({ locator: initialPage, page: next });
   const [failed, setFailed] = useState(false);
-  const ref = useRef(null);
-  useEffect(() => { if (initialPage) { setPage(Math.min(Math.max(1, initialPage), total)); ref.current?.scrollIntoView({ block: "nearest" }); } }, [initialPage, total]);
+  const target = useArrival(family && !!initialPage, initialPage);
   useEffect(() => setFailed(false), [page, doc.id]);
   const visual = doc.has_file && (doc.mime === "application/pdf" || (doc.mime || "").startsWith("image/"));
   const text = pages.find((p) => p.page === page)?.text || "";
   const slides = doc.mime === PPTX_MIME;
   return (
-    <section className="space-y-2" aria-label={t("preview")} ref={ref}>
+    <section className="space-y-2" aria-label={t("preview")} ref={target} tabIndex={-1}>
       <div className="flex flex-wrap items-center gap-2">
         <h2>{t("preview")}</h2>
         {total > 1 && (
@@ -46,12 +47,12 @@ function Preview({ doc, pages, initialPage }) {
       {visual && !failed ? (
         <img src={api.pageUrl(doc.id, page)} alt={t("page_alt", { n: page })} className="rounded-md border" style={{ borderColor: "var(--line)", background: "#fff", width: "100%" }} onError={() => setFailed(true)} />
       ) : (
-        <pre className="mono panel overflow-auto" style={{ maxHeight: 520, whiteSpace: "pre-wrap" }}>{text || t(slides ? "no_text_slide" : "no_text")}</pre>
+        <FamilyLinks as="div" key={`text/${page}/${text}`} lang={lang} className="mono panel overflow-auto" style={{ maxHeight: 520, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{text || t(slides ? "no_text_slide" : "no_text")}</FamilyLinks>
       )}
       {visual && text && (
         <details>
           <summary className="font-semibold">{t("read_text")}</summary>
-          <pre className="mono panel mt-2 overflow-auto" style={{ maxHeight: 360, whiteSpace: "pre-wrap" }}>{text}</pre>
+          <FamilyLinks as="div" key={`ocr/${page}/${text}`} lang={lang} className="mono panel mt-2 overflow-auto" style={{ maxHeight: 360, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{text}</FamilyLinks>
         </details>
       )}
     </section>
@@ -136,6 +137,7 @@ function LedgerLink({ doc, onChanged }) {
   const [busy, run] = useBusy();
   const [found, setFound] = useState(null);
   const link = doc.ledger_tx;
+  const linkUrl = localLink(link?.url);
   if (!link && !(LINKABLE.has(doc.kind) && doc.amount !== null && doc.amount !== undefined)) return null;
   const search = (txId) => run("link", async () => {
     const r = await api.call("document_link_tx", txId ? { doc_id: doc.id, tx_id: txId } : { doc_id: doc.id });
@@ -149,7 +151,7 @@ function LedgerLink({ doc, onChanged }) {
           <>
             <Chip className="chip-ok">{t("ledger_linked")}</Chip>
             <span className="help">{[link.merchant, link.amount !== null && link.amount !== undefined ? money(link.amount, doc.currency, lang) : "", link.date].filter(Boolean).join(" · ")}</span>
-            {link.url && <a className="btn btn-sm ml-auto" href={link.url} target="_blank" rel="noopener noreferrer"><Icon d={ICONS.external} size={13} />{t("ledger_open")}</a>}
+            {linkUrl && <a className="btn btn-sm ml-auto" href={linkUrl} target="_blank" rel="noopener noreferrer"><Icon d={ICONS.external} size={13} />{t("ledger_open")}</a>}
           </>
         ) : (
           <Busy className="btn btn-sm" busy={busy.link} onClick={() => search("")}>{t("ledger_link")}</Busy>
@@ -171,38 +173,20 @@ function LedgerLink({ doc, onChanged }) {
   );
 }
 
-function SeriesBlock({ series }) {
-  const { t, lang } = useApp();
-  if (!series || series.history.length < 2) return null;
-  return (
-    <Section id="sec-series" title={t("series_title")} count={series.history.length}>
-      <div className="panel overflow-x-auto p-0">
-        <table className="grid">
-          <thead><tr><th>{t("period")}</th><th>{t("document")}</th><th className="r">{t("f_amount")}</th><th className="r">{t("change")}</th></tr></thead>
-          <tbody>
-            {series.history.map((h) => (
-              <tr key={h.doc_id}>
-                <td className="num whitespace-nowrap">{h.date ? dayLabel(h.date, lang, { weekday: false, year: true }) : "—"}</td>
-                <td><a href={`#/documentos/${h.doc_id}`}>{h.title}</a></td>
-                <td className="r num">{money(h.amount, h.currency, lang)}</td>
-                <td className="r num" style={{ color: h.pct > 0 ? "var(--danger)" : h.pct < 0 ? "var(--ok)" : undefined }}>{h.pct === null || h.pct === undefined ? "—" : `${h.pct > 0 ? "+" : ""}${h.pct} %`}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Section>
-  );
-}
-
 export default function Detalle({ id, query }) {
   const { t, lang, notify, confirm, changed, version } = useApp();
   const [busy, run] = useBusy();
   const [adding, setAdding] = useState(false);
   const [useModel, setUseModel] = useState(false);
   const { data, error, reload } = useLoad(() => api.document(id), [id, version]);
-  if (error && !data) return <div className="space-y-3"><a href="#/documentos" className="btn btn-sm"><Icon d={ICONS.back} size={13} />{t("nav_documents")}</a><ErrorBox error={error} /></div>;
-  if (!data) return <div className="space-y-3"><h1>…</h1></div>;
+  const [relatedCount, setRelatedCount] = useState(null);
+  const related = useRef(null);
+  const family = query.has("family");
+  const page = Number(query.get("p"));
+  const initialPage = Number.isSafeInteger(page) && page > 0 ? page : 0;
+  const target = useArrival(family && !!data && !initialPage && !error, id);
+  if (error && (!data || error.code === "not_found")) return <ItemError error={error} back="#/documentos" label={t("nav_documents")} retry={reload} />;
+  if (!data) return <p role="status">{t("family_loading")}</p>;
   const doc = data.document;
   const refresh = async () => { changed(); await reload(); };
   const reprocess = () => run("rp", async () => {
@@ -216,7 +200,8 @@ export default function Detalle({ id, query }) {
     run("rm", async () => { await api.call("doc_delete", { doc: id, confirm: true }); notify(t("deleted")); changed(); window.location.hash = "#/documentos"; });
   };
   const setState = (state) => run("st", async () => { await api.call("doc_update", { doc: id, state }); notify(t("saved")); await refresh(); });
-  const initialPage = Number(query?.get("p")) || 0;
+  const isPrivate = doc.state === "archived" || (doc.tags || []).some((tag) => /^(private|privad[oa])$/i.test(tag.trim()));
+  const arrivalLabel = initialPage ? `${doc.title} · ${t("family_page", { n: Math.min(initialPage, Math.max(1, doc.pages || data.pages?.length || 1)) })}` : doc.title;
   const facts = (data.facts || []).filter((f) => !["kind", "issuer"].includes(f.field) || f.evidence);
 
   return (
@@ -230,10 +215,21 @@ export default function Detalle({ id, query }) {
         <Chip>{t(`src_${doc.source}`)}</Chip>
         <span className="help">{doc.file_name} {doc.size ? `· ${fileSize(doc.size)}` : ""} · <Rel ts={doc.created_ts} /></span>
       </div>
-      <header>
-        <h1 style={{ overflowWrap: "anywhere" }}>{doc.title}</h1>
-        <p className="help">{[doc.issuer, doc.ref, doc.amount !== null ? money(doc.amount, doc.currency, lang) : "", doc.order_ref ? `${t("order_ref")} ${doc.order_ref}` : ""].filter(Boolean).join(" · ")}</p>
+      <header ref={target} tabIndex={-1}>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="min-w-0 wrap-anywhere">{doc.title}</h1>
+          <FamilyAddress kind="document" id={id} />
+          {!isPrivate && (
+            <button type="button" className="btn btn-sm" aria-controls="document-related" onClick={() => {
+              related.current?.focus();
+              related.current?.scrollIntoView({ block: "start" });
+            }}>{relatedCount === null ? t("family_related_jump") : t("family_related_count", { n: relatedCount })}</button>
+          )}
+        </div>
+        <p className="help wrap-anywhere">{[doc.issuer, doc.ref, doc.amount !== null ? money(doc.amount, doc.currency, lang) : "", doc.order_ref ? `${t("order_ref")} ${doc.order_ref}` : ""].filter(Boolean).join(" · ")}</p>
       </header>
+      <ArrivalNotice active={family} title={arrivalLabel} />
+      <ErrorBox error={error} />
       {doc.state === "review" && (
         <div className="banner banner-warn flex flex-wrap items-center gap-3" role="status">
           <span>{t("review_explain")} {(data.extraction_notes || []).map((n) => t(`note_${n}`)).filter((x, i, a) => !x.startsWith("note_") && a.indexOf(x) === i).join(" ")}</span>
@@ -244,19 +240,19 @@ export default function Detalle({ id, query }) {
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-5">
-          <Preview doc={doc} pages={data.pages || []} initialPage={initialPage} />
+          <Preview doc={doc} pages={data.pages || []} initialPage={initialPage} family={family || !!initialPage} />
         </div>
         <div className="min-w-0 space-y-5">
           <Section id="sec-dl" title={t("g_deadlines")} count={data.deadlines.length} actions={<button type="button" className="btn btn-sm" onClick={() => setAdding(true)}><Icon d={ICONS.plus} size={13} />{t("add_deadline")}</button>}>
             {data.deadlines.length === 0 ? <p className="help">{t("no_deadlines")}</p> : (
-              <FamilyLinks key={linksKey(data.deadlines, (d) => [d.title, d.notes, d.basis])} lang={lang} className="space-y-2">
+              <div className="space-y-2">
                 {data.deadlines.map((d) => <DeadlineCard key={d.id} d={d} showDoc={false} onChanged={reload} />)}
-              </FamilyLinks>
+              </div>
             )}
           </Section>
           <LedgerLink doc={doc} onChanged={refresh} />
           <Fields doc={doc} onSaved={refresh} />
-          {hasFamilyUri(doc.notes) && (
+          {doc.notes && (
             <Section id="sec-notes" title={t("notes")}>
               <FamilyLinks key={doc.notes} lang={lang} className="panel" data-testid="doc-notes-links">
                 <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{doc.notes}</p>
@@ -267,7 +263,6 @@ export default function Detalle({ id, query }) {
           {data.neighbours?.length > 0 && (
             <Section id="sec-neigh" title={t("same_series")}><div className="space-y-2">{data.neighbours.map((n) => <DocRow key={n.id} d={n} />)}</div></Section>
           )}
-          <FamilyRelated key={doc.id} docId={doc.id} title={doc.title} lang={lang} />
           <details>
             <summary className="font-semibold">{t("facts_title")} <Chip>{facts.length}</Chip></summary>
             <div className="panel mt-2 overflow-x-auto p-0">
@@ -296,14 +291,17 @@ export default function Detalle({ id, query }) {
               <ul className="help mt-2 space-y-1 pl-4">{data.notifications.map((n) => <li key={n.id}>{n.title} · <Rel ts={n.ts} /></li>)}</ul>
             </details>
           )}
-          <div className="panel flex flex-wrap items-center gap-3">
+          {data.llm && <p className="help">{data.llm.used ? t("model_used") : t("model_not_used", { why: data.llm.error || "" })}</p>}
+        </div>
+      </div>
+      <div id="document-related" className="family-related" tabIndex={-1} ref={related}>
+        <FamilyRelated docId={doc.id} title={doc.title} lang={lang} isPrivate={isPrivate} onCount={setRelatedCount} />
+      </div>
+      <div className="panel flex flex-wrap items-center gap-3">
             <Busy className="btn btn-sm" busy={busy.rp} onClick={reprocess}><Icon d={ICONS.refresh} size={13} />{t("reprocess")}</Busy>
             <label className="inline-flex items-center gap-2 help"><input type="checkbox" checked={useModel} onChange={(e) => setUseModel(e.target.checked)} />{t("ask_model")}</label>
             {doc.state !== "archived" ? <Busy className="btn btn-sm" busy={busy.st} onClick={() => setState("archived")}><Icon d={ICONS.archive} size={13} />{t("archive")}</Busy> : <Busy className="btn btn-sm" busy={busy.st} onClick={() => setState("ok")}>{t("unarchive")}</Busy>}
             <Busy className="btn btn-sm btn-danger ml-auto" busy={busy.rm} onClick={remove}><Icon d={ICONS.trash} size={13} />{t("delete")}</Busy>
-          </div>
-          {data.llm && <p className="help">{data.llm.used ? t("model_used") : t("model_not_used", { why: data.llm.error || "" })}</p>}
-        </div>
       </div>
       {adding && <AddDeadline docId={id} onClose={() => setAdding(false)} onSaved={async () => { setAdding(false); await reload(); }} />}
     </div>

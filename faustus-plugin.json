@@ -114,8 +114,11 @@
     "agenda": true,
     "copilot": true,
     "open": [
-      {"uri": "hoard://kafka/document/{id}", "locator": "page:{page}", "path": "/#/documentos/{id}?p={page}"},
-      {"uri": "hoard://kafka/document/{id}", "path": "/#/documentos/{id}"}
+      {"uri": "hoard://kafka/document/{id}", "locator": "page:{page}", "path": "/#/documentos/{id}?p={page}&family=1"},
+      {"uri": "hoard://kafka/document/{id}", "path": "/#/documentos/{id}?family=1"},
+      {"uri": "hoard://kafka/series/{id}", "path": "/#/series/{id}?family=1"},
+      {"uri": "hoard://kafka/deadline/{id}", "path": "/#/plazos/{id}?family=1"},
+      {"uri": "hoard://kafka/dossier/{id}", "path": "/#/expedientes/{id}?family=1"}
     ]
   },
   "skills": {"slugs": ["paperwork-intake-and-deadlines", "hoard-daily-digest"], "limit": 2}
