@@ -20,7 +20,7 @@ function citationFromHit(hit) {
   };
 }
 
-export function CitationDeadline({ hit }) {
+export function CitationDeadline({ hit, dossier }) {
   const { t, lang, changed } = useApp();
   const copy = labels[lang] || labels.es;
   const [title, setTitle] = useState(hit.title || "");
@@ -33,7 +33,7 @@ export function CitationDeadline({ hit }) {
       <form className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end" onSubmit={(event) => {
         event.preventDefault();
         run("deadline", async () => {
-          setReceipt(await api.call("deadline_from_citation", { title, due, citation: citationFromHit(hit) }));
+          setReceipt(await api.call("deadline_from_citation", { title, due, citation: citationFromHit(hit), dossier }));
           changed();
         });
       }}>
@@ -41,7 +41,9 @@ export function CitationDeadline({ hit }) {
         <Field label={t("date")}><input className="field" type="date" value={due} onChange={(event) => setDue(event.target.value)} required /></Field>
         <Busy className="btn btn-sm" type="submit" busy={busy.deadline}>{t("save")}</Busy>
       </form>
-      {receipt && <p role="status" className="help"><RefLink reference={receipt.result}>{copy.openDeadline}</RefLink></p>}
+      {receipt && <p role="status" className="help">{dossier
+        ? <a href={`#/?${new URLSearchParams({ deadline: receipt.details.deadline, expediente: dossier })}`}>{copy.openDeadline}</a>
+        : <RefLink reference={receipt.result}>{copy.openDeadline}</RefLink>}</p>}
     </details>
   );
 }

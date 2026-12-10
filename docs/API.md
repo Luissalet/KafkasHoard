@@ -56,7 +56,7 @@ Annotations: readOnlyHint, idempotentHint.
 
 Create a follow-up that keeps a cited passage. Crear un plazo desde una cita.
 
-Use the supplied date and title. Keep the source URI, revision, locator and excerpt in the deadline history.
+Keep the exact citation in the deadline history and in the dossier when one is supplied.
 Sinónimos: plazo desde una cita, fecha de seguimiento, recordar un pasaje
 
 Annotations: idempotentHint.
@@ -68,6 +68,7 @@ Undo: no.
 | `title` (string) | yes | Title of the follow-up. |
 | `due` (string) | yes | Date chosen for the follow-up in YYYY-MM-DD format. |
 | `citation` () | yes | Exact original reference and the excerpt to keep with the deadline. |
+| `dossier` (string) | no | Keep the new deadline in this dossier when the citation is used from one. |
 
 ## `deadline_add`
 

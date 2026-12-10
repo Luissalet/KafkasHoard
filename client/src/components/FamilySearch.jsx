@@ -103,7 +103,7 @@ export default function FamilySearch({ query }) {
               </div>
               {hit.snippet && hit.snippet !== hit.title && <p className="help wrap-anywhere">{hit.snippet}</p>}
               {hit.uri.startsWith("hoard://atlas/file/") && <FileResult hit={hit}>{copy.file}</FileResult>}
-              <CitationDeadline hit={hit} />
+              <CitationDeadline hit={hit} dossier={dossier || undefined} />
               <CitationDossier hit={hit} defaultDossier={dossier} />
             </article>
           ))}

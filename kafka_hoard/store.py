@@ -469,7 +469,7 @@ class Store:
     def dossier_deadline_ids(self, dossier_id: str) -> list[str]:
         rows = self.db.query(
             "SELECT DISTINCT object_uri FROM family_deliveries WHERE dossier_id = ? "
-            "AND operation IN ('deadline_from_agreement', 'dossier_add_deadline')",
+            "AND operation IN ('deadline_from_agreement', 'dossier_add_deadline', 'deadline_from_citation')",
             (dossier_id,),
         )
         return [row["object_uri"].removeprefix("hoard://kafka/deadline/") for row in rows]
