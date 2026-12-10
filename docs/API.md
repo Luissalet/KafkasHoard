@@ -584,6 +584,27 @@ Undo: no.
 | `project` () | yes |  |
 | `payload` () | yes |  |
 
+## `agenda_put_milestone`
+
+Keep a commitment of another app as one deadline. Plazo de un compromiso del acta.
+
+Origin address and key identify it: a corrected date moves the same deadline and a repeated request id returns the saved receipt. The deadline opens the exact item of its origin. Moving or closing it here tells the origin app (agenda_apply_change), which updates the other apps that hold it.
+Sinónimos: compromiso de la reunión, acuerdo con fecha, plazo del acta, cerrar una reunión
+
+Annotations: idempotentHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `v` (integer) | no |  |
+| `request_id` (string) | yes | Identifier of this delivery, reused for a retry. |
+| `flow_id` (string) | yes | Workflow that initiated the delivery. |
+| `origin` () | yes |  |
+| `scope` (object) | yes |  |
+| `project` () | yes |  |
+| `payload` () | yes |  |
+
 ## `family_projects`
 
 List available family projects with their addresses. Elegir un proyecto de la familia.

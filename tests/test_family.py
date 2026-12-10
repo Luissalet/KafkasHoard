@@ -662,7 +662,7 @@ def test_agenda_kinds_are_filed_as_custom_and_unknown_kinds_still_fail(svc):
 
 def minutes_call(result, ok=True):
     def call_(app, tool, args, timeout=None):
-        assert (app, tool) == ("funes", "minutes_get") and args == {"minutes_id": "mn1"}
+        assert (app, tool) == ("talos", "minutes_get") and args == {"minutes_id": "mn1"}
         return {"ok": True, "result": result} if ok else {"ok": False, "error": "Funes is not running"}
     return call_
 
@@ -685,7 +685,7 @@ def test_deadlines_from_minutes_adds_my_dated_items_and_skips_the_rest(config, c
         assert reasons["Redactar el acta"] == "belongs to Secretaría" and reasons["Pensar en lo del garaje"] == "no date"
         rows = s.store.deadlines(states=["open"], source="funes")
         row = next(r for r in rows if r["title"] == "Pagar la derrama")
-        assert row["source_ref"] == "hoard://funes/minutes/mn1" and "Reunión de vecinos" in row["basis"] and row["date"] == "2026-10-15"
+        assert row["source_ref"] == "hoard://talos/minutes/mn1" and "Reunión de vecinos" in row["basis"] and row["date"] == "2026-10-15"
         again = call(s, "deadlines_from_minutes", minutes_id="mn1")
         assert again["added"] == [] and len(s.store.deadlines(states=["open"], source="funes")) == 3
     finally:

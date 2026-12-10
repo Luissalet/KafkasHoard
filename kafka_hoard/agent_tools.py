@@ -767,7 +767,10 @@ def run_deadline_by_key(svc: Services, a: DeadlineKeyArgs) -> dict[str, Any]:
 def run_deadline_update(svc: Services, a: DeadlineUpdateArgs) -> dict[str, Any]:
     t = svc.store.deadline(a.deadline)
     t = svc.engine.update_deadline(t["id"], a.model_dump(exclude={"deadline"}, exclude_none=True))
-    return {"deadline": svc.deadline_card(t)}
+    out = {"deadline": svc.deadline_card(t)}
+    if t.get("origin_sync"):
+        out["origin_sync"] = t["origin_sync"]   # a commitment of another app: whether its origin took the change
+    return out
 
 
 def run_deadline_explain(svc: Services, a: DeadlineRef) -> dict[str, Any]:
@@ -1041,6 +1044,10 @@ def run_family_file_revision_link(svc: Services, a: handoffs.ArchiveFamilyFile) 
 
 def run_deadline_from_agreement(svc: Services, a: handoffs.DeadlineFromAgreement) -> dict:
     return svc.engine.deadline_from_agreement(a)
+
+
+def run_put_milestone(svc: Services, a: handoffs.MilestonePut) -> dict:
+    return svc.engine.put_milestone(a)
 
 
 def run_send_study_passages(svc: Services, a: handoffs.SendStudyPassages) -> dict:
@@ -1697,6 +1704,12 @@ TOOLS: list[Tool] = [
                                        "The origin and agreement key keep the same deadline when the due date is corrected.",
                                        "acta, acuerdo, corregir fecha, plazo pendiente"),
          handoffs.DeadlineFromAgreement, _ann(False, idempotent=True), run_deadline_from_agreement),
+    Tool("agenda_put_milestone", _d("Keep a commitment of another app as one deadline. Plazo de un compromiso del acta.",
+                                    "Origin address and key identify it: a corrected date moves the same deadline and a repeated request id "
+                                    "returns the saved receipt. The deadline opens the exact item of its origin. Moving or closing it here "
+                                    "tells the origin app (agenda_apply_change), which updates the other apps that hold it.",
+                                    "compromiso de la reunión, acuerdo con fecha, plazo del acta, cerrar una reunión"),
+         handoffs.MilestonePut, _ann(False, idempotent=True), run_put_milestone),
     Tool("family_projects", _d("List available family projects with their addresses. Elegir un proyecto de la familia.",
          "Lists active projects by name and address for sending originals or dossier packages.",
          "seleccionar proyecto, catálogo de proyectos, destino del envío"),
