@@ -442,6 +442,22 @@ Undo: no.
 | `project` () | yes |  |
 | `payload` () | yes |  |
 
+## `document_send_originals`
+
+Send filed originals to a project as individual files. Enviar originales a un proyecto.
+
+Keeps a separate result and receipt per document. Repeating the same original in the same project resumes or reuses its upload.
+Sinónimos: enviar varios documentos, copiar originales, guardar archivos en un proyecto
+
+Annotations: idempotentHint, openWorldHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `doc_ids` (array) | yes | Archived document IDs, in the order to send them. |
+| `project` () | yes | Destination project address. |
+
 ## `document_send_study_passages`
 
 Send cited document passages to an existing study notebook. Enviar pasajes al cuaderno.

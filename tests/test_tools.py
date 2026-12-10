@@ -22,6 +22,33 @@ from kafka_hoard.workshop.printcraft import load_manifest
 from kafka_hoard.hoard_link.agentkit import AppError
 
 
+def test_send_originals_keeps_results_across_a_partial_failure(svc, monkeypatch):
+    a = b"The sample display opens in April."
+    b = b"The sample display opens in May."
+    first = svc.engine.ingest_bytes(a, "sample-first.txt", quiet=True)["document"]["id"]
+    second = svc.engine.ingest_bytes(b, "sample-second.txt", quiet=True)["document"]["id"]
+    text_only = svc.store.create_document(title="A sample note", source="manual")["id"]
+    svc.store.set_pages(text_only, "A sample note", "", ["The note has text but no archived file."])
+    calls = []
+
+    def upload(app, name, args, **options):
+        assert (app, name, args["project_id"]) == ("atlas", "atlas_file_upload", "sample")
+        calls.append((args["upload_id"], base64.b64decode(args["data"])))
+        if len(calls) == 2:
+            return {"ok": False}
+        return {"ok": True, "result": {"file": {"uri": f"hoard://atlas/file/sample-{len(calls)}", "revision": "confirmed"}}}
+
+    monkeypatch.setattr(svc.engine, "_fcall", upload)
+    args = {"doc_ids": [first, second, text_only], "project": {"uri": "hoard://atlas/project/sample", "revision": "current"}}
+    partial = tool(svc, "document_send_originals", **args)["items"]
+    assert [item["status"] for item in partial] == ["done", "failed", "no_original"]
+    saved = tool(svc, "document_send_originals", **args)["items"]
+    assert saved[0] == partial[0] and saved[1]["status"] == "done"
+    assert [data for _, data in calls] == [a, b, b] and calls[1][0] == calls[2][0]
+    history = tool(svc, "family_delivery_history", uri=f"hoard://kafka/document/{first}")["deliveries"]
+    assert len(history) == 1 and history[0]["response"]["result"] == saved[0]["result"]
+
+
 def test_deadline_from_citation_keeps_the_exact_passage(svc):
     source = {"uri": "hoard://sample/note/display", "revision": "note-3", "locator": "page:2"}
     citation = {"source": source, "excerpt": "Send the fictional display plan on Friday."}

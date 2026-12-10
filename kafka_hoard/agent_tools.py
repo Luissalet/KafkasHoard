@@ -904,6 +904,10 @@ def run_send_dossier_package(svc: Services, a: handoffs.SendDossierPackage) -> d
     return svc.engine.send_dossier_package(a)
 
 
+def run_send_document_originals(svc: Services, a: handoffs.SendDocumentOriginals) -> dict:
+    return svc.engine.send_document_originals(a)
+
+
 def run_add_dossier_sources(svc: Services, a: AddDossierSourcesArgs) -> dict:
     row = svc.engine.add_dossier_sources(a.dossier, a.doc_ids)
     return {"id": row["id"], "source_ids": [source["doc_id"] for source in row["sources"]]}
@@ -1525,6 +1529,10 @@ TOOLS: list[Tool] = [
                                        "The origin and agreement key keep the same deadline when the due date is corrected.",
                                        "acta, acuerdo, corregir fecha, plazo pendiente"),
          handoffs.DeadlineFromAgreement, _ann(False, idempotent=True), run_deadline_from_agreement),
+    Tool("document_send_originals", _d("Send filed originals to a project as individual files. Enviar originales a un proyecto.",
+         "Keeps a separate result and receipt per document. Repeating the same original in the same project resumes or reuses its upload.",
+         "enviar varios documentos, copiar originales, guardar archivos en un proyecto"),
+         handoffs.SendDocumentOriginals, _ann(False, idempotent=True, open_world=True), run_send_document_originals),
     Tool("document_send_study_passages", _d("Send cited document passages to an existing study notebook. Enviar pasajes al cuaderno.",
                                            "Keeps the cited page and the destination's confirmed reference.",
                                            "enviar citas, cuaderno de estudio, remitir pasajes"),

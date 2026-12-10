@@ -96,6 +96,11 @@ class SendDossierPackage(BaseModel):
     project: Ref
 
 
+class SendDocumentOriginals(BaseModel):
+    doc_ids: list[str] = Field(description="Archived document IDs, in the order to send them.")
+    project: Ref = Field(description="Destination project address.")
+
+
 class DossierCitation(BaseModel):
     dossier: str = Field(description="ID of the dossier that receives the citation.")
     title: str = Field(description="Title of the cited record.")
