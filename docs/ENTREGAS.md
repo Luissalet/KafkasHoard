@@ -4,6 +4,8 @@ En **Documentos → Entregas de la familia** puedes consultar las revisiones rec
 
 Usa **Preparar expediente** para dar de alta un expediente antes de tener el primer documento. Su dirección permite enviarlo desde otra aplicación. El selector mantiene el expediente elegido en la dirección de la pantalla.
 
+También puedes seleccionar documentos ya archivados en **Documentos** y añadirlos a un expediente existente sin duplicar sus fuentes.
+
 **Descargar ZIP** reúne el índice, los originales archivados, el texto extraído, las citas y el historial de revisiones. El índice indica qué fuentes tienen texto extraído y cuáles tienen un original disponible.
 
 **Guardar en un proyecto** envía ese mismo ZIP a Atlas. Indica la dirección del proyecto. Si se interrumpe el envío, vuelve a pulsar **Reintentar**. El historial conserva el archivo confirmado y permite abrirlo desde el expediente.
@@ -14,6 +16,7 @@ Desde **Plazos → Buscar plazos**, abre un plazo recibido de un acta para ver e
 
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
 - `kafka_dossier_prepare` crea un expediente vacío y devuelve su dirección.
+- `kafka_dossier_add_sources` añade documentos archivados a un expediente que ya existe.
 - `kafka_dossier_package` devuelve la descarga del paquete y su huella.
 - `kafka_dossier_send_package` registra el paquete en el proyecto elegido y devuelve la referencia del archivo.
 - `deadline_from_agreement` crea o actualiza el plazo de un acuerdo citado.

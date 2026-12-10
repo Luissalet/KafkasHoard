@@ -157,6 +157,12 @@ class Store:
     def dossiers(self, limit: int = 100) -> list[dict[str, Any]]:
         return [self._dossier(r) for r in self.db.query("SELECT * FROM dossiers ORDER BY updated_ts DESC LIMIT ?", (limit,))]
 
+    def dossier_index(self) -> list[dict[str, Any]]:
+        return [
+            {"id": row["id"], "question": row["question"], "source_count": len(_loads(row["sources"], []))}
+            for row in self.db.query("SELECT id, question, sources FROM dossiers ORDER BY updated_ts DESC")
+        ]
+
     def delete_dossier(self, did: str) -> None:
         self.db.execute("DELETE FROM dossiers WHERE id = ?", (did,))
 

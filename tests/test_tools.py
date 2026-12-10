@@ -40,6 +40,18 @@ def test_prepare_dossier_accepts_the_first_delivered_document(svc, monkeypatch):
     assert len(tool(svc, "kafka_dossier_status", dossier=dossier)["status"]["sources"]) == 1
 
 
+def test_add_sources_to_an_existing_dossier_in_selection_order(svc):
+    first = tool(svc, "doc_add_text", title="Sample plan", text="The sample plan needs a small stand.")["documents"][0]["id"]
+    second = tool(svc, "doc_add_text", title="Sample sheet", text="Use a removable stand for the sample.")["documents"][0]["id"]
+    dossier = tool(svc, "kafka_dossier_prepare", question="Choose a stand for the sample")["id"]
+    first_result = tool(svc, "kafka_dossier_add_sources", dossier=dossier, doc_ids=[second, first, second])
+    assert first_result["source_ids"] == [second, first]
+    assert tool(svc, "kafka_dossier_add_sources", dossier=dossier, doc_ids=[first, second]) == first_result
+    status = tool(svc, "kafka_dossier_status", dossier=dossier)["status"]
+    assert [source["doc_id"] for source in status["sources"]] == [second, first]
+    assert tool(svc, "kafka_dossier_status", detail="index")["dossiers"][0]["source_count"] == 2
+
+
 def test_dossier_package_keeps_originals_and_identifies_text_only_sources(svc):
     stored = tool(svc, "doc_add_text", title="Sample original", text="The sample exhibit has a movable board.")
     original_id = stored["documents"][0]["id"]
