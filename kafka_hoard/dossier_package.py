@@ -2,11 +2,11 @@
 
 import json
 import shutil
+from html import escape
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from .files import FileStore
-from .store import Store
 from .workshop.names import safe_filename
 
 
@@ -16,16 +16,47 @@ def _entry(name: str) -> ZipInfo:
     return entry
 
 
-def write(path: Path, row: dict, store: Store, files: FileStore) -> dict:
-    dossier_id = row["id"]
+def _index(row: dict, sources: list[dict], deliveries: list[dict]) -> str:
     es = row["lang"] == "es"
+    lines = [f"# {escape(row['question'])}", "", "## Fuentes" if es else "## Sources", ""]
+    for item in sources:
+        original = item["original"]
+        label = f"[Original](<{original}>)" if original else ("Original no disponible" if es else "Original unavailable")
+        text = f" · [{'Texto' if es else 'Text'}](<{item['text']}>)" if item["text"] else ""
+        lines.append(f"- {escape(item['title'])} · {label}{text} · {item['uri']}")
+    quoted = [section for section in row["sections"].values() if section.get("passages")]
+    if quoted:
+        lines.extend(["", "## Pasajes del expediente" if es else "## Dossier passages", ""])
+        for section in quoted:
+            lines.extend([f"### {escape(section['title'])}", ""])
+            for passage in section["passages"]:
+                lines.append(f"- {escape(passage['cite'])} · {escape(passage['text'])}")
+            lines.append("")
+    if deliveries:
+        lines.extend(["", "## Revisiones y acuerdos" if es else "## Revisions and agreements", ""])
+        for item in deliveries:
+            request = item["request"]
+            origin, payload = request["origin"], request["payload"]
+            revision = "Revisión" if es else "Revision"
+            lines.append(f"- {revision} {escape(origin['revision'])} · {origin['uri']}")
+            if due := payload.get("due"):
+                lines.append(f"  - {'Vencimiento' if es else 'Due date'} · {due}")
+            for quote in [payload["agreement"]] if "agreement" in payload else payload.get("citations", []):
+                source = quote["source"]
+                place = f" · {source['locator']}" if source.get("locator") else ""
+                excerpt = escape(" ".join(quote["excerpt"].split()))
+                lines.append(f"  - {excerpt} · {source['uri']}{place}")
+    lines.extend(["", "[Datos de citas y entregas](manifest.json)" if es else "[Citation and delivery data](manifest.json)"])
+    return "\n".join(lines) + "\n"
+
+
+def write(path: Path, row: dict, source_records: list[tuple[dict, dict | None, list[dict]]],
+          deliveries: list[dict], files: FileStore) -> dict:
+    dossier_id = row["id"]
     sources = []
-    archive_operations = {"archive_revision", "deadline_from_agreement"}
-    deliveries = [item for item in store.family_deliveries(dossier=dossier_id) if item["operation"] in archive_operations]
     with ZipFile(path, "w") as archive:
-        for number, source in enumerate(row["sources"], start=1):
+        for number, (source, doc, pages) in enumerate(source_records, start=1):
             doc_id = source["doc_id"]
-            doc = store.find_document(doc_id)
             title = (doc or {}).get("title") or source["title"]
             uri = f"hoard://kafka/document/{doc_id}"
             item = {"title": title, "uri": uri, "original": None, "text": None, "pages": []}
@@ -35,11 +66,15 @@ def write(path: Path, row: dict, store: Store, files: FileStore) -> dict:
             sha, ext = doc["file_sha"], doc["file_ext"]
             if files.exists(sha, ext):
                 name = safe_filename(doc["file_name"] or title, doc_id)
-                item["original"] = f"originals/{number:03d}-{name}"
-                with files.path_of(sha, ext).open("rb") as source_file, archive.open(_entry(item["original"]), "w") as entry:
-                    shutil.copyfileobj(source_file, entry)
-                item["sha256"] = sha
-            pages = store.pages(doc_id)
+                try:
+                    source_file = files.path_of(sha, ext).open("rb")
+                except FileNotFoundError:
+                    pass
+                else:
+                    item["original"] = f"originals/{number:03d}-{name}"
+                    with source_file, archive.open(_entry(item["original"]), "w") as entry:
+                        shutil.copyfileobj(source_file, entry)
+                    item["sha256"] = sha
             if pages:
                 item["text"] = f"text/{number:03d}-{doc_id}.txt"
                 item["pages"] = [{"uri": uri, "locator": f"page:{page['page']}"} for page in pages]
@@ -48,13 +83,6 @@ def write(path: Path, row: dict, store: Store, files: FileStore) -> dict:
         manifest = {"dossier": {"uri": f"hoard://kafka/dossier/{dossier_id}", "title": row["question"]},
                     "sources": sources, "sections": row["sections"], "deliveries": deliveries}
         archive.writestr(_entry("manifest.json"), json.dumps(manifest, ensure_ascii=False, indent=2))
-        lines = [f"# {row['question']}", "", "## Fuentes" if es else "## Sources", ""]
-        for item in sources:
-            original = item["original"]
-            label = f"[Original](<{original}>)" if original else ("Original no disponible" if es else "Original unavailable")
-            text = f" · [{'Texto' if es else 'Text'}](<{item['text']}>)" if item["text"] else ""
-            lines.append(f"- {item['title']} · {label}{text} · {item['uri']}")
-        lines.extend(["", "[Citas y entregas](manifest.json)" if es else "[Citations and deliveries](manifest.json)"])
-        archive.writestr(_entry("index.md"), "\n".join(lines) + "\n")
+        archive.writestr(_entry("index.md"), _index(row, sources, deliveries))
     return {"sources": len(sources), "originals": sum(bool(item["original"]) for item in sources),
             "deliveries": len(deliveries)}
