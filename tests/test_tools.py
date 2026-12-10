@@ -22,6 +22,30 @@ from kafka_hoard.workshop.printcraft import load_manifest
 from kafka_hoard.hoard_link.agentkit import AppError
 
 
+def test_publish_selection_retries_only_the_unpublished_document(svc, monkeypatch):
+    a = tool(svc, "doc_add_text", title="First sample", text="The first sample has one searchable page.")["documents"][0]["id"]
+    b = tool(svc, "doc_add_text", title="Second sample", text="The second sample has one searchable page.")["documents"][0]["id"]
+    calls = []
+
+    def publish(app, name, args, **options):
+        assert app == "mopple"
+        if name == "mopple_remember":
+            return {"ok": True, "result": {"item": args["item"]}}
+        assert args["chunks"][0]["locator"] == "page:1"
+        calls.append((args["uri"], args["idempotency_key"]))
+        if len(calls) == 2:
+            return {"ok": False}
+        return {"ok": True, "result": {"document": {"uri": args["uri"], "revision": "confirmed", "chunk_count": 1}}}
+
+    monkeypatch.setattr(svc.engine, "_fcall", publish)
+    args = {"doc_ids": [a, b, "missing-sample"]}
+    partial = tool(svc, "documents_publish_memory", **args)["items"]
+    assert [item["status"] for item in partial] == ["done", "failed", "missing"]
+    saved = tool(svc, "documents_publish_memory", **args)["items"]
+    assert saved[0] == partial[0] and saved[1]["result"]["uri"] == f"hoard://kafka/document/{b}"
+    assert len(calls) == 3 and calls[1] == calls[2]
+
+
 def test_send_originals_keeps_results_across_a_partial_failure(svc, monkeypatch):
     a = b"The sample display opens in April."
     b = b"The sample display opens in May."
