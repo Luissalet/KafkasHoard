@@ -42,6 +42,7 @@ It is one app of the Hoard family. It runs locally, keeps its data in `data/` by
 **Dossiers, citations and proof**
 - A dossier starts empty or from selected documents and gathers sources, family citations, deadlines and proof documents. It downloads as a ZIP with an index of cited passages, originals, per-page text, a calendar of open deadlines and a manifest, or is saved to an Atlas project.
 - **Compare documents** shows text added, removed or changed between two documents or versions, with separate page ranges for each. A compared passage becomes a citation or a deadline.
+- **Meeting commitments**: Talos sends each firm commitment of its minutes with `agenda_put_milestone`. It becomes one deadline per commitment, keyed by its origin address and key, whether it arrives by that send or by `deadlines_from_minutes`; a repeated request returns the saved receipt and a corrected date moves the same deadline. The deadline opens the exact item of the minutes. Moving, closing or reopening it here tells Talos, which updates the minutes and the appointment in People (`origin_sync` in the answer of `deadline_update`). Family addresses (`hoard://…`) are never masked in what the assistant reads.
 - Deadlines come from minutes, citations or manual entry. A correction keeps the original deadline. A proof document covers a due date, links its exact page and completes the occurrence, including recurring deadlines.
 - Family deliveries have a filterable history and a linkable card: originals to projects, citations to the study notebook or a job application, pages to central memory. Interrupted deliveries resume from **Pending deliveries**.
 - **Search the family** filters by app and type, shows dates, sorts by relevance or recency and saves named searches with a link. Details in [docs/ENTREGAS.md](docs/ENTREGAS.md).
@@ -106,7 +107,7 @@ Application preferences are saved in `kafka.db` in the data folder. The family h
 | Area | Tools |
 | --- | --- |
 | Overview | `kafka_overview`, `kafka_status` |
-| Deadlines | `deadlines_list`, `deadline_get`, `deadline_add`, `deadlines_from_minutes`, `deadline_update`, `deadline_update_by_key`, `deadline_explain`, `deadline_delete` |
+| Deadlines | `deadlines_list`, `deadline_get`, `deadline_add`, `deadlines_from_minutes`, `agenda_put_milestone`, `deadline_update`, `deadline_update_by_key`, `deadline_explain`, `deadline_delete` |
 | Documents | `docs_list`, `doc_get`, `doc_search`, `doc_add_file`, `doc_add_text`, `doc_update`, `doc_reprocess`, `doc_delete`, `doc_compare`, `extract_preview`, `document_link_tx` |
 | Dossiers | `kafka_dossier`, `kafka_dossier_status`, `kafka_dossier_refresh`, `kafka_dossier_delete`, `kafka_requirements_diff` |
 | Series and warranties | `series_list`, `price_history`, `warranty_check`, `phileas_sync` |

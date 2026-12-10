@@ -42,6 +42,7 @@ Es una app de la familia Hoard. Se ejecuta en local, guarda sus datos en `data/`
 **Expedientes, citas y justificantes**
 - Un expediente se prepara vacío o desde documentos seleccionados y reúne fuentes, citas de la familia, plazos y justificantes. Se descarga como ZIP con índice de pasajes citados, originales, texto por página, calendario de plazos abiertos y manifiesto, o se guarda en un proyecto de Atlas.
 - **Comparar documentos** muestra lo añadido, eliminado o modificado entre dos documentos o versiones, con intervalos de páginas propios para cada una. Un pasaje comparado se convierte en cita o en plazo.
+- **Compromisos de reuniones**: Talos envía cada compromiso firme de su acta con `agenda_put_milestone`. Queda un plazo por compromiso, identificado por la dirección y la clave de origen, llegue por ese envío o por `deadlines_from_minutes`; una petición repetida devuelve el recibo guardado y una fecha corregida mueve el mismo plazo. El plazo abre el punto exacto del acta. Si lo mueves, cierras o reabres aquí, Kafka avisa a Talos, que actualiza el acta y la cita de People (`origin_sync` en la respuesta de `deadline_update`). Las direcciones de la familia (`hoard://…`) nunca se ocultan en lo que lee el asistente.
 - Los plazos nacen de actas, citas o a mano. Una corrección conserva el plazo original. Un justificante acredita un vencimiento, enlaza su página exacta y completa la ocurrencia, también en plazos recurrentes.
 - Envíos a la familia con historial filtrable y ficha enlazable: originales a proyectos, citas al cuaderno de estudio o a una candidatura y páginas a la memoria central. Los envíos interrumpidos se reanudan desde **Envíos pendientes**.
 - **Buscar en la familia** filtra por aplicación y tipo, muestra fechas, ordena por relevancia o recencia y guarda búsquedas con nombre y enlace. Detalle en [docs/ENTREGAS.md](docs/ENTREGAS.md).
@@ -106,7 +107,7 @@ Las preferencias de la aplicación se guardan en `kafka.db` dentro de la carpeta
 | Área | Herramientas |
 | --- | --- |
 | Resumen | `kafka_overview`, `kafka_status` |
-| Plazos | `deadlines_list`, `deadline_get`, `deadline_add`, `deadlines_from_minutes`, `deadline_update`, `deadline_update_by_key`, `deadline_explain`, `deadline_delete` |
+| Plazos | `deadlines_list`, `deadline_get`, `deadline_add`, `deadlines_from_minutes`, `agenda_put_milestone`, `deadline_update`, `deadline_update_by_key`, `deadline_explain`, `deadline_delete` |
 | Documentos | `docs_list`, `doc_get`, `doc_search`, `doc_add_file`, `doc_add_text`, `doc_update`, `doc_reprocess`, `doc_delete`, `doc_compare`, `extract_preview`, `document_link_tx` |
 | Dosieres | `kafka_dossier`, `kafka_dossier_status`, `kafka_dossier_refresh`, `kafka_dossier_delete`, `kafka_requirements_diff` |
 | Series y garantías | `series_list`, `price_history`, `warranty_check`, `phileas_sync` |
