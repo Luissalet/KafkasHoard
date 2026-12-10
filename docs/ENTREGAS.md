@@ -70,6 +70,8 @@ En **Documentos**, **Búsquedas guardadas** permite dar un nombre al texto y a l
 
 En **Buscar en la familia**, puedes acotar los resultados por aplicación y tipo. Los enlaces y las búsquedas guardadas conservan estos filtros y el ámbito de la memoria. Al abrir una búsqueda guardada desde un expediente o un plazo, los resultados conservan el destino con el que entraste.
 
+Los resultados muestran la fecha de origen cuando la memoria la devuelve. Puedes ordenar por fecha reciente o por relevancia. El orden se conserva al pasar de página, guardar la búsqueda o copiar su enlace.
+
 En **Buscar plazos**, las búsquedas guardadas recuperan el texto y el estado. Al abrir un plazo desde el listado de resultados aparece un enlace para volver a la misma búsqueda.
 
 **Copiar enlace** permite abrir una búsqueda guardada con los mismos filtros desde otra pestaña. En una consulta de familia, el enlace lleva el texto y el ámbito.

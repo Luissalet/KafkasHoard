@@ -499,6 +499,22 @@ def test_family_search_filters_by_app_and_kind(svc, monkeypatch):
     assert data["hits"][0]["locator"] == "page:7"
 
 
+def test_family_search_can_sort_by_source_date(svc, monkeypatch):
+    date = "2026-03-19T00:00:00+00:00"
+
+    def recall(query, scope, **options):
+        assert options["order"] == "recent" and options["order_by"] == "valid_from"
+        assert options["dates"] is True and options["offset"] == 24
+        return {"ok": True, "result": {"hits": [{
+            "uri": "hoard://atlas/file/sample", "locator": "page:7", "valid_from": date,
+        }]}}
+
+    monkeypatch.setattr("kafka_hoard.engine.fam_know.recall", recall)
+    data = tool(svc, "family_search", query="sample report", order="recent", offset=24)
+    assert data["hits"][0]["valid_from"] == date and data["hits"][0]["locator"] == "page:7"
+    assert data["previous_offset"] == 0
+
+
 def test_archive_family_file_keeps_exact_revision_and_replays(svc, monkeypatch):
     uri = "hoard://atlas/file/sample"
     versions = {"1": b"The sample display opens in April.", "2": b"The sample display opens in May."}

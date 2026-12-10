@@ -795,6 +795,7 @@ Annotations: readOnlyHint, idempotentHint.
 | `offset` (integer) | no | Number of earlier results to skip. |
 | `source_app` (string) | no | Keep results from this application. |
 | `kind` (string) | no | Keep results of this memory kind. |
+| `order` (relevance \| recent) | no | Sort by relevance or newest source date. |
 
 ## `search_presets_list`
 
