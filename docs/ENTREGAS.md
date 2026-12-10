@@ -6,7 +6,7 @@ Usa **Preparar expediente** para dar de alta un expediente antes de tener el pri
 
 También puedes seleccionar documentos ya archivados en **Documentos** y añadirlos a un expediente existente sin duplicar sus fuentes.
 
-**Descargar ZIP** reúne el índice, los originales archivados, el texto extraído, las citas y el historial de revisiones. El índice indica qué fuentes tienen texto extraído y cuáles tienen un original disponible.
+**Descargar ZIP** reúne el índice, los originales archivados, el texto extraído, las citas y el historial de revisiones. Desde el índice puedes abrir las fuentes disponibles y leer los pasajes citados y el vencimiento de cada acuerdo.
 
 **Guardar en un proyecto** envía ese mismo ZIP a Atlas. Indica la dirección del proyecto. Si se interrumpe el envío, vuelve a pulsar **Reintentar**. El historial conserva el archivo confirmado y permite abrirlo desde el expediente.
 

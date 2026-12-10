@@ -1799,12 +1799,16 @@ class Engine:
         )
 
     def export_dossier(self, dossier_id: str) -> dict:
-        row = self.store.dossier(dossier_id)
+        with self.store.db.lock:
+            row = self.store.dossier(dossier_id)
+            source_records = [(source, *self._dossier_pages(source["doc_id"])) for source in row["sources"]]
+            deliveries = [item for item in self.store.family_deliveries(dossier=dossier_id)
+                          if item["operation"] in {"archive_revision", "deadline_from_agreement"}]
         folder = workshop_jobs.out_dir(self.data_dir / paths.WORKSHOP, workshop_jobs.new_job())
         folder.mkdir(parents=True)
         path = folder / f"dossier-{dossier_id}.zip"
         try:
-            counts = dossier_package.write(path, row, self.store, self.files)
+            counts = dossier_package.write(path, row, source_records, deliveries, self.files)
         except Exception:
             path.unlink(missing_ok=True)
             raise

@@ -68,7 +68,9 @@ def test_dossier_package_keeps_originals_and_identifies_text_only_sources(svc):
         assert second["original"] is None
         assert b"[p. 1]" in archive.read(second["text"])
         assert second["pages"] == [{"uri": f"hoard://kafka/document/{text_only['id']}", "locator": "page:1"}]
-        assert b"Original unavailable" in archive.read("index.md")
+        index = archive.read("index.md")
+        assert b"Original unavailable" in index and b"Dossier passages" in index
+        assert b"The sample exhibit has a movable board." in index
     assert result["sha256"] == tool(svc, "kafka_dossier_package", dossier=dossier)["sha256"]
 
 
