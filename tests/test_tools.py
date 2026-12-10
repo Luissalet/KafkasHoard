@@ -22,6 +22,18 @@ from kafka_hoard.workshop.printcraft import load_manifest
 from kafka_hoard.hoard_link.agentkit import AppError
 
 
+def test_deadline_from_citation_keeps_the_exact_passage(svc):
+    source = {"uri": "hoard://sample/note/display", "revision": "note-3", "locator": "page:2"}
+    citation = {"source": source, "excerpt": "Send the fictional display plan on Friday."}
+    args = {"title": "Send the display plan", "due": "2027-01-22", "citation": citation}
+    receipt = tool(svc, "deadline_from_citation", **args)
+    deadline = svc.store.deadline(receipt["details"]["deadline"])
+    assert deadline["date"] == args["due"] and deadline["evidence"] == citation["excerpt"]
+    assert tool(svc, "deadline_from_citation", **args) == receipt
+    history = tool(svc, "family_delivery_history", uri=receipt["result"]["uri"])["deliveries"]
+    assert len(history) == 1 and history[0]["request"]["payload"]["citations"] == [citation]
+
+
 def test_family_revision_link_opens_the_provider_view(client, monkeypatch):
     uri = "hoard://atlas/file/sample"
     revision = "sha256:example"

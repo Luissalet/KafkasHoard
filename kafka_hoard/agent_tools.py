@@ -690,6 +690,10 @@ def run_deadlines_from_minutes(svc: Services, a: MinutesArgs) -> dict[str, Any]:
     return svc.engine.deadlines_from_minutes(a.minutes_id)
 
 
+def run_deadline_from_citation(svc: Services, a: handoffs.DeadlineFromCitation) -> dict:
+    return svc.engine.deadline_from_citation(a)
+
+
 def run_tax_pack(svc: Services, a: TaxPackArgs) -> dict[str, Any]:
     year = a.year or (svc.engine.today().year - 1)
     return cap_result(taxpack.build(svc, year, a.out_dir, a.zip))
@@ -1424,6 +1428,10 @@ TOOLS: list[Tool] = [
                               "qué vence este mes, plazos de pago, renovaciones, multas pendientes, garantías"), DeadlinesArgs, _ann(True), run_deadlines),
     Tool("deadline_get", _d("One deadline with its basis, rule, evidence and document. Detalle de un plazo.",
                             synonyms="cuándo vence, de dónde sale esta fecha, plazo concreto"), DeadlineRef, _ann(True), run_deadline_get),
+    Tool("deadline_from_citation", _d("Create a follow-up that keeps a cited passage. Crear un plazo desde una cita.",
+         "Use the supplied date and title. Keep the source URI, revision, locator and excerpt in the deadline history.",
+         "plazo desde una cita, fecha de seguimiento, recordar un pasaje"),
+         handoffs.DeadlineFromCitation, _ann(False, idempotent=True), run_deadline_from_citation),
     Tool("deadline_add", _d("Add a deadline by hand or for another app (source + external_key upserts). Añadir un plazo.",
                             "With source and external_key (another app of the family, e.g. homehoard) adding again updates the same deadline: a new "
                             "date reopens it; a title, reminders or date the user changed here and a deadline the user dismissed are kept. basis and "

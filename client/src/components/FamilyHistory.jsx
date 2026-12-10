@@ -10,13 +10,15 @@ export const historyLabels = {
     empty: "Todavía no hay entregas.", revision: "Revisión", due: "Vencimiento de esta revisión",
     study: "Pasaje enviado a un cuaderno", application: "Documento adjuntado a una candidatura", agreements: "Acuerdo y revisiones",
     package: "Paquete guardado en un proyecto", project: "Abrir proyecto", atlas: "Original archivado desde Atlas",
-    memory: "Documento publicado en la memoria", sourceRevision: "Abrir revisión original" },
+    memory: "Documento publicado en la memoria", sourceRevision: "Abrir revisión original", citedDeadline: "Plazo creado desde una cita",
+    deadlineSources: "Citas y revisiones" },
   en: { title: "Family deliveries", source: "Open source", previous: "Previous revision", result: "Open result",
     dossier: "Open dossier", view: "View dossier deliveries", quote: "Open citation", loading: "Loading deliveries…",
     empty: "There are no deliveries yet.", revision: "Revision", due: "Due date in this revision",
     study: "Passage sent to a notebook", application: "Document attached to a job application", agreements: "Agreement and revisions",
     package: "Package saved to a project", project: "Open project", atlas: "Original filed from Atlas",
-    memory: "Document published to memory", sourceRevision: "Open original revision" },
+    memory: "Document published to memory", sourceRevision: "Open original revision", citedDeadline: "Deadline created from a citation",
+    deadlineSources: "Citations and revisions" },
 };
 
 function localHref(ref) {
@@ -55,7 +57,9 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
   const { data, error, reload } = useLoad(() => api.call("family_delivery_history", { uri, dossier }), [uri, dossier, version]);
   const root = useRef(null);
   const entries = data?.deliveries || [];
-  const title = uri.startsWith("hoard://kafka/deadline/") ? copy.agreements : copy.title;
+  const title = uri.startsWith("hoard://kafka/deadline/")
+    ? (entries.some(({ operation }) => operation === "deadline_from_citation") ? copy.deadlineSources : copy.agreements)
+    : copy.title;
   useReferenceLinks(root, data, lang);
 
   if (!entries.length && !showEmpty) return null;
@@ -73,7 +77,8 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
           ? `/api/family/archive-source?${new URLSearchParams({ uri: origin.uri, revision: payload.source_revision })}`
           : null;
         const headings = { study_import_passages: copy.study, application_attach_record: copy.application,
-          dossier_package_upload: copy.package, atlas_file_archive: copy.atlas, memory_document_publish: copy.memory };
+          dossier_package_upload: copy.package, atlas_file_archive: copy.atlas, memory_document_publish: copy.memory,
+          deadline_from_citation: copy.citedDeadline };
         return (
           <article className="panel space-y-2" key={request.request_id}>
             <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">

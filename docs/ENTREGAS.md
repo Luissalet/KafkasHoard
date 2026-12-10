@@ -20,6 +20,8 @@ Desde la ficha de un documento, **Enviar a otra aplicación** permite selecciona
 
 Desde **Plazos → Buscar plazos**, abre un plazo recibido de un acta para ver el acuerdo y sus revisiones. Cada entrega conserva la fecha y la cita correspondientes. Si el acta corrige la fecha y mantiene la clave del acuerdo, el plazo conserva su dirección. La cita abre la página del documento o el localizador que admite la aplicación de origen.
 
+En un resultado de **Buscar en la familia**, **Crear plazo** permite elegir la fecha y cambiar el título. El plazo se abre desde el resultado y conserva el fragmento y el enlace a la cita en su ficha.
+
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
 - `archive_family_file` archiva directamente la revisión elegida de un archivo registrado en Atlas.
 - `family_file_revision_link` devuelve la dirección de esa revisión en su aplicación de origen.
@@ -30,6 +32,7 @@ Desde **Plazos → Buscar plazos**, abre un plazo recibido de un acta para ver e
 - `kafka_dossier_package` devuelve la descarga del paquete y su huella.
 - `kafka_dossier_send_package` registra el paquete en el proyecto elegido y devuelve la referencia del archivo.
 - `deadline_from_agreement` crea o actualiza el plazo de un acuerdo citado.
+- `deadline_from_citation` crea un plazo manual con su cita de origen y devuelve la referencia del plazo.
 - `document_send_study_passages` envía una lista de pasajes con sus páginas. `document_attach_to_application` envía la referencia del documento y su propósito.
 - `family_delivery_get` recupera el resultado por identificador de petición. `family_delivery_history` permite consultar las entregas por documento, plazo o expediente.
 
