@@ -159,8 +159,13 @@ class Store:
 
     def dossier_index(self) -> list[dict[str, Any]]:
         return [
-            {"id": row["id"], "question": row["question"], "source_count": len(_loads(row["sources"], []))}
-            for row in self.db.query("SELECT id, question, sources FROM dossiers ORDER BY updated_ts DESC")
+            {"id": row["id"], "question": row["question"], "source_count": len(_loads(row["sources"], [])),
+             "citation_count": row["citation_count"]}
+            for row in self.db.query(
+                "SELECT id, question, sources, (SELECT count(*) FROM family_deliveries "
+                "WHERE dossier_id = dossiers.id AND operation = 'dossier_add_citation') AS citation_count "
+                "FROM dossiers ORDER BY updated_ts DESC"
+            )
         ]
 
     def delete_dossier(self, did: str) -> None:

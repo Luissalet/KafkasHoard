@@ -22,6 +22,8 @@ Desde **Plazos → Buscar plazos**, abre un plazo recibido de un acta para ver e
 
 En un resultado de **Buscar en la familia**, **Crear plazo** permite elegir la fecha y cambiar el título. El plazo se abre desde el resultado y conserva el fragmento y el enlace a la cita en su ficha.
 
+**Guardar cita en un expediente** conserva el fragmento y su dirección en el historial del expediente elegido. El fragmento, la revisión disponible y el localizador también figuran en el paquete descargable.
+
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
 - `archive_family_file` archiva directamente la revisión elegida de un archivo registrado en Atlas.
 - `family_file_revision_link` devuelve la dirección de esa revisión en su aplicación de origen.
@@ -29,6 +31,7 @@ En un resultado de **Buscar en la familia**, **Crear plazo** permite elegir la f
 - `document_publish_memory` publica o actualiza el documento, sus páginas y sus datos de búsqueda.
 - `kafka_dossier_prepare` crea un expediente vacío y devuelve su dirección.
 - `kafka_dossier_add_sources` añade documentos archivados a un expediente que ya existe.
+- `kafka_dossier_add_citation` guarda una cita en un expediente y conserva su localizador de origen.
 - `kafka_dossier_package` devuelve la descarga del paquete y su huella.
 - `kafka_dossier_send_package` registra el paquete en el proyecto elegido y devuelve la referencia del archivo.
 - `deadline_from_agreement` crea o actualiza el plazo de un acuerdo citado.

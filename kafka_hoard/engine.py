@@ -1941,7 +1941,7 @@ class Engine:
             row = self.store.dossier(dossier_id)
             source_records = [(source, *self._dossier_pages(source["doc_id"])) for source in row["sources"]]
             deliveries = [item for item in self.store.family_deliveries(dossier=dossier_id)
-                          if item["operation"] in {"archive_revision", "deadline_from_agreement"}]
+                          if item["operation"] in {"archive_revision", "deadline_from_agreement", "dossier_add_citation"}]
         folder = workshop_jobs.out_dir(self.data_dir / paths.WORKSHOP, workshop_jobs.new_job())
         folder.mkdir(parents=True)
         path = folder / f"dossier-{dossier_id}.zip"
@@ -2045,6 +2045,23 @@ class Engine:
             row = self.store.dossier(dossier_id)
             documents = [self.store.document(doc_id) for doc_id in dict.fromkeys(doc_ids)]
             return self._attach_dossier_sources(row, documents)
+
+    def add_dossier_citation(self, request: handoffs.DossierCitation) -> dict:
+        operation = "dossier_add_citation"
+        origin = request.citation.source
+        fingerprint = sha256_of(request.model_dump_json().encode())
+        request_id = f"kafka-dossier-citation-{fingerprint}"
+        with self.store.db.transaction():
+            row = self.store.dossier(request.dossier)
+            if replay := self._delivery_replay(request_id, fingerprint):
+                return replay
+            result = {"uri": f"hoard://kafka/dossier/{row['id']}", "revision": str(row["updated_ts"])}
+            receipt = {"status": "done", "request_id": request_id, "result": result,
+                       "outputs": [], "details": {"dossier": row["id"]}}
+            envelope = {"request_id": request_id, "origin": origin.model_dump(exclude_none=True),
+                        "payload": {"title": request.title, "citations": [request.citation.model_dump(exclude_none=True)]}}
+            self.store.save_family_delivery(operation, fingerprint, envelope, receipt, object_uri=result["uri"], dossier_id=row["id"])
+            return receipt
 
     def _attach_dossier_sources(self, row: dict, documents: list[dict]) -> dict:
         existing = {source["doc_id"] for source in row["sources"]}

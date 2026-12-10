@@ -34,6 +34,23 @@ def test_deadline_from_citation_keeps_the_exact_passage(svc):
     assert len(history) == 1 and history[0]["request"]["payload"]["citations"] == [citation]
 
 
+def test_dossier_citation_is_replayable_and_appears_in_the_package(svc):
+    dossier = tool(svc, "kafka_dossier_prepare", question="Plan the sample display")["id"]
+    source = {"uri": "hoard://sample/note/display", "revision": "note-3", "locator": "page:2"}
+    citation = {"source": source, "excerpt": "The fictional display uses three boards."}
+    args = {"dossier": dossier, "title": "Sample display note", "citation": citation}
+    receipt = tool(svc, "kafka_dossier_add_citation", **args)
+    assert tool(svc, "kafka_dossier_add_citation", **args) == receipt
+    assert tool(svc, "kafka_dossier_status", dossier=dossier, detail="index")["dossiers"][0]["citation_count"] == 1
+    package = tool(svc, "kafka_dossier_package", dossier=dossier)
+    path = parse_qs(urlsplit(package["download_url"]).query)["path"][0]
+    with ZipFile(path) as archive:
+        index = archive.read("index.md").decode()
+        assert citation["excerpt"] in index and source["uri"] in index and "page:2" in index and "note-3" in index
+        deliveries = json.loads(archive.read("manifest.json"))["deliveries"]
+        assert len(deliveries) == 1 and deliveries[0]["request"]["payload"]["citations"] == [citation]
+
+
 def test_family_revision_link_opens_the_provider_view(client, monkeypatch):
     uri = "hoard://atlas/file/sample"
     revision = "sha256:example"

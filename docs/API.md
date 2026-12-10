@@ -353,6 +353,23 @@ Undo: no.
 | `dossier` (string) | yes | ID of the dossier to add the documents to. |
 | `doc_ids` (array) | yes | Filed document IDs, in the order to add them. |
 
+## `kafka_dossier_add_citation`
+
+Keep a family citation in an existing dossier. Guardar una cita en un expediente.
+
+Keep the cited excerpt, revision and locator in the dossier history and its downloadable package.
+Sinónimos: guardar cita, vincular pasaje, añadir referencia al expediente
+
+Annotations: idempotentHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `dossier` (string) | yes | ID of the dossier that receives the citation. |
+| `title` (string) | yes | Title of the cited record. |
+| `citation` () | yes | Source reference and excerpt to keep in the dossier. |
+
 ## `archive_revision`
 
 File a delivered revision and its citations in an existing dossier. Archivar revision.
