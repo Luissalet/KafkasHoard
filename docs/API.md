@@ -394,7 +394,7 @@ Undo: no.
 
 Package a dossier with its originals, text and citations. Descargar expediente.
 
-Returns a ZIP download with an index, family references and the open deadline calendar when available.
+Returns a ZIP download with an index, family references, deadline proof documents and the open deadline calendar.
 Sinónimos: expediente comprimido, descargar originales, exportar expediente
 
 Annotations: none.

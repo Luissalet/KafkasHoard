@@ -2105,10 +2105,21 @@ class Engine:
         calendar = build_ics(events, name=row["question"], now=datetime.fromtimestamp(stamp, timezone.utc))
         return {"ics": calendar, "count": len(events)}
 
+    def _dossier_proof_rows(self, row: dict) -> list[dict]:
+        return [
+            {**proof, "deadline_uri": f"hoard://kafka/deadline/{deadline['id']}", "deadline_title": deadline["title"]}
+            for deadline in self._dossier_deadline_rows(row, include_closed=True)
+            for proof in self.store.deadline_proofs(deadline["id"])
+        ]
+
     def export_dossier(self, dossier_id: str) -> dict:
         with self.store.db.lock:
             row = self.store.dossier(dossier_id)
             source_records = [(source, *self._dossier_pages(source["doc_id"])) for source in row["sources"]]
+            proofs = self._dossier_proof_rows(row)
+            sources = {source["doc_id"] for source in row["sources"]}
+            proof_documents = {doc_id: self._dossier_pages(doc_id)
+                               for doc_id in dict.fromkeys(proof["doc_id"] for proof in proofs) if doc_id not in sources}
             deliveries = [item for item in self.store.family_deliveries(dossier=dossier_id)
                           if item["operation"] in {"archive_revision", "deadline_from_agreement", "dossier_add_citation",
                                                    "dossier_add_deadline", "deadline_from_citation"}]
@@ -2119,7 +2130,8 @@ class Engine:
         path = folder / f"dossier-{dossier_id}.zip"
         try:
             counts = dossier_package.write(path, row, source_records, deliveries, self.files,
-                                           calendar=calendar["ics"] if calendar["count"] else "")
+                                           calendar=calendar["ics"] if calendar["count"] else "",
+                                           proofs=proofs, proof_documents=proof_documents)
         except Exception:
             path.unlink(missing_ok=True)
             raise

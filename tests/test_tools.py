@@ -24,6 +24,28 @@ from kafka_hoard.hoard_link.agentkit import AppError
 from kafka_hoard.hoard_link.ics import parse_ics
 
 
+def test_dossier_package_keeps_proof_files_and_reuses_sources(svc):
+    source = tool(svc, "doc_add_text", title="Sample notice", text="The fictional notice records the first request.")["documents"][0]["id"]
+    proof_text = "The fictional acknowledgement arrived today."
+    proof = tool(svc, "doc_add_text", title="Sample receipt", text=proof_text)["documents"][0]["id"]
+    dossier = tool(svc, "kafka_dossier", question="Plan the sample response", doc_ids=[source])["id"]
+    due = tool(svc, "deadline_add", title="Send the sample response", doc=source, date="2027-01-21")["deadline_id"]
+    tool(svc, "deadline_add_proof", deadline=due, doc=source, page=1)
+    tool(svc, "deadline_complete_with_proof", deadline=due, doc=proof, page=1, occurrence="2027-01-21")
+    package = tool(svc, "kafka_dossier_package", dossier=dossier)
+    path = parse_qs(urlsplit(package["download_url"]).query)["path"][0]
+    with ZipFile(path) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        documents = {item["document"]["title"]: item for item in manifest["proofs"]}
+        assert documents["Sample notice"]["document"]["original"] == manifest["sources"][0]["original"]
+        receipt = documents["Sample receipt"]
+        assert receipt["occurrence"] == "2027-01-21" and receipt["document"]["locator"] == "page:1"
+        assert archive.read(receipt["document"]["original"]) == proof_text.encode()
+        assert len([name for name in archive.namelist() if "/originals/" in name]) == 1
+        assert "Justificantes" in archive.read("index.md").decode()
+    assert package["proofs"] == 2
+
+
 def test_document_proof_backlinks_keep_each_occurrence(svc):
     doc = tool(svc, "doc_add_text", title="Sample receipt", text="The fictional payment was received.")["documents"][0]["id"]
     first = tool(svc, "deadline_add", title="Sample January payment", date="2027-01-21")["deadline_id"]

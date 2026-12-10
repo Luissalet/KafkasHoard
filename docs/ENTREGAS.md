@@ -60,6 +60,8 @@ Desde **Justificantes**, **Buscar en la familia** permite usar un documento de K
 
 La ficha de un justificante indica qué plazos y fechas acredita. Cada enlace lleva a los justificantes del plazo.
 
+El ZIP del expediente conserva el justificante, el vencimiento y la página correspondiente. Si el mismo documento ya es una fuente del expediente, el índice enlaza el archivo que ya figura en el paquete.
+
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
 - `archive_family_file` archiva directamente la revisión elegida de un archivo registrado en Atlas.
 - `family_file_revision_link` devuelve la dirección de esa revisión en su aplicación de origen.
