@@ -17,6 +17,24 @@ from kafka_hoard.workshop.printcraft import load_manifest
 from kafka_hoard.hoard_link.agentkit import AppError
 
 
+def test_prepare_dossier_accepts_the_first_delivered_document(svc, monkeypatch):
+    prepared = tool(svc, "kafka_dossier_prepare", question="  Demonstration  meeting  ", lang="en")
+    dossier = prepared["id"]
+    assert prepared["reference"]["uri"] == f"hoard://kafka/dossier/{dossier}"
+    status = tool(svc, "kafka_dossier_status", dossier=dossier)["status"]
+    assert status["sources"] == [] and status["question"] == "Demonstration meeting"
+    content = b"Agree on the fictional exhibit layout."
+    monkeypatch.setattr(svc.engine, "_revision_file", lambda asset: (content, "meeting.txt"))
+    receipt = tool(svc, "archive_revision", request_id="first-document", flow_id="sample",
+                   origin={"uri": "hoard://talos/digest/sample", "revision": "1"}, scope={"sphere": "work"},
+                   project={"uri": "hoard://atlas/project/sample", "revision": "1"},
+                   payload={"dossier": prepared["reference"], "citations": [],
+                            "rendered": {"file": {"uri": "hoard://atlas/file/sample", "revision": "1"}, "mime": "text/plain",
+                                         "sha256": hashlib.sha256(content).hexdigest(), "size_bytes": len(content)}})
+    assert receipt["result"]["uri"].startswith("hoard://kafka/document/")
+    assert len(tool(svc, "kafka_dossier_status", dossier=dossier)["status"]["sources"]) == 1
+
+
 def test_archive_revision_preserves_two_delivered_versions(svc, monkeypatch):
     seed_doc = tool(svc, "doc_add_text", title="Sample agenda", text="Review the demonstration diagram.")["documents"][0]["id"]
     dossier = tool(svc, "kafka_dossier", question="When is the diagram review?", doc_ids=[seed_doc])["id"]

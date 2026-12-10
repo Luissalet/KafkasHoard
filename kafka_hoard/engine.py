@@ -1789,6 +1789,14 @@ class Engine:
         doc = self.store.find_document(doc_id)
         return doc, (self.store.pages(doc_id) if doc else [])
 
+    def prepare_dossier(self, question: str, lang: str) -> dict:
+        question = " ".join(question.split())
+        if not question:
+            raise KafkaError("invalid", "Write a question or title for the dossier.")
+        return self.store.create_dossier(
+            question=question, lang=lang, sources=[], **dossier_mod.assemble({}, lang, self.clock()),
+        )
+
     def dossier_build(self, question: str, doc_ids: Optional[list[str]] = None, *, lang: str = "es", max_passages: int = 6) -> dict[str, Any]:
         question = " ".join((question or "").split())
         if len(question) < 3:
