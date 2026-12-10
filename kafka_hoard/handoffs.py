@@ -78,6 +78,10 @@ class DeadlineProof(BaseModel):
     occurrence: str = Field("", description="Due date of the occurrence. Defaults to the deadline's current date.")
 
 
+class CompleteDeadlineProof(DeadlineProof):
+    occurrence: str = Field(description="Exact due date of the occurrence to complete in YYYY-MM-DD format.")
+
+
 class DocumentDispatch(BaseModel):
     doc: str = Field(description="ID of the filed document to send.")
     project: Ref

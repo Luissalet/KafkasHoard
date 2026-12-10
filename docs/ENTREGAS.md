@@ -54,6 +54,8 @@ Al elegir un expediente en **Entregas de la familia**, **Plazos del expediente**
 
 En **Plazos**, **Justificantes** permite guardar el documento que acredita un vencimiento, con su fecha y página. El enlace abre esa página y permite regresar al plazo.
 
+**Guardar y completar** registra el justificante y cierra el vencimiento elegido. Cuando el plazo es recurrente, el justificante conserva la fecha atendida y el plazo pasa a la siguiente ocurrencia.
+
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
 - `archive_family_file` archiva directamente la revisión elegida de un archivo registrado en Atlas.
 - `family_file_revision_link` devuelve la dirección de esa revisión en su aplicación de origen.
@@ -73,6 +75,7 @@ En **Plazos**, **Justificantes** permite guardar el documento que acredita un ve
 - `deadline_from_agreement` crea o actualiza el plazo de un acuerdo citado.
 - `deadline_from_citation` crea un plazo manual con su cita de origen y devuelve la referencia del plazo.
 - `deadline_add_proof` y `deadline_list_proofs` guardan y recuperan los justificantes de un plazo por fecha y página.
+- `deadline_complete_with_proof` registra el justificante y completa la ocurrencia indicada.
 - `document_send_study_passages` envía una lista de pasajes con sus páginas. `document_attach_to_application` envía la referencia del documento y su propósito.
 - `family_delivery_get` recupera el resultado por identificador de petición. `family_delivery_history` permite consultar las entregas por documento, plazo o expediente.
 - `family_pending_deliveries` lista los envíos pendientes. `family_pending_retry` intenta completarlos con el documento y el destino registrados.
