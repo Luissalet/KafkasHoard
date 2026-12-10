@@ -241,6 +241,19 @@ class FamilySearchArgs(BaseModel):
     offset: int = Field(0, description="Number of earlier results to skip.")
 
 
+class SearchPresetArea(BaseModel):
+    area: Literal["documents"] = Field("documents", description="Search view that owns these saved searches.")
+
+
+class SaveSearchPresetArgs(SearchPresetArea):
+    name: str = Field(description="Name shown in the saved-search list. Saving under the same name replaces its filters.")
+    parameters: dict[str, str] = Field(description="Search text and filters used by this view.")
+
+
+class RemoveSearchPresetArgs(BaseModel):
+    id: str = Field(description="ID returned by search_presets_list.")
+
+
 class PublishDocumentArgs(BaseModel):
     doc: str = Field(description="ID of the filed document to index in the family memory.")
 
@@ -844,6 +857,18 @@ def _search_rows(svc: Services, hits: list[dict[str, Any]]) -> list[dict[str, An
 
 def run_family_search(svc: Services, a: FamilySearchArgs) -> dict:
     return svc.engine.search_family(a.query, a.sphere, a.offset)
+
+
+def run_search_presets(svc: Services, a: SearchPresetArea) -> dict:
+    return {"searches": svc.store.search_presets(a.area)}
+
+
+def run_save_search_preset(svc: Services, a: SaveSearchPresetArgs) -> dict:
+    return svc.engine.save_search_preset(a.area, a.name, a.parameters)
+
+
+def run_remove_search_preset(svc: Services, a: RemoveSearchPresetArgs) -> dict:
+    return svc.engine.remove_search_preset(a.id)
 
 
 def run_publish_document(svc: Services, a: PublishDocumentArgs) -> dict:
@@ -1713,6 +1738,17 @@ TOOLS: list[Tool] = [
                              "Returns page links and a result count from the central memory.",
                              "buscar otras apps, memoria de la familia, localizar una fuente"),
          FamilySearchArgs, _ann(True), run_family_search),
+    Tool("search_presets_list", _d("List the searches saved in a search view. Ver búsquedas guardadas.",
+         "Returns each name and the search parameters to apply again.", "consultas guardadas, ver búsquedas, favoritos de búsqueda"),
+         SearchPresetArea, _ann(True), run_search_presets),
+    Tool("search_preset_save", _d("Save a named search and its filters. Guardar una búsqueda.",
+         "Saving the same name in the same view keeps the saved search ID and updates its filters.",
+         "guardar consulta, fijar búsqueda, actualizar búsqueda guardada"),
+         SaveSearchPresetArgs, _ann(False, idempotent=True), run_save_search_preset),
+    Tool("search_preset_remove", _d("Remove a search from the saved list. Quitar una búsqueda guardada.",
+         "Removes the saved filters. The documents and deadlines stay in their views.",
+         "quitar consulta guardada, retirar búsqueda de favoritos"),
+         RemoveSearchPresetArgs, _ann(False, idempotent=True), run_remove_search_preset),
     Tool("document_publish_memory", _d("Index a filed document and its pages in the family memory. Publicar documento.",
                                        "Uses the same document URI and page locators as the family importer.",
                                        "publicar en memoria, indexar paginas, actualizar memoria"),

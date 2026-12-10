@@ -16,6 +16,7 @@ import MemoryPublish from "../components/MemoryPublish.jsx";
 import DossierWorkspace from "../components/DossierWorkspace.jsx";
 import DocumentComparison, { comparisonLabel } from "../components/DocumentComparison.jsx";
 import DocumentProofDeadlines from "../components/DocumentProofDeadlines.jsx";
+import SearchPresets from "../components/SearchPresets.jsx";
 import { Empty, ErrorBox, Field, Icon, ICONS, useLoad } from "../components/ui.jsx";
 import { DOC_KINDS } from "../meta.js";
 import Detalle from "./Detalle.jsx";
@@ -35,6 +36,11 @@ function useDebounced(value, ms = 250) {
   const [v, setV] = useState(value);
   useEffect(() => { const id = setTimeout(() => setV(value), ms); return () => clearTimeout(id); }, [value, ms]);
   return v;
+}
+
+function documentSearchHref({ q, kind, year, state }) {
+  const params = new URLSearchParams(Object.entries({ q, kind, year, state }).filter(([, value]) => value));
+  return params.size ? `#/documentos?${params}` : "#/documentos";
 }
 
 function List({ query }) {
@@ -134,6 +140,7 @@ function List({ query }) {
           </select>
         </Field>
       </div>
+      <SearchPresets area="documents" parameters={{ q: q.trim(), kind, year, state }} href={documentSearchHref} />
       <details>
         <summary className="btn btn-sm inline-flex min-h-11 cursor-pointer">
           <Icon d={ICONS.plus} size={14} />{lang === "en" ? "Add document" : "Añadir documento"}

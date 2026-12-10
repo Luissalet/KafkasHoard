@@ -473,6 +473,16 @@ class Engine:
                 index.setdefault((ref["uri"], ref["revision"]), result)
         return index
 
+    def save_search_preset(self, area: str, name: str, parameters: dict[str, str]) -> dict:
+        name = " ".join(name.split())
+        if not name:
+            raise KafkaError("invalid", "Give the saved search a name.")
+        return self.store.save_search_preset(area, name, parameters)
+
+    def remove_search_preset(self, preset_id: str) -> dict:
+        self.store.remove_search_preset(preset_id)
+        return {"removed": preset_id}
+
     def search_family(self, query: str, sphere: str, offset: int) -> dict:
         if not query.strip():
             return {"hits": [], "total": 0, "offset": 0, "next_offset": None, "previous_offset": None}

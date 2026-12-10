@@ -171,6 +171,29 @@ class Store:
     def delete_dossier(self, did: str) -> None:
         self.db.execute("DELETE FROM dossiers WHERE id = ?", (did,))
 
+    def save_search_preset(self, area: str, name: str, parameters: dict[str, str]) -> dict[str, Any]:
+        with self.db.transaction():
+            now = self.clock()
+            self.db.execute(
+                "INSERT INTO saved_searches(id, area, name, parameters, updated_ts) VALUES (?, ?, ?, ?, ?) "
+                "ON CONFLICT(area, name) DO UPDATE SET parameters = excluded.parameters, updated_ts = excluded.updated_ts",
+                (new_id("search", now), area, name, _enc(parameters), now),
+            )
+            row = self.db.one("SELECT id, area, name, parameters FROM saved_searches WHERE area = ? AND name = ?", (area, name))
+            return {**dict(row), "parameters": json.loads(row["parameters"])}
+
+    def search_presets(self, area: str) -> list[dict[str, Any]]:
+        return [
+            {**dict(row), "parameters": json.loads(row["parameters"])}
+            for row in self.db.query(
+                "SELECT id, area, name, parameters FROM saved_searches WHERE area = ? ORDER BY updated_ts DESC, name COLLATE NOCASE",
+                (area,),
+            )
+        ]
+
+    def remove_search_preset(self, preset_id: str) -> None:
+        self.db.execute("DELETE FROM saved_searches WHERE id = ?", (preset_id,))
+
     def family_delivery(self, request_id: str) -> dict[str, Any] | None:
         row = self.db.one("SELECT fingerprint, response FROM family_deliveries WHERE request_id = ?", (request_id,))
         return {"fingerprint": row["fingerprint"], "response": json.loads(row["response"])} if row else None
