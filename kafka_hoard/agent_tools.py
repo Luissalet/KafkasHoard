@@ -916,6 +916,10 @@ def run_send_document_originals(svc: Services, a: handoffs.SendDocumentOriginals
     return svc.engine.send_document_originals(a)
 
 
+def run_family_projects(svc: Services, a: Empty) -> dict:
+    return svc.engine.family_projects()
+
+
 def run_add_dossier_sources(svc: Services, a: AddDossierSourcesArgs) -> dict:
     row = svc.engine.add_dossier_sources(a.dossier, a.doc_ids)
     return {"id": row["id"], "source_ids": [source["doc_id"] for source in row["sources"]]}
@@ -1537,6 +1541,10 @@ TOOLS: list[Tool] = [
                                        "The origin and agreement key keep the same deadline when the due date is corrected.",
                                        "acta, acuerdo, corregir fecha, plazo pendiente"),
          handoffs.DeadlineFromAgreement, _ann(False, idempotent=True), run_deadline_from_agreement),
+    Tool("family_projects", _d("List available family projects with their addresses. Elegir un proyecto de la familia.",
+         "Lists active projects by name and address for sending originals or dossier packages.",
+         "seleccionar proyecto, catálogo de proyectos, destino del envío"),
+         Empty, _ann(True, open_world=True), run_family_projects),
     Tool("document_send_originals", _d("Send filed originals to a project as individual files. Enviar originales a un proyecto.",
          "Keeps a separate result and receipt per document. Repeating the same original in the same project resumes or reuses its upload.",
          "enviar varios documentos, copiar originales, guardar archivos en un proyecto"),

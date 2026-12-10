@@ -3,15 +3,16 @@ import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { RefLink, useReferenceLinks } from "./FamilyHistory.jsx";
 import { familySearchHref } from "./FamilySearch.jsx";
-import { Busy, Field, useBusy } from "./ui.jsx";
+import ProjectPicker from "./ProjectPicker.jsx";
+import { Busy, useBusy } from "./ui.jsx";
 
 const labels = {
-  es: { originals: "Enviar originales a un proyecto", project: "Dirección del proyecto", send: "Enviar originales",
+  es: { originals: "Enviar originales a un proyecto", send: "Enviar originales",
     sent: "Archivo guardado", open: "Abrir archivo", no_original: "El documento no tiene un original disponible.",
     missing: "El documento ya no está en el archivo.", failed: "Envío pendiente. Puedes reintentarlo.",
     memory: "Publicar selección en la memoria", publish: "Publicar selección", indexed: "Documento publicado",
     find: "Buscar en la memoria", memoryFailed: "Publicación pendiente. Puedes reintentarla." },
-  en: { originals: "Send originals to a project", project: "Project address", send: "Send originals",
+  en: { originals: "Send originals to a project", send: "Send originals",
     sent: "File saved", open: "Open file", no_original: "The document has no available original.",
     missing: "The document is no longer in the archive.", failed: "Upload incomplete. You can retry it.",
     memory: "Publish selection to memory", publish: "Publish selection", indexed: "Document published",
@@ -55,18 +56,17 @@ function SendOriginals({ documents }) {
   const { t, lang } = useApp();
   const copy = labels[lang] || labels.es;
   const [project, setProject] = useState("");
+  const [opened, setOpened] = useState(false);
   const { items, reset, busy, retrying, start } = useSelectionAction(documents, "document_send_originals");
   const send = (event) => {
     event.preventDefault();
     start({ project: { uri: project.trim(), revision: "current" } });
   };
   return (
-    <details className="panel panel-tight space-y-2">
+    <details className="panel panel-tight space-y-2" onToggle={(event) => { if (event.currentTarget.open) setOpened(true); }}>
       <summary className="cursor-pointer font-semibold">{copy.originals}</summary>
       <form className="space-y-2" onSubmit={send}>
-        <Field label={copy.project}>
-          <input className="field" value={project} onChange={(event) => { setProject(event.target.value); reset(); }} required disabled={busy} />
-        </Field>
+        <ProjectPicker opened={opened} value={project} onChange={(value) => { setProject(value); reset(); }} disabled={busy} />
         <Busy className="btn btn-sm" type="submit" busy={busy}>{retrying ? t("retry") : copy.send}</Busy>
       </form>
       <BatchResults items={items} documents={documents} summarize={(item) =>

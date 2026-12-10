@@ -34,6 +34,8 @@ Desde un fragmento completo de una sola página de la comparación, puedes crear
 
 Al seleccionar documentos, **Enviar originales a un proyecto** guarda los archivos individuales en Atlas. El resultado de cada archivo enlaza con su copia en el proyecto y queda en el historial del documento. Los envíos interrumpidos se pueden reintentar desde la selección.
 
+El envío de originales y de paquetes permite elegir un proyecto del catálogo por su nombre o escribir su dirección.
+
 **Publicar selección en la memoria** envía los documentos seleccionados con sus páginas. Puedes abrir el resultado de cada publicación en el buscador familiar y reintentar los documentos pendientes.
 
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
@@ -43,6 +45,7 @@ Al seleccionar documentos, **Enviar originales a un proyecto** guarda los archiv
 - `document_publish_memory` publica o actualiza el documento, sus páginas y sus datos de búsqueda.
 - `documents_publish_memory` publica varios documentos y devuelve un resultado por cada uno.
 - `document_send_originals` guarda una selección como archivos originales individuales y devuelve el resultado de cada documento.
+- `family_projects` devuelve los nombres y direcciones de los proyectos disponibles para esos envíos.
 - `kafka_dossier_prepare` crea un expediente vacío y devuelve su dirección.
 - `kafka_dossier_add_sources` añade documentos archivados a un expediente que ya existe.
 - `kafka_dossier_add_citation` guarda una cita en un expediente y conserva su localizador de origen.

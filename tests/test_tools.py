@@ -22,6 +22,15 @@ from kafka_hoard.workshop.printcraft import load_manifest
 from kafka_hoard.hoard_link.agentkit import AppError
 
 
+def test_family_projects_gives_the_same_addresses_the_sender_uses(svc, monkeypatch):
+    def projects(app, name, args):
+        assert (app, name, args) == ("atlas", "atlas_projects", {"state": "active"})
+        return {"ok": True, "result": {"projects": [{"id": "sample", "name": "Fictional display", "goal": "Example"}]}}
+
+    monkeypatch.setattr(svc.engine, "_fcall", projects)
+    assert tool(svc, "family_projects")["projects"] == [{"name": "Fictional display", "uri": "hoard://atlas/project/sample"}]
+
+
 def test_publish_selection_retries_only_the_unpublished_document(svc, monkeypatch):
     a = tool(svc, "doc_add_text", title="First sample", text="The first sample has one searchable page.")["documents"][0]["id"]
     b = tool(svc, "doc_add_text", title="Second sample", text="The second sample has one searchable page.")["documents"][0]["id"]
