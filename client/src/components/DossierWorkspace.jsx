@@ -1,16 +1,20 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
-import FamilyHistory, { historyLabels } from "./FamilyHistory.jsx";
+import FamilyHistory, { historyLabels, RefLink, useReferenceLinks } from "./FamilyHistory.jsx";
 import { Busy, ErrorBox, Field, useBusy, useLoad } from "./ui.jsx";
 
 const labels = {
   es: { prepare: "Preparar expediente", question: "Título o pregunta", choose: "Expediente", all: "Todas las entregas", loading: "Cargando expedientes…",
     address: "Dirección del expediente", open: "Abrir expediente", empty: "El expediente está preparado para recibir su primera fuente.",
-    download: "Descargar ZIP", ready: "Volver a descargar el paquete" },
+    download: "Descargar ZIP", ready: "Volver a descargar el paquete", send: "Guardar en un proyecto",
+    project: "Dirección del proyecto", sent: "Paquete guardado", openFile: "Abrir archivo",
+    interrupted: "No se completó el envío. Pulsa Reintentar para continuar." },
   en: { prepare: "Prepare dossier", question: "Title or question", choose: "Dossier", all: "All deliveries", loading: "Loading dossiers…",
     address: "Dossier address", open: "Open dossier", empty: "The dossier is ready to receive its first source.",
-    download: "Download ZIP", ready: "Download the package again" },
+    download: "Download ZIP", ready: "Download the package again", send: "Save to a project",
+    project: "Project address", sent: "Package saved", openFile: "Open file",
+    interrupted: "The upload did not finish. Select Retry to continue." },
 };
 
 function choose(dossier) {
@@ -30,6 +34,41 @@ function DownloadDossier({ id, copy }) {
       <Busy className="btn btn-sm" busy={busy.download} onClick={download}>{copy.download}</Busy>
       {artifact && <a className="btn-link" href={artifact.download_url}>{copy.ready}</a>}
     </>
+  );
+}
+
+function SendDossier({ id, copy }) {
+  const { t, lang, changed } = useApp();
+  const [project, setProject] = useState("");
+  const [result, setResult] = useState(null);
+  const [busy, run] = useBusy();
+  const resultNode = useRef(null);
+  useReferenceLinks(resultNode, result, lang);
+
+  const send = (event) => {
+    event.preventDefault();
+    if (!project.trim()) return;
+    run("send", async () => {
+      const saved = await api.call("kafka_dossier_send_package", { dossier: id, project: { uri: project.trim(), revision: "current" } });
+      setResult(saved);
+      if (saved.status === "done") changed();
+    });
+  };
+  return (
+    <details className="space-y-2">
+      <summary className="font-semibold">{copy.send}</summary>
+      <form className="space-y-2" onSubmit={send}>
+        <Field label={copy.project}>
+          <input className="field" value={project} onChange={(event) => { setProject(event.target.value); setResult(null); }} required />
+        </Field>
+        <Busy className="btn btn-primary" type="submit" busy={busy.send}>{result?.status === "failed" ? t("retry") : copy.send}</Busy>
+      </form>
+      {result && <div ref={resultNode} role="status" className="flex flex-wrap gap-2">
+        {result.status === "done"
+          ? <><span>{copy.sent}</span><RefLink reference={result.result}>{copy.openFile}</RefLink></>
+          : <p>{copy.interrupted}</p>}
+      </div>}
+    </details>
   );
 }
 
@@ -95,6 +134,7 @@ export default function DossierWorkspace({ dossier }) {
             <a className="btn btn-sm" href={`#/expedientes/${encodeURIComponent(selected.id)}`}>{copy.open}</a>
             <DownloadDossier key={selected.id} id={selected.id} copy={copy} />
           </div>
+          <SendDossier key={`send:${selected.id}`} id={selected.id} copy={copy} />
         </section>
       )}
       <FamilyHistory key={dossier} dossier={dossier} showEmpty />

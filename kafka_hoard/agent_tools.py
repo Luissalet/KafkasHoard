@@ -868,6 +868,10 @@ def run_dossier_package(svc: Services, a: DossierPackageArgs) -> dict:
     return {**artifact, "name": path.name, "download_url": "/api/workshop/file?" + urlencode({"path": str(path)})}
 
 
+def run_send_dossier_package(svc: Services, a: handoffs.SendDossierPackage) -> dict:
+    return svc.engine.send_dossier_package(a)
+
+
 def run_archive_revision(svc: Services, a: handoffs.ArchiveRevision) -> dict:
     return svc.engine.archive_revision(a)
 
@@ -1437,6 +1441,10 @@ TOOLS: list[Tool] = [
                                     "Returns a ZIP download with an index and the exact family references.",
                                     "expediente comprimido, descargar originales, exportar expediente"),
          DossierPackageArgs, _ann(False, idempotent=False), run_dossier_package),
+    Tool("kafka_dossier_send_package", _d("Save the dossier package to an existing project. Guardar expediente en un proyecto.",
+                                         "Uploads the archive in resumable blocks and saves the file address confirmed by the project.",
+                                         "enviar expediente, guardar zip en proyecto"),
+         handoffs.SendDossierPackage, _ann(False, idempotent=True, open_world=True), run_send_dossier_package),
     Tool("archive_revision", _d("File a delivered revision and its citations in an existing dossier. Archivar revision.",
                                "Reads the exact file revision from Atlas, files it as a native document and adds its sources to the dossier.",
                                "acta revisada, archivar anexo, guardar revision"),

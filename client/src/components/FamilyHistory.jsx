@@ -8,11 +8,13 @@ export const historyLabels = {
   es: { title: "Entregas de la familia", source: "Abrir origen", previous: "Versión anterior", result: "Abrir resultado",
     dossier: "Abrir expediente", view: "Ver entregas del expediente", quote: "Abrir cita", loading: "Cargando entregas…",
     empty: "Todavía no hay entregas.", revision: "Revisión", due: "Vencimiento de esta revisión",
-    study: "Pasaje enviado a un cuaderno", application: "Documento adjuntado a una candidatura", agreements: "Acuerdo y revisiones" },
+    study: "Pasaje enviado a un cuaderno", application: "Documento adjuntado a una candidatura", agreements: "Acuerdo y revisiones",
+    package: "Paquete guardado en un proyecto", project: "Abrir proyecto" },
   en: { title: "Family deliveries", source: "Open source", previous: "Previous revision", result: "Open result",
     dossier: "Open dossier", view: "View dossier deliveries", quote: "Open citation", loading: "Loading deliveries…",
     empty: "There are no deliveries yet.", revision: "Revision", due: "Due date in this revision",
-    study: "Passage sent to a notebook", application: "Document attached to a job application", agreements: "Agreement and revisions" },
+    study: "Passage sent to a notebook", application: "Document attached to a job application", agreements: "Agreement and revisions",
+    package: "Package saved to a project", project: "Open project" },
 };
 
 function localHref(ref) {
@@ -65,7 +67,7 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
         const { origin, payload } = request;
         const dossierId = payload.dossier?.uri.split("/").pop();
         const quotes = payload.agreement ? [payload.agreement] : (payload.citations || payload.passages || []);
-        const headings = { study_import_passages: copy.study, application_attach_record: copy.application };
+        const headings = { study_import_passages: copy.study, application_attach_record: copy.application, dossier_package_upload: copy.package };
         return (
           <article className="panel space-y-2" key={request.request_id}>
             <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -74,6 +76,7 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
               <RefLink reference={response.result}>{copy.result}</RefLink>
               <RefLink reference={payload.previous}>{copy.previous}</RefLink>
               <RefLink reference={payload.dossier}>{copy.dossier}</RefLink>
+              <RefLink reference={payload.project}>{copy.project}</RefLink>
               {dossierId && !dossier && <a href={`#/documentos?entregas=${encodeURIComponent(dossierId)}`}>{copy.view}</a>}
             </header>
             {payload.due && <p className="help">{copy.due} <time dateTime={payload.due}>{payload.due}</time></p>}
