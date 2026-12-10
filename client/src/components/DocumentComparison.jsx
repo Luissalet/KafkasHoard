@@ -9,13 +9,13 @@ const labels = {
     loading: "Comparando documentos…", pick: "Selecciona dos documentos en el archivo.",
     same: "El texto archivado coincide.", incomplete: "La comparación tiene páginas con texto sin extraer.",
     unknown: "El texto disponible no permite determinar si las versiones coinciden.", page: "Página",
-    count: "Cambios", first: "Primeros cambios", next: "Siguientes cambios", clipped: "Fragmento abreviado",
+    count: "Cambios", first: "Primeros cambios", next: "Siguientes cambios", clipped: "Fragmento abreviado", backToDossier: "Volver al expediente",
     change: { insert: "Texto añadido", delete: "Texto eliminado", replace: "Texto modificado" } },
   en: { title: "Compare documents", before: "Before", after: "After", swap: "Swap versions",
     loading: "Comparing documents…", pick: "Select two documents in the archive.",
     same: "The archived text matches.", incomplete: "Some pages have no extracted text.",
     unknown: "The available text is insufficient to determine if the versions match.", page: "Page",
-    count: "Changes", first: "First changes", next: "Next changes", clipped: "Shortened excerpt",
+    count: "Changes", first: "First changes", next: "Next changes", clipped: "Shortened excerpt", backToDossier: "Back to dossier",
     change: { insert: "Added text", delete: "Removed text", replace: "Changed text" } },
 };
 
@@ -52,14 +52,15 @@ export default function DocumentComparison({ query }) {
   const back = query.get("vuelta") || "";
   const dossier = query.get("expediente") || "";
   const selected = before && after;
-  const returnHref = back ? `#/documentos?${new URLSearchParams(back)}` : "#/documentos";
+  const returnHref = dossier ? `#/documentos?entregas=${encodeURIComponent(dossier)}`
+    : back ? `#/documentos?${new URLSearchParams(back)}` : "#/documentos";
   const { data, error, loading, reload } = useLoad(
     () => selected ? api.call("doc_compare", { before, after, offset }) : Promise.resolve(null),
     [before, after, offset],
   );
   return (
     <div className="space-y-4">
-      <a className="btn btn-sm" href={returnHref}>{t("nav_documents")}</a>
+      <a className="btn btn-sm" href={returnHref}>{dossier ? copy.backToDossier : t("nav_documents")}</a>
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h1>{copy.title}</h1>
         {selected && <a className="btn btn-sm" href={comparisonHref(after, before, { back, dossier })}>{copy.swap}</a>}

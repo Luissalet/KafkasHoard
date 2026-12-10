@@ -28,6 +28,8 @@ En **Documentos**, **Añadir documento** reúne la subida de archivos, el pegado
 
 Selecciona dos documentos y pulsa **Comparar documentos** para ver el texto añadido, eliminado o modificado. Cada fragmento abre la página de su versión. La dirección conserva el par y la posición en los resultados.
 
+En las entregas del expediente, **Comparar con la revisión anterior** abre el par archivado que identificó la aplicación de origen. El enlace aparece cuando las dos revisiones exactas están disponibles en ese expediente.
+
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
 - `archive_family_file` archiva directamente la revisión elegida de un archivo registrado en Atlas.
 - `family_file_revision_link` devuelve la dirección de esa revisión en su aplicación de origen.
