@@ -6,6 +6,8 @@ Usa **Preparar expediente** para dar de alta un expediente antes de tener el pri
 
 También puedes seleccionar documentos ya archivados en **Documentos** y añadirlos a un expediente existente sin duplicar sus fuentes.
 
+**Archivar desde Atlas** trae a Documentos el original que corresponde a una dirección de archivo. Deja la revisión vacía para traer la versión actual. La ficha archivada conserva el origen y la revisión que recibió.
+
 **Descargar ZIP** reúne el índice, los originales archivados, el texto extraído, las citas y el historial de revisiones. Desde el índice puedes abrir las fuentes disponibles y leer los pasajes citados y el vencimiento de cada acuerdo.
 
 **Guardar en un proyecto** envía ese mismo ZIP a Atlas. Indica la dirección del proyecto. Si se interrumpe el envío, vuelve a pulsar **Reintentar**. El historial conserva el archivo confirmado y permite abrirlo desde el expediente.
@@ -15,6 +17,7 @@ Desde la ficha de un documento, **Enviar a otra aplicación** permite selecciona
 Desde **Plazos → Buscar plazos**, abre un plazo recibido de un acta para ver el acuerdo y sus revisiones. Cada entrega conserva la fecha y la cita correspondientes. Si el acta corrige la fecha y mantiene la clave del acuerdo, el plazo conserva su dirección. La cita abre la página del documento o el localizador que admite la aplicación de origen.
 
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
+- `archive_family_file` archiva directamente la revisión elegida de un archivo registrado en Atlas.
 - `kafka_dossier_prepare` crea un expediente vacío y devuelve su dirección.
 - `kafka_dossier_add_sources` añade documentos archivados a un expediente que ya existe.
 - `kafka_dossier_package` devuelve la descarga del paquete y su huella.

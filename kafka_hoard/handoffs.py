@@ -48,6 +48,11 @@ class ArchiveRevision(Delivery):
     payload: RevisionPayload
 
 
+class ArchiveFamilyFile(BaseModel):
+    uri: str = Field(description="Address hoard://atlas/file/... of the registered original.")
+    revision: str | None = Field(None, description="Exact Atlas revision or sequence number. Defaults to the current revision.")
+
+
 class AgreementPayload(BaseModel):
     key: str = Field(description="Stable identifier of this agreement within the originating record.")
     agreement: Quote

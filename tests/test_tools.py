@@ -22,6 +22,32 @@ from kafka_hoard.workshop.printcraft import load_manifest
 from kafka_hoard.hoard_link.agentkit import AppError
 
 
+def test_archive_family_file_keeps_exact_revision_and_replays(svc, monkeypatch):
+    uri = "hoard://atlas/file/sample"
+    versions = {"1": b"The sample display opens in April.", "2": b"The sample display opens in May."}
+    downloads = []
+
+    def metadata(app, name, args):
+        assert (app, name, args["file_id"]) == ("atlas", "atlas_file_revision", "sample")
+        payload = versions[args.get("revision") or "2"]
+        revision = "sha256:" + hashlib.sha256(payload).hexdigest()
+        return {"ok": True, "result": {"ref": {"uri": uri, "revision": revision}, "state": "available", "size_bytes": len(payload)}}
+
+    def download(asset):
+        downloads.append(asset.file.revision)
+        payload = next(data for data in versions.values() if hashlib.sha256(data).hexdigest() == asset.sha256)
+        return payload, "sample-letter.txt"
+
+    monkeypatch.setattr(svc.engine, "_fcall", metadata)
+    monkeypatch.setattr(svc.engine, "_revision_file", download)
+    first = tool(svc, "archive_family_file", uri=uri + "?revision=1")
+    assert tool(svc, "archive_family_file", uri=uri, revision="1") == first
+    latest = tool(svc, "archive_family_file", uri=uri)
+    assert latest["result"]["uri"] != first["result"]["uri"] and len(downloads) == 2
+    record = tool(svc, "family_delivery_history", uri=first["result"]["uri"])["deliveries"][0]
+    assert record["request"]["origin"] == {"uri": uri, "revision": downloads[0]}
+
+
 def test_prepare_dossier_accepts_the_first_delivered_document(svc, monkeypatch):
     prepared = tool(svc, "kafka_dossier_prepare", question="  Demonstration  meeting  ", lang="en")
     dossier = prepared["id"]

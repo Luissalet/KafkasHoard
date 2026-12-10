@@ -7,6 +7,7 @@ import TextIntake from "../components/TextIntake.jsx";
 import SelectionDossier from "../components/SelectionDossier.jsx";
 import FamilyHistory, { historyLabels } from "../components/FamilyHistory.jsx";
 import FamilySend from "../components/FamilySend.jsx";
+import FamilyFileIntake from "../components/FamilyFileIntake.jsx";
 import DossierWorkspace from "../components/DossierWorkspace.jsx";
 import { Empty, ErrorBox, Field, useLoad } from "../components/ui.jsx";
 import { DOC_KINDS } from "../meta.js";
@@ -106,6 +107,7 @@ function List({ query }) {
       </div>
       <UploadZone compact />
       <TextIntake />
+      <FamilyFileIntake />
       {selected.length > 0 && <SelectionDossier documents={selected} onRemove={toggle} />}
       {pending && <p className="help" role="status">{lang === "en" ? "Loading documents…" : "Cargando documentos…"}</p>}
       {!pending && error && (

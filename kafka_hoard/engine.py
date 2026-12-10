@@ -25,7 +25,7 @@ from datetime import date, datetime, timedelta
 from email.utils import parseaddr
 from pathlib import Path
 from typing import Any, Callable, Optional
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import httpx
 
@@ -483,6 +483,40 @@ class Engine:
         if len(data) != asset.size_bytes or sha256_of(data) != asset.sha256.lower():
             raise KafkaError("revision_unavailable", "The downloaded bytes differ from the requested revision.")
         return bytes(data), result.get("filename") or file_id
+
+    def archive_family_file(self, request: handoffs.ArchiveFamilyFile) -> dict:
+        address = urlsplit(request.uri)
+        requested = request.revision or parse_qs(address.query).get("revision", [None])[0]
+        supplied = handoffs.Ref(uri=request.uri, revision=requested or "")
+        file_id = handoffs.record_id(supplied, "atlas", "file")
+        args = {"file_id": file_id, **({"revision": requested} if requested else {})}
+        metadata = self._unwrap(self._fcall("atlas", "atlas_file_revision", args))
+        if not metadata.get("ok"):
+            raise KafkaError("source_unavailable", "The file provider did not answer.")
+        if metadata.get("state") != "available":
+            raise KafkaError("revision_unavailable", "The requested file revision is unavailable.")
+        origin = handoffs.Ref.model_validate(metadata["ref"])
+        fingerprint = sha256_of(f"{origin.uri}\n{origin.revision}".encode())
+        request_id = f"kafka-file-{fingerprint}"
+        if replay := self._delivery_replay(request_id, fingerprint):
+            return replay
+        asset = handoffs.Asset(file=origin, size_bytes=metadata["size_bytes"],
+                               sha256=origin.revision.removeprefix("sha256:"), mime="application/octet-stream")
+        data, filename = self._revision_file(asset)
+        with self.store.db.transaction():
+            if replay := self._delivery_replay(request_id, fingerprint):
+                return replay
+            archived = self.ingest_bytes(data, filename, source="upload", source_ref=origin.uri, quiet=True)
+            doc = archived["document"]
+            result = handoffs.Ref(uri=self.doc_ref(doc["id"]), revision=doc["file_sha"])
+            receipt = {"status": "done", "request_id": request_id, "result": result.model_dump(exclude_none=True),
+                       "outputs": [handoffs.Ref(uri=self.doc_ref(item["id"]), revision=item["file_sha"]).model_dump(exclude_none=True)
+                                   for item in archived["documents"] if item["id"] != doc["id"]],
+                       "details": {"created": archived["created"]}}
+            envelope = {"request_id": request_id, "origin": origin.model_dump(exclude_none=True),
+                        "payload": {"source_revision": origin.revision}}
+            self.store.save_family_delivery("atlas_file_archive", fingerprint, envelope, receipt, object_uri=result.uri)
+            return receipt
 
     def archive_revision(self, request: handoffs.ArchiveRevision) -> dict:
         operation = "archive_revision"
