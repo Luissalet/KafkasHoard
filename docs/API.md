@@ -615,6 +615,21 @@ Undo: no.
 |---|---|---|
 | `doc` (string) | yes | ID of the filed document to index in the family memory. |
 
+## `documents_publish_memory`
+
+Index a selection of filed documents with their pages. Publicar documentos en la memoria.
+
+Returns an independent result for each document. Keep successful results and retry those that report a failure.
+Sinónimos: publicar selección, indexar lote, memoria de varios documentos
+
+Annotations: idempotentHint, openWorldHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `doc_ids` (array) | yes | IDs of the filed documents to index in the family memory. |
+
 ## `doc_search`
 
 Full-text search over every page, with snippets and citations. Buscar en los documentos.

@@ -239,6 +239,10 @@ class PublishDocumentArgs(BaseModel):
     doc: str = Field(description="ID of the filed document to index in the family memory.")
 
 
+class PublishDocumentsArgs(BaseModel):
+    doc_ids: list[str] = Field(description="IDs of the filed documents to index in the family memory.")
+
+
 _KIND_ARG = f"Kind to file it as, when the caller knows it (e.g. manual for an instruction manual); kept like a user edit. One of {', '.join(M.KINDS)}."
 
 
@@ -809,6 +813,10 @@ def run_family_search(svc: Services, a: FamilySearchArgs) -> dict:
 
 def run_publish_document(svc: Services, a: PublishDocumentArgs) -> dict:
     return svc.engine.publish_document(a.doc)
+
+
+def run_publish_documents(svc: Services, a: PublishDocumentsArgs) -> dict:
+    return svc.engine.publish_documents(a.doc_ids)
 
 
 def run_doc_compare(svc: Services, a: DocCompareArgs) -> dict[str, Any]:
@@ -1573,6 +1581,10 @@ TOOLS: list[Tool] = [
                                        "Uses the same document URI and page locators as the family importer.",
                                        "publicar en memoria, indexar paginas, actualizar memoria"),
          PublishDocumentArgs, _ann(False, idempotent=True, open_world=True), run_publish_document),
+    Tool("documents_publish_memory", _d("Index a selection of filed documents with their pages. Publicar documentos en la memoria.",
+         "Returns an independent result for each document. Keep successful results and retry those that report a failure.",
+         "publicar selección, indexar lote, memoria de varios documentos"),
+         PublishDocumentsArgs, _ann(False, idempotent=True, open_world=True), run_publish_documents),
     Tool("doc_search", _d("Full-text search over every page, with snippets and citations. Buscar en los documentos.",
                           "Quote only what the snippets say and cite them as [d_id · p. N].",
                           "busca, encuentra, dónde pone, cuánto pagué, número de póliza, buscar en mis papeles"), SearchArgs, _ann(True), run_doc_search),

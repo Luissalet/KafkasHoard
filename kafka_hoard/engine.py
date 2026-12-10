@@ -477,6 +477,18 @@ class Engine:
         with self._memory_publish_lock:
             return self._publish_document(doc_id)
 
+    def publish_documents(self, doc_ids: list[str]) -> dict:
+        items = []
+        for doc_id in dict.fromkeys(doc_ids):
+            try:
+                result = self.publish_document(doc_id)
+            except KafkaError as error:
+                if error.code != "not_found":
+                    raise
+                result = {"status": "missing"}
+            items.append({"doc_id": doc_id, **result})
+        return {"items": items}
+
     def _publish_document(self, doc_id: str) -> dict:
         with self.store.db.lock:
             doc = self.store.document(doc_id)
