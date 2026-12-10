@@ -10,13 +10,13 @@ export const historyLabels = {
     empty: "Todavía no hay entregas.", revision: "Revisión", due: "Vencimiento de esta revisión",
     study: "Pasaje enviado a un cuaderno", application: "Documento adjuntado a una candidatura", agreements: "Acuerdo y revisiones",
     package: "Paquete guardado en un proyecto", project: "Abrir proyecto", atlas: "Original archivado desde Atlas",
-    memory: "Documento publicado en la memoria" },
+    memory: "Documento publicado en la memoria", sourceRevision: "Abrir revisión original" },
   en: { title: "Family deliveries", source: "Open source", previous: "Previous revision", result: "Open result",
     dossier: "Open dossier", view: "View dossier deliveries", quote: "Open citation", loading: "Loading deliveries…",
     empty: "There are no deliveries yet.", revision: "Revision", due: "Due date in this revision",
     study: "Passage sent to a notebook", application: "Document attached to a job application", agreements: "Agreement and revisions",
     package: "Package saved to a project", project: "Open project", atlas: "Original filed from Atlas",
-    memory: "Document published to memory" },
+    memory: "Document published to memory", sourceRevision: "Open original revision" },
 };
 
 function localHref(ref) {
@@ -69,6 +69,9 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
         const { origin, payload } = request;
         const dossierId = payload.dossier?.uri.split("/").pop();
         const quotes = payload.agreement ? [payload.agreement] : (payload.citations || payload.passages || []);
+        const sourceView = operation === "atlas_file_archive" && payload.source_revision
+          ? `/api/family/archive-source?${new URLSearchParams({ uri: origin.uri, revision: payload.source_revision })}`
+          : null;
         const headings = { study_import_passages: copy.study, application_attach_record: copy.application,
           dossier_package_upload: copy.package, atlas_file_archive: copy.atlas, memory_document_publish: copy.memory };
         return (
@@ -76,6 +79,7 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
             <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="font-semibold wrap-anywhere">{headings[operation] || `${copy.revision} ${origin.revision}`}</span>
               <RefLink reference={origin}>{copy.source}</RefLink>
+              {sourceView && <a href={sourceView} target="_blank" rel="noopener">{copy.sourceRevision}</a>}
               <RefLink reference={response.result}>{copy.result}</RefLink>
               <RefLink reference={payload.previous}>{copy.previous}</RefLink>
               <RefLink reference={payload.dossier}>{copy.dossier}</RefLink>
