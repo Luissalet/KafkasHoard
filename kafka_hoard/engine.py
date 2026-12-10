@@ -483,19 +483,22 @@ class Engine:
         self.store.remove_search_preset(preset_id)
         return {"removed": preset_id}
 
-    def search_family(self, query: str, sphere: str, offset: int, *, source_app: str = "", kind: str = "") -> dict:
+    def search_family(
+        self, query: str, sphere: str, offset: int, *, source_app: str = "", kind: str = "", order: str = "relevance",
+    ) -> dict:
         if not query.strip():
             return {"hits": [], "total": 0, "offset": 0, "next_offset": None, "previous_offset": None}
         page_size = 24
         scope = None if sphere == "all" else {"sphere": sphere}
         response = fam_know.recall(query.strip(), scope, limit=page_size, offset=offset, match="all",
                                   source_app=source_app or None, kinds=[kind] if kind else None, facets=["origin_app", "kind"],
+                                  dates=True, order=order, order_by="valid_from" if order == "recent" else None,
                                   options={"scope_mode": "all" if scope is None else "sphere"}, timeout_s=8)
         if not response.get("ok"):
             raise KafkaError("memory_unavailable", "The central memory could not return these results.", status=503)
         result = response["result"]
         hits = [
-            {**{key: hit.get(key) for key in ("uri", "title", "kind", "by_app", "locator", "snippet")},
+            {**{key: hit.get(key) for key in ("uri", "title", "kind", "by_app", "locator", "snippet", "valid_from")},
              "revision": hit.get("revision") or (hit.get("meta") or {}).get("revision")}
             for hit in result.get("hits", [])
         ]

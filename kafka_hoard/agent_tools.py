@@ -242,6 +242,7 @@ class FamilySearchArgs(BaseModel):
     offset: int = Field(0, description="Number of earlier results to skip.")
     source_app: str = Field("", description="Keep results from this application.")
     kind: str = Field("", description="Keep results of this memory kind.")
+    order: Literal["relevance", "recent"] = Field("relevance", description="Sort by relevance or newest source date.")
 
 
 class SearchPresetArea(BaseModel):
@@ -870,7 +871,7 @@ def _search_rows(svc: Services, hits: list[dict[str, Any]]) -> list[dict[str, An
 
 
 def run_family_search(svc: Services, a: FamilySearchArgs) -> dict:
-    return svc.engine.search_family(a.query, a.sphere, a.offset, source_app=a.source_app, kind=a.kind)
+    return svc.engine.search_family(a.query, a.sphere, a.offset, source_app=a.source_app, kind=a.kind, order=a.order)
 
 
 def run_search_presets(svc: Services, a: SearchPresetArea) -> dict:
