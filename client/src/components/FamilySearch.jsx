@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
+import { deadlineProofHref } from "../deadline-proof-route.js";
 import { useApp } from "../context.js";
 import { CitationDeadline, CitationDossier } from "./CitationActions.jsx";
 import { fileDetail, fileFromFamily } from "./FamilyFileIntake.jsx";
@@ -49,7 +50,7 @@ function FileProof({ hit, deadline, occurrence, copy }) {
       return;
     }
     changed();
-    window.location.hash = `#/?deadline=${encodeURIComponent(deadline)}`;
+    window.location.hash = deadlineProofHref(deadline);
   });
   return <Busy className="btn btn-sm" busy={busy.proof} onClick={attach}>{copy.proof}</Busy>;
 }
@@ -74,7 +75,7 @@ export default function FamilySearch({ query }) {
   const dossier = query.get("para") || "";
   const deadline = query.get("justificar") || "";
   const occurrence = query.get("vencimiento") || "";
-  const backHref = deadline ? `#/?deadline=${encodeURIComponent(deadline)}`
+  const backHref = deadline ? deadlineProofHref(deadline)
     : dossier ? `#/documentos?entregas=${encodeURIComponent(dossier)}`
     : `#/documentos${back ? `?${new URLSearchParams(back)}` : ""}`;
   const returnLabel = deadline ? copy.backToDeadline : dossier ? copy.backToDossier : t("nav_documents");

@@ -30,7 +30,7 @@ function Matches({ args }) {
   );
 }
 
-function HistoryDetail({ id, onChanged }) {
+function HistoryDetail({ id, onChanged, focusProofs }) {
   const { t, lang, version } = useApp();
   const { data, error, reload } = useLoad(() => api.call("deadline_get", { deadline: id }), [id, version]);
   if (error) return <><ErrorBox error={error} /><button type="button" className="btn btn-sm" onClick={reload}>{t("retry")}</button></>;
@@ -38,13 +38,13 @@ function HistoryDetail({ id, onChanged }) {
   return (
     <div className="space-y-3">
       <DeadlineCard d={data.deadline} onChanged={onChanged} />
-      <DeadlineProofs deadline={data.deadline} />
+      <DeadlineProofs deadline={data.deadline} focus={focusProofs} />
       <FamilyHistory uri={`hoard://kafka/deadline/${id}`} />
     </div>
   );
 }
 
-export default function DeadlineHistory({ selected, onChanged }) {
+export default function DeadlineHistory({ selected, onChanged, focusProofs }) {
   const { t, lang } = useApp();
   const copy = labels[lang] || labels.es;
   const [text, setText] = useState("");
@@ -58,7 +58,7 @@ export default function DeadlineHistory({ selected, onChanged }) {
   if (selected) return (
     <section ref={detail} tabIndex={-1} className="space-y-2">
       <a className="btn btn-sm" href="#/">{copy.title}</a>
-      <HistoryDetail key={selected} id={selected} onChanged={onChanged} />
+    <HistoryDetail key={selected} id={selected} onChanged={onChanged} focusProofs={focusProofs} />
     </section>
   );
   return (

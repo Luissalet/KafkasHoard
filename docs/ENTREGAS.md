@@ -58,6 +58,8 @@ En **Plazos**, **Justificantes** permite guardar el documento que acredita un ve
 
 Desde **Justificantes**, **Buscar en la familia** permite usar un documento de Kafka o traer un original de Atlas para ese vencimiento. Kafka conserva la revisión archivada y vuelve al plazo tras guardar el justificante.
 
+La ficha de un justificante indica qué plazos y fechas acredita. Cada enlace lleva a los justificantes del plazo.
+
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
 - `archive_family_file` archiva directamente la revisión elegida de un archivo registrado en Atlas.
 - `family_file_revision_link` devuelve la dirección de esa revisión en su aplicación de origen.
@@ -79,6 +81,7 @@ Desde **Justificantes**, **Buscar en la familia** permite usar un documento de K
 - `deadline_add_proof` y `deadline_list_proofs` guardan y recuperan los justificantes de un plazo por fecha y página.
 - `deadline_complete_with_proof` registra el justificante y completa la ocurrencia indicada.
 - `deadline_archive_proof` archiva una revisión de Atlas y la añade como justificante del plazo.
+- `document_proof_deadlines` lista los plazos para los que se ha usado ese documento como justificante.
 - `document_send_study_passages` envía una lista de pasajes con sus páginas. `document_attach_to_application` envía la referencia del documento y su propósito.
 - `family_delivery_get` recupera el resultado por identificador de petición. `family_delivery_history` permite consultar las entregas por documento, plazo o expediente.
 - `family_pending_deliveries` lista los envíos pendientes. `family_pending_retry` intenta completarlos con el documento y el destino registrados.

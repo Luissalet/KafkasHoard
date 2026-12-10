@@ -97,7 +97,7 @@ export default function Plazos({ param, query }) {
       {selected && dossier && <a className="btn btn-sm" href={`#/documentos?${new URLSearchParams({ entregas: dossier, plazos: "1" })}`}>
         {lang === "en" ? "Back to dossier deadlines" : "Volver a los plazos del expediente"}
       </a>}
-      <DeadlineHistory selected={selected} onChanged={refreshDash} />
+      <DeadlineHistory selected={selected} onChanged={refreshDash} focusProofs={query?.has("justificantes")} />
       {!selected && <>
         {(counts.review > 0 || counts.mails_review > 0) && (
           <div className="banner banner-warn flex flex-wrap items-center gap-3" role="status">

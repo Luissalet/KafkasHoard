@@ -727,6 +727,11 @@ def run_deadline_list_proofs(svc: Services, a: DeadlineRef) -> dict:
     } for item in proofs]}
 
 
+def run_document_proof_deadlines(svc: Services, a: DocRef) -> dict:
+    svc.store.document(a.doc)
+    return {"deadlines": svc.store.document_proof_deadlines(a.doc)}
+
+
 def run_tax_pack(svc: Services, a: TaxPackArgs) -> dict[str, Any]:
     year = a.year or (svc.engine.today().year - 1)
     return cap_result(taxpack.build(svc, year, a.out_dir, a.zip))
@@ -1534,6 +1539,10 @@ TOOLS: list[Tool] = [
          "Returns their due dates and exact document references.",
          "ver justificantes, comprobantes del plazo, papeles acreditativos"),
          DeadlineRef, _ann(True), run_deadline_list_proofs),
+    Tool("document_proof_deadlines", _d("Find the deadlines a document proves. Ver qué plazos acredita un documento.",
+         "Lists the deadline and occurrence for every use of this proof document, with the cited page.",
+         "plazos acreditados, usos del justificante, abrir vencimientos del comprobante"),
+         DocRef, _ann(True), run_document_proof_deadlines),
     Tool("deadline_add", _d("Add a deadline by hand or for another app (source + external_key upserts). Añadir un plazo.",
                             "With source and external_key (another app of the family, e.g. homehoard) adding again updates the same deadline: a new "
                             "date reopens it; a title, reminders or date the user changed here and a deadline the user dismissed are kept. basis and "

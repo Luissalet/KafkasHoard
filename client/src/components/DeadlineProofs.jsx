@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { dayLabel } from "../format.js";
@@ -90,14 +90,18 @@ function ProofPicker({ deadline, copy }) {
   );
 }
 
-export default function DeadlineProofs({ deadline }) {
+export default function DeadlineProofs({ deadline, focus }) {
   const { t, lang, version } = useApp();
   const copy = labels[lang] || labels.es;
   const { data, loading, error, reload } = useLoad(
     () => api.call("deadline_list_proofs", { deadline: deadline.id }), [deadline.id, version],
   );
+  const root = useRef(null);
+  useEffect(() => {
+    if (focus) root.current?.focus();
+  }, [focus]);
   return (
-    <section className="space-y-2" aria-label={copy.title}>
+    <section className="space-y-2" aria-label={copy.title} ref={root} tabIndex={-1}>
       <header className="flex flex-wrap items-baseline gap-2">
         <h2>{copy.title}</h2>
         <a className="btn btn-sm" href={familySearchHref("", { deadline: deadline.id, occurrence: deadline.date })}>{familySearchLabel(lang)}</a>
