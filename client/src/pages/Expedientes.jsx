@@ -1,3 +1,5 @@
+import { ArrivalNotice, FamilyAddress, ItemError, useArrival } from "../components/FamilyArrival.jsx";
+import FamilyLinks from "../components/FamilyLinks.jsx";
 import React, { useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
@@ -101,12 +103,16 @@ function SourceBlock({ sec }) {
   );
 }
 
-function Detail({ id }) {
-  const { t, version, changed, notify, confirm } = useApp();
+function Detail({ id, query }) {
+  const { t, lang, version, changed, notify, confirm } = useApp();
   const [busy, run] = useBusy();
   const { data, error, reload } = useLoad(() => api.call("kafka_dossier_status", { dossier: id, detail: "full" }), [id, version]);
   const d = data?.dossier;
   const st = data?.status;
+  const arrived = query.has("family") && !!d && !error;
+  const target = useArrival(arrived, id);
+  if (error && (!d || error.code === "not_found")) return <ItemError error={error} back="#/expedientes" label={t("nav_dossiers")} retry={reload} />;
+  if (!d) return <p role="status">{t("family_loading")}</p>;
   const refresh = () => run("r", async () => {
     const r = await api.call("kafka_dossier_refresh", { dossier: id, detail: "full" });
     notify(r.unchanged ? t("dos_up_to_date") : t("dos_refreshed", { n: r.recomputed.length }));
@@ -125,16 +131,17 @@ function Detail({ id }) {
       <ErrorBox error={error} />
       {d && (
         <>
-          <header className="space-y-1">
-            <h1 style={{ overflowWrap: "anywhere" }}>{d.question}</h1>
+          <header ref={target} tabIndex={-1} className="space-y-1">
+            <FamilyLinks as="h1" lang={lang} key={d.question} className="wrap-anywhere">{d.question}</FamilyLinks>
             <div className="flex flex-wrap items-center gap-2">
               <Chip className={STATE_CLASS[st.state]}>{t(`dos_state_${st.state}`)}</Chip>
               <span className="help"><Rel ts={d.updated_ts} /></span>
               {st.state === "stale" && <Busy className="btn btn-sm btn-primary" busy={busy.r} onClick={refresh}><Icon d={ICONS.refresh} size={13} />{t("dos_refresh")}</Busy>}
-              <Busy className="btn btn-sm btn-danger" busy={busy.d} onClick={remove}><Icon d={ICONS.trash} size={13} />{t("delete")}</Busy>
+              <FamilyAddress kind="dossier" id={id} />
             </div>
             <p className="help">{t("dos_rules_only")}</p>
           </header>
+          <ArrivalNotice active={arrived} title={d.question} />
           {st.state === "stale" && (
             <div className="banner banner-warn" role="status">
               {t("dos_stale_msg")} {st.sources.filter((s) => s.state !== "fresh").map((s) => `${s.title} (${t(`dos_state_${s.state}`)})`).join(", ")}
@@ -144,6 +151,7 @@ function Detail({ id }) {
           <Section id="sec-sources" title={t("dos_sources")} count={Object.keys(d.sections).length}>
             <div className="space-y-2">{Object.values(d.sections).map((sec) => <SourceBlock key={sec.doc_id} sec={sec} />)}</div>
           </Section>
+          <Busy className="btn btn-sm btn-danger" busy={busy.d} onClick={remove}><Icon d={ICONS.trash} size={13} />{t("delete")}</Busy>
         </>
       )}
     </div>
@@ -242,7 +250,7 @@ function List() {
   );
 }
 
-export default function Expedientes({ param }) {
-  if (param) return <Detail id={param} />;
+export default function Expedientes({ param, query }) {
+  if (param) return <Detail id={param} query={query} />;
   return <List />;
 }

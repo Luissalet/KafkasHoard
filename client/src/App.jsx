@@ -9,6 +9,7 @@ import Plazos from "./pages/Plazos.jsx";
 import Documentos from "./pages/Documentos.jsx";
 import Expedientes from "./pages/Expedientes.jsx";
 import Revision from "./pages/Revision.jsx";
+import { DeadlineDetail, SeriesDetail } from "./pages/FamilyDetails.jsx";
 import Taller from "./pages/Taller.jsx";
 import Ajustes from "./pages/Ajustes.jsx";
 
@@ -26,7 +27,10 @@ const PAGES = [
 function useHashRoute() {
   const read = () => {
     const [path, query = ""] = window.location.hash.replace(/^#\/?/, "").split("?");
-    const parts = path.split("/").filter(Boolean).map(decodeURIComponent);
+    const parts = path.split("/").filter(Boolean).map((part) => {
+      try { return decodeURIComponent(part); } catch { return ""; }
+    });
+    if (parts.length > 1 && (!parts[1] || /[\/\\]/.test(parts[1]) || /^\.{1,2}$/.test(parts[1]))) parts[1] = ".";
     return { page: parts[0] || "", param: parts[1] || null, query: new URLSearchParams(query) };
   };
   const [route, setRoute] = useState(read);
@@ -189,13 +193,17 @@ export default function App() {
     t, lang, setLang: changeLang, health, dash, dashError, refreshDash, changed, version, notify, toastError, confirm, upload, uploading, route,
   }), [t, lang, changeLang, health, dash, dashError, refreshDash, changed, version, notify, toastError, confirm, upload, uploading, route]);
 
-  const page = PAGES.find((p) => p.path === route.page) || PAGES[0];
-  const Component = page.component;
+  const pagePath = route.page === "series" ? "documentos" : route.page;
+  const page = PAGES.find((p) => p.path === pagePath) || PAGES[0];
+  const Component = route.page === "series" ? SeriesDetail : route.page === "plazos" ? DeadlineDetail : page.component;
   const badges = { overdue: dash?.counts?.overdue || 0, review: (dash?.counts?.review || 0) + (dash?.counts?.mails_review || 0) };
 
   return (
     <AppContext.Provider value={value}>
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 skip-link focus:p-2">{t("skip")}</a>
+      <a href="#main" onClick={(event) => {
+        event.preventDefault();
+        document.getElementById("main").focus();
+      }} className="sr-only focus:not-sr-only focus:absolute focus:z-50 skip-link focus:p-2">{t("skip")}</a>
       <div className="min-h-dvh md:grid md:grid-cols-[210px_minmax(0,1fr)]">
         <aside className="sticky top-0 z-10 border-b md:flex md:h-dvh md:flex-col md:self-start md:border-b-0 md:border-r" style={{ background: "var(--sidebar)", borderColor: "var(--line)" }}>
           <div className="flex items-center gap-3 px-4 py-3 md:py-4">
@@ -221,7 +229,7 @@ export default function App() {
             <button type="button" className="btn btn-sm" onClick={() => changeLang(lang === "es" ? "en" : "es")}>{t("language")}</button>
           </div>
         </aside>
-        <main id="main" className="min-w-0 px-4 py-4 md:px-7 md:py-6">
+        <main id="main" tabIndex={-1} className="min-w-0 px-4 py-4 md:px-7 md:py-6">
           {dashError && !dash && (
             <div className="banner banner-danger mb-4" role="alert">
               {t("unreachable")}: {dashError.message}. <button type="button" className="btn-link" onClick={refreshDash}>{t("retry")}</button>

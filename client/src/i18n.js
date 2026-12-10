@@ -1,6 +1,19 @@
 // Bilingual UI: Spanish (castellano) by default, English on request. The choice is kept in localStorage.
 // Each entry is [español, English]; `{name}` placeholders are filled by t(key, { name }).
 const D = {
+  family_arrived: ["Abierto desde la familia: {title}", "Opened from the family: {title}"],
+  family_copy: ["Copiar dirección", "Copy address"],
+  family_copied: ["Dirección copiada", "Address copied"],
+  family_missing: ["Este elemento ya no está", "This item is no longer available"],
+  family_loading: ["Cargando…", "Loading…"],
+  family_related_jump: ["Relacionado", "Related"],
+  family_related_count: ["Relacionado ({n})", "Related ({n})"],
+  family_slow: ["Sigue buscando…", "Still looking…"],
+  family_error: ["La memoria central no ha podido contestar.", "The central memory could not answer."],
+  family_stopped: ["La memoria central no está en marcha.", "The central memory is not running."],
+  family_private: ["Elemento privado: no se consulta la memoria.", "Private item: the memory is not asked."],
+  family_page: ["página {n}", "page {n}"],
+  series_open: ["Abrir serie", "Open series"],
   // shell
   nav_deadlines: ["Plazos", "Deadlines"],
   nav_documents: ["Documentos", "Documents"],

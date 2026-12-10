@@ -129,6 +129,7 @@ class MoppleRead:
         self.passages = passages        # strict: one mopple_recall call with every argument (tests replace it)
         self.timeout_s, self.window = timeout_s, window
         self._pool: Optional[ThreadPoolExecutor] = None
+        self._slots = threading.BoundedSemaphore(WORKERS)
         self._lock = threading.Lock()
         self._stats: dict[str, Any] = {"served_by_mopple": 0, "fallbacks": 0, "last_fallback_reason": "", "local_only": 0,
                                        "local_only_reasons": {r: 0 for r in LOCAL_ONLY_REASONS}, "last_mopple_ms": None,
@@ -190,10 +191,9 @@ class MoppleRead:
         limit = max(1, int(getattr(args, "limit", 10) or 10))
         need = min(limit, len(by_key))
         started = time.perf_counter()
-        try:
-            outcome = self._executor().submit(self._collect, query, match, set(by_key), need, started).result(self.timeout_s)
-        except FutureTimeout:
-            return self._fallback(local, "timeout")
+        outcome, reason = self._remote(self._collect, query, match, set(by_key), need, started)
+        if reason:
+            return self._fallback(local, reason)
         with self._lock:
             self._stats["last_mopple_ms"] = round((time.perf_counter() - started) * 1000, 1)
             self._stats["last_mopple_calls"] = outcome["calls"]
@@ -287,9 +287,9 @@ class MoppleRead:
     def _serve(self, args: Any, local: dict[str, Any], render: Callable[[list[dict[str, Any]]], dict[str, Any]]) -> dict[str, Any]:
         started = time.perf_counter()
         try:
-            envelope = self._executor().submit(self._recall_of(), self.mopple_query(args.query), self.window, self.timeout_s).result(self.timeout_s)
-        except FutureTimeout:
-            return self._fallback(local, "timeout")
+            envelope, reason = self._remote(self._recall_of(), self.mopple_query(args.query), self.window, self.timeout_s)
+            if reason:
+                return self._fallback(local, reason)
         except Exception as exc:  # noqa: BLE001
             return self._fallback(local, f"error: {type(exc).__name__}")
         with self._lock:
@@ -343,6 +343,22 @@ class MoppleRead:
         return int(row["page"]) if row is not None and row["page"] is not None else None
 
     # ------------------------------------------------------------------ plumbing
+    def _remote(self, work: Callable[..., Any], *args: Any) -> tuple[Any, str]:
+        # A timed-out caller leaves any active request in its slot until the transport actually returns.
+        if not self._slots.acquire(blocking=False):
+            return None, "busy"
+        try:
+            future = self._executor().submit(work, *args)
+        except BaseException:
+            self._slots.release()
+            raise
+        future.add_done_callback(lambda _: self._slots.release())
+        try:
+            return future.result(self.timeout_s), ""
+        except FutureTimeout:
+            future.cancel()
+            return None, "timeout"
+
     def _executor(self) -> ThreadPoolExecutor:
         with self._lock:
             if self._pool is None:

@@ -174,3 +174,7 @@ main { overflow-x: clip; }
 .tl-facts dt { font-size: 11.5px; font-weight: 600; color: var(--hoard-text-dim); }
 .tl-facts dd { margin: 0; overflow-wrap: anywhere; }
 .tl-facts-wide { grid-column: 1 / -1; }
+
+.wrap-anywhere { overflow-wrap: anywhere; }
+[data-hoard-arrived] { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.family-related { min-width: 0; margin-bottom: 72px; scroll-margin-top: 114px; }

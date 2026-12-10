@@ -13,11 +13,24 @@ export function loadFamilyLinks() {
 
 export const hasFamilyUri = (text) => String(text || "").includes("hoard://");
 
+export function localLink(value, origin = window.location.origin) {
+  if (!value) return null;
+  try {
+    const url = new URL(value, origin);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return null;
+    const loopback = ["localhost", "[::1]"].includes(url.hostname) || /^127\.(?:\d{1,3}\.){2}\d{1,3}$/.test(url.hostname);
+    return url.origin === origin || loopback ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function FamilyLinks({ as: Tag = "div", lang, children, ...rest }) {
   const ref = useRef(null);
   useEffect(() => {
     let handle = null;
     let gone = false;
+    if (!hasFamilyUri(ref.current?.textContent)) return;
     loadFamilyLinks().then((mod) => {
       if (gone || !ref.current || !mod || typeof mod.enhance !== "function") return;
       handle = mod.enhance(ref.current, { lang: lang === "en" ? "en" : "es" });
