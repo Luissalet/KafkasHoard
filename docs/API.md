@@ -311,7 +311,7 @@ Undo: no.
 
 Package a dossier with its originals, text and citations. Descargar expediente.
 
-Returns a ZIP download with an index and the exact family references.
+Returns a ZIP download with an index, family references and the open deadline calendar when available.
 Sinónimos: expediente comprimido, descargar originales, exportar expediente
 
 Annotations: none.

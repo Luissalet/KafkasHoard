@@ -16,7 +16,7 @@ def _entry(name: str) -> ZipInfo:
     return entry
 
 
-def _index(row: dict, sources: list[dict], deliveries: list[dict]) -> str:
+def _index(row: dict, sources: list[dict], deliveries: list[dict], calendar: str) -> str:
     es = row["lang"] == "es"
     lines = [f"# {escape(row['question'])}", "", "## Fuentes" if es else "## Sources", ""]
     for item in sources:
@@ -37,8 +37,10 @@ def _index(row: dict, sources: list[dict], deliveries: list[dict]) -> str:
         for item in deliveries:
             request = item["request"]
             origin, payload = request["origin"], request["payload"]
-            if item["operation"] == "dossier_add_citation":
+            if item["operation"] in {"dossier_add_citation", "dossier_add_deadline"}:
                 label = escape(payload["title"]) or ("Cita" if es else "Citation")
+            elif item["operation"] == "deadline_from_citation":
+                label = "Plazo desde una cita" if es else "Deadline from a citation"
             else:
                 label = "Revisión" if es else "Revision"
             version = f" · {escape(origin['revision'])}" if origin["revision"] else ""
@@ -51,12 +53,14 @@ def _index(row: dict, sources: list[dict], deliveries: list[dict]) -> str:
                 excerpt = escape(" ".join(quote["excerpt"].split()))
                 text = f"{excerpt} · " if excerpt else ""
                 lines.append(f"  - {text}{source['uri']}{place}")
+    if calendar:
+        lines.extend(["", f"[{'Calendario de plazos' if es else 'Deadline calendar'}]({calendar})"])
     lines.extend(["", "[Datos de citas y entregas](manifest.json)" if es else "[Citation and delivery data](manifest.json)"])
     return "\n".join(lines) + "\n"
 
 
 def write(path: Path, row: dict, source_records: list[tuple[dict, dict | None, list[dict]]],
-          deliveries: list[dict], files: FileStore) -> dict:
+          deliveries: list[dict], files: FileStore, *, calendar: str = "") -> dict:
     dossier_id = row["id"]
     sources = []
     with ZipFile(path, "w") as archive:
@@ -87,7 +91,11 @@ def write(path: Path, row: dict, source_records: list[tuple[dict, dict | None, l
                 archive.writestr(_entry(item["text"]), extracted)
         manifest = {"dossier": {"uri": f"hoard://kafka/dossier/{dossier_id}", "title": row["question"]},
                     "sources": sources, "sections": row["sections"], "deliveries": deliveries}
+        calendar_entry = "calendar.ics" if calendar else ""
+        if calendar_entry:
+            manifest["calendar"] = calendar_entry
+            archive.writestr(_entry(calendar_entry), calendar)
         archive.writestr(_entry("manifest.json"), json.dumps(manifest, ensure_ascii=False, indent=2))
-        archive.writestr(_entry("index.md"), _index(row, sources, deliveries))
+        archive.writestr(_entry("index.md"), _index(row, sources, deliveries, calendar_entry))
     return {"sources": len(sources), "originals": sum(bool(item["original"]) for item in sources),
             "deliveries": len(deliveries)}

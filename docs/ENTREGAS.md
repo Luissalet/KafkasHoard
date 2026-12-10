@@ -50,7 +50,7 @@ Al elegir un expediente en **Entregas de la familia**, **Plazos del expediente**
 
 **Crear plazo en el expediente** añade un seguimiento aunque aún no tenga documentos. El plazo se incorpora a la agenda y su historial permite volver al expediente.
 
-**Descargar calendario** exporta las fechas vigentes de los plazos abiertos como eventos de día completo. Cada evento conserva un identificador estable y la dirección de familia del plazo.
+**Descargar calendario** exporta las fechas vigentes de los plazos abiertos como eventos de día completo. Cada evento conserva un identificador estable y la dirección de familia del plazo. El ZIP también incorpora ese calendario cuando el expediente tiene plazos abiertos.
 
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
 - `archive_family_file` archiva directamente la revisión elegida de un archivo registrado en Atlas.

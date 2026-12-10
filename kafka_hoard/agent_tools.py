@@ -1550,7 +1550,7 @@ TOOLS: list[Tool] = [
                                     "expediente vacio, preparar expediente, recibir acta"),
          PrepareDossierArgs, _ann(False, idempotent=False), run_prepare_dossier),
     Tool("kafka_dossier_package", _d("Package a dossier with its originals, text and citations. Descargar expediente.",
-                                    "Returns a ZIP download with an index and the exact family references.",
+                                    "Returns a ZIP download with an index, family references and the open deadline calendar when available.",
                                     "expediente comprimido, descargar originales, exportar expediente"),
          DossierPackageArgs, _ann(False, idempotent=False), run_dossier_package),
     Tool("kafka_dossier_deadlines", _d("List the current deadlines of a dossier. Ver plazos del expediente.",
