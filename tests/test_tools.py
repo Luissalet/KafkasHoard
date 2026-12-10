@@ -24,6 +24,19 @@ from kafka_hoard.hoard_link.agentkit import AppError
 from kafka_hoard.hoard_link.ics import parse_ics
 
 
+def test_dossier_proofs_include_only_its_deadlines_and_keep_closed_occurrences(svc):
+    dossier = tool(svc, "kafka_dossier_prepare", question="Sample display")["id"]
+    doc = tool(svc, "doc_add_text", title="Sample receipt", text="The fictional sample payment was acknowledged.")["documents"][0]["id"]
+    deadline = tool(svc, "kafka_dossier_add_deadline", dossier=dossier, title="Sample payment", due="2027-01-21")
+    other = tool(svc, "deadline_add", title="Other sample payment", date="2027-01-22")["deadline_id"]
+    tool(svc, "deadline_add_proof", deadline=other, doc=doc)
+    tool(svc, "deadline_complete_with_proof", deadline=deadline["details"]["deadline"], doc=doc, occurrence="2027-01-21", page=2)
+    proofs = tool(svc, "kafka_dossier_proofs", dossier=dossier)["proofs"]
+    assert len(proofs) == 1
+    assert proofs[0]["deadline"]["uri"] == deadline["result"]["uri"]
+    assert proofs[0]["document"]["locator"] == "page:2" and proofs[0]["occurrence"] == "2027-01-21"
+
+
 def test_dossier_package_keeps_proof_files_and_reuses_sources(svc):
     source = tool(svc, "doc_add_text", title="Sample notice", text="The fictional notice records the first request.")["documents"][0]["id"]
     proof_text = "The fictional acknowledgement arrived today."

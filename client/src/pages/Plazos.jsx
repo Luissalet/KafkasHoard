@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
+import { dossierProofHref } from "../deadline-proof-route.js";
 import MinutesIntake from "../components/MinutesIntake.jsx";
 import DeadlineHistory from "../components/DeadlineHistory.jsx";
 import { AddDeadline, DeadlineCard, DocRow } from "../components/cards.jsx";
@@ -94,9 +95,11 @@ export default function Plazos({ param, query }) {
         <News news={dash.news} onSeen={seen} />
         <MinutesIntake onImported={refreshDash} />
       </>}
-      {selected && dossier && <a className="btn btn-sm" href={`#/documentos?${new URLSearchParams({ entregas: dossier, plazos: "1" })}`}>
-        {lang === "en" ? "Back to dossier deadlines" : "Volver a los plazos del expediente"}
-      </a>}
+      {selected && dossier && (query?.has("justificantes")
+        ? <a className="btn btn-sm" href={dossierProofHref(dossier)}>{lang === "en" ? "Back to dossier proof documents" : "Volver a los justificantes del expediente"}</a>
+        : <a className="btn btn-sm" href={`#/documentos?${new URLSearchParams({ entregas: dossier, plazos: "1" })}`}>
+            {lang === "en" ? "Back to dossier deadlines" : "Volver a los plazos del expediente"}
+          </a>)}
       <DeadlineHistory selected={selected} onChanged={refreshDash} focusProofs={query?.has("justificantes")} />
       {!selected && <>
         {(counts.review > 0 || counts.mails_review > 0) && (

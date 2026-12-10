@@ -419,6 +419,19 @@ Annotations: readOnlyHint, idempotentHint.
 | `dossier` (string) | yes | ID of the dossier whose deadlines to list. |
 | `include_closed` (boolean) | no | Include closed deadlines alongside open ones. |
 
+## `kafka_dossier_proofs`
+
+List the proof documents of a dossier's deadlines. Ver justificantes del expediente.
+
+Keeps past and closed occurrences with their exact document reference and page.
+Sinónimos: justificantes del expediente, comprobantes del caso, ver pruebas del vencimiento
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `dossier` (string) | yes | ID of the dossier to package. |
+
 ## `kafka_dossier_add_deadline`
 
 Create a native deadline from a dossier. Crear un plazo en el expediente.
