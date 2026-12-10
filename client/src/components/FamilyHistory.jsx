@@ -18,7 +18,7 @@ export const historyLabels = {
     previousPage: "Entregas más recientes", receivedRevision: "Revisión recibida", receivedAgreement: "Acuerdo recibido",
     noMatches: "No hay entregas con este filtro.", receiptTitle: "Entrega de la familia",
     receiptMissing: "La entrega no está en el historial.", openReceipt: "Ver entrega", copyReceipt: "Copiar enlace de la entrega",
-    backToHistory: "Volver al historial" },
+    backToHistory: "Volver al historial", dossierDeadline: "Plazo creado en el expediente" },
   en: { title: "Family deliveries", source: "Open source", previous: "Previous revision", result: "Open result",
     dossier: "Open dossier", view: "View dossier deliveries", quote: "Open citation", loading: "Loading deliveries…",
     empty: "There are no deliveries yet.", revision: "Revision", due: "Due date in this revision",
@@ -31,7 +31,7 @@ export const historyLabels = {
     previousPage: "Newer deliveries", receivedRevision: "Received revision", receivedAgreement: "Received agreement",
     noMatches: "No deliveries match this filter.", receiptTitle: "Family delivery",
     receiptMissing: "The delivery is no longer in the history.", openReceipt: "View delivery", copyReceipt: "Copy delivery link",
-    backToHistory: "Back to history" },
+    backToHistory: "Back to history", dossierDeadline: "Deadline created in the dossier" },
 };
 
 export function deliveryHistoryHref({ dossier = "", operation = "", offset = 0, receipt = "" } = {}) {
@@ -105,7 +105,8 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
   if (!entries.length && !showEmpty) return null;
   const headings = { study_import_passages: copy.study, application_attach_record: copy.application,
     dossier_package_upload: copy.package, atlas_file_archive: copy.atlas, memory_document_publish: copy.memory,
-    deadline_from_citation: copy.citedDeadline, dossier_add_citation: copy.filedCitation, document_original_upload: copy.sharedOriginal };
+    deadline_from_citation: copy.citedDeadline, dossier_add_citation: copy.filedCitation, document_original_upload: copy.sharedOriginal,
+    dossier_add_deadline: copy.dossierDeadline };
   const operations = { archive_revision: copy.receivedRevision, deadline_from_agreement: copy.receivedAgreement, ...headings };
   return (
     <section className="space-y-2" ref={root} aria-label={receipt ? copy.receiptTitle : browse ? copy.history : title}>
@@ -144,7 +145,7 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
               <RefLink reference={response.result}>{copy.result}</RefLink>
               <RefLink reference={payload.previous}>{copy.previous}</RefLink>
               {comparison && <a href={comparisonHref(comparison.before, comparison.after, { dossier: dossierId })}>{copy.compare}</a>}
-              <RefLink reference={payload.dossier}>{copy.dossier}</RefLink>
+              {payload.dossier?.uri !== origin.uri && <RefLink reference={payload.dossier}>{copy.dossier}</RefLink>}
               <RefLink reference={payload.project}>{copy.project}</RefLink>
               {dossierId && !dossier && <a href={`#/documentos?entregas=${encodeURIComponent(dossierId)}`}>{copy.view}</a>}
               {!receipt && <a href={href}>{copy.openReceipt}</a>}
@@ -153,7 +154,7 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
             {operation === "archive_revision" && payload.previous && !comparison && <p className="help">{copy.previousUnavailable}</p>}
             {payload.due && <p className="help">{copy.due} <time dateTime={payload.due}>{payload.due}</time></p>}
             {payload.source_revision && <p className="help wrap-anywhere">{copy.revision} {payload.source_revision}</p>}
-            {operation === "dossier_add_citation" && payload.title && <p className="font-medium wrap-anywhere">{payload.title}</p>}
+            {["dossier_add_citation", "dossier_add_deadline"].includes(operation) && payload.title && <p className="font-medium wrap-anywhere">{payload.title}</p>}
             {payload.purpose && <p className="wrap-anywhere">{payload.purpose}</p>}
             {quotes.map((quote, index) => (
               <blockquote className="m-0 wrap-anywhere" key={index}>

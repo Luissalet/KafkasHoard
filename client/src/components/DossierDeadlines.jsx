@@ -2,17 +2,47 @@ import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { dayLabel } from "../format.js";
-import { DaysChip, Empty, ErrorBox, useLoad } from "./ui.jsx";
+import { Busy, DaysChip, Empty, ErrorBox, Field, useBusy, useLoad } from "./ui.jsx";
 
 const labels = {
   es: { title: "Plazos del expediente", closed: "Incluir cerrados", loading: "Cargando plazos…",
-    empty: "El expediente no tiene plazos abiertos.", emptyAll: "El expediente todavía no tiene plazos." },
+    empty: "El expediente no tiene plazos abiertos.", emptyAll: "El expediente todavía no tiene plazos.",
+    add: "Crear plazo en el expediente" },
   en: { title: "Dossier deadlines", closed: "Include closed deadlines", loading: "Loading deadlines…",
-    empty: "The dossier has no open deadlines.", emptyAll: "The dossier has no deadlines yet." },
+    empty: "The dossier has no open deadlines.", emptyAll: "The dossier has no deadlines yet.",
+    add: "Create a dossier deadline" },
 };
 
 function sourceHref(document, page) {
   return `#/documentos/${encodeURIComponent(document.id)}${page ? `?p=${page}` : ""}`;
+}
+
+function AddDossierDeadline({ dossier, label }) {
+  const { t, notify, changed } = useApp();
+  const [title, setTitle] = useState("");
+  const [due, setDue] = useState("");
+  const [busy, run] = useBusy();
+  return (
+    <details className="panel panel-tight">
+      <summary className="cursor-pointer font-semibold">{label}</summary>
+      <form className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end" onSubmit={(event) => {
+        event.preventDefault();
+        const details = event.currentTarget.closest("details");
+        run("add", async () => {
+          await api.call("kafka_dossier_add_deadline", { dossier, title, due });
+          setTitle("");
+          setDue("");
+          if (details) details.open = false;
+          notify(t("deadline_added"));
+          changed();
+        });
+      }}>
+        <Field label={t("title")}><input className="field" value={title} onChange={(event) => setTitle(event.target.value)} required /></Field>
+        <Field label={t("date")}><input className="field" type="date" value={due} onChange={(event) => setDue(event.target.value)} required /></Field>
+        <Busy className="btn btn-sm" type="submit" busy={busy.add}>{t("save")}</Busy>
+      </form>
+    </details>
+  );
 }
 
 export default function DossierDeadlines({ dossier, focus }) {
@@ -36,6 +66,7 @@ export default function DossierDeadlines({ dossier, focus }) {
           {copy.closed}
         </label>
       </header>
+      <AddDossierDeadline dossier={dossier} label={copy.add} />
       {loading && <p className="help" role="status">{copy.loading}</p>}
       {error && <div className="space-y-2"><ErrorBox error={error} /><button className="btn btn-sm" type="button" onClick={reload}>{t("retry")}</button></div>}
       {!loading && !error && data && (data.deadlines.length === 0

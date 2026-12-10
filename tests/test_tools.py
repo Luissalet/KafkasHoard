@@ -8,6 +8,7 @@ import io
 import json
 import random
 import re
+from datetime import date
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from zipfile import ZipFile
@@ -16,10 +17,24 @@ import pytest
 
 import docs
 from conftest import build, tool
-from kafka_hoard import model as M
+from kafka_hoard import agenda, model as M
 from kafka_hoard.agent_tools import TOOLS, tool_catalog, uncapped
 from kafka_hoard.workshop.printcraft import load_manifest
 from kafka_hoard.hoard_link.agentkit import AppError
+
+
+def test_dossier_deadline_from_an_empty_dossier_joins_the_family_agenda(svc):
+    dossier = tool(svc, "kafka_dossier_prepare", question="Prepare the fictional exhibition")["id"]
+    args = {"dossier": dossier, "title": "Reserve the display stand", "due": "2027-01-21"}
+    created = tool(svc, "kafka_dossier_add_deadline", **args)
+    assert tool(svc, "kafka_dossier_add_deadline", **args) == created
+    deadline_id = created["details"]["deadline"]
+    deadlines = tool(svc, "kafka_dossier_deadlines", dossier=dossier)["deadlines"]
+    assert [item["id"] for item in deadlines] == [deadline_id]
+    items = agenda.items(svc, date(2027, 1, 21), date(2027, 1, 21))
+    assert items[0]["id"] == f"kafka:deadline:{deadline_id}"
+    receipt = tool(svc, "family_delivery_history", uri=created["result"]["uri"])["deliveries"][0]
+    assert receipt["request"]["origin"]["uri"] == f"hoard://kafka/dossier/{dossier}"
 
 
 def test_dossier_deadlines_unifies_sources_and_revised_agreements(svc):

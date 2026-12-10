@@ -335,6 +335,23 @@ Annotations: readOnlyHint, idempotentHint.
 | `dossier` (string) | yes | ID of the dossier whose deadlines to list. |
 | `include_closed` (boolean) | no | Include closed deadlines alongside open ones. |
 
+## `kafka_dossier_add_deadline`
+
+Create a native deadline from a dossier. Crear un plazo en el expediente.
+
+Keeps the deadline in the family agenda and adds its dossier reference to the delivery history.
+Sinónimos: crear seguimiento, plazo propio del expediente, vencimiento del caso
+
+Annotations: idempotentHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `dossier` (string) | yes | ID of the dossier that receives the new deadline. |
+| `title` (string) | yes | Title of the follow-up. |
+| `due` (string) | yes | Due date in YYYY-MM-DD format. |
+
 ## `kafka_dossier_send_package`
 
 Save the dossier package to an existing project. Guardar expediente en un proyecto.
