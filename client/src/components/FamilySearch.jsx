@@ -115,7 +115,8 @@ export default function FamilySearch({ query }) {
         <button type="submit" className="btn btn-primary">{t("search")}</button>
       </form>
       <SearchPresets area="family" parameters={{ q: active, sphere }} canSave={Boolean(active)}
-        href={({ q, sphere }) => familySearchHref(q, { sphere, back, dossier, deadline, occurrence })} />
+        href={({ q, sphere }) => familySearchHref(q, { sphere, back, dossier, deadline, occurrence })}
+        shareHref={({ q, sphere }) => familySearchHref(q, { sphere })} />
       {active && (loading || busy.search) && <p className="help" role="status">{copy.loading}</p>}
       {active && !loading && !busy.search && error && (
         <div className="space-y-2">
