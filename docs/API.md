@@ -320,6 +320,22 @@ Undo: no.
 | `dossier` (string) | yes | ID of the dossier to package. |
 | `project` () | yes |  |
 
+## `kafka_dossier_add_sources`
+
+Add filed documents to an existing dossier. Añadir fuentes a un expediente.
+
+Existing sources keep their order and new sources are added in the supplied order.
+Sinónimos: añadir fuentes, sumar documentos, completar expediente
+
+Annotations: idempotentHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `dossier` (string) | yes | ID of the dossier to add the documents to. |
+| `doc_ids` (array) | yes | Filed document IDs, in the order to add them. |
+
 ## `archive_revision`
 
 File a delivered revision and its citations in an existing dossier. Archivar revision.
@@ -437,7 +453,7 @@ Annotations: readOnlyHint, idempotentHint.
 | Argument | Required | Description |
 |---|---|---|
 | `dossier` (string) | no | Dossier id (dos_…). Empty: list every dossier with its state. |
-| `detail` (state \| summary \| full) | no | state: only fresh/stale per source; summary or full: also the dossier content. |
+| `detail` (index \| state \| summary \| full) | no | Use index to list only titles and source counts. |
 
 ## `kafka_dossier_refresh`
 

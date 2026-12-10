@@ -103,6 +103,10 @@ class DossierRef(BaseModel):
     detail: Literal["state", "summary", "full"] = Field("state", description="state: only fresh/stale per source; summary or full: also the dossier content.")
 
 
+class DossierStatusArgs(DossierRef):
+    detail: Literal["index", "state", "summary", "full"] = Field("state", description="Use index to list only titles and source counts.")
+
+
 class PrepareDossierArgs(BaseModel):
     question: str = Field(description="Question or title of the dossier that will receive the first source.")
     lang: Literal["es", "en"] = "es"
@@ -110,6 +114,11 @@ class PrepareDossierArgs(BaseModel):
 
 class DossierPackageArgs(BaseModel):
     dossier: str = Field(description="ID of the dossier to package.")
+
+
+class AddDossierSourcesArgs(BaseModel):
+    dossier: str = Field(description="ID of the dossier to add the documents to.")
+    doc_ids: list[str] = Field(description="Filed document IDs, in the order to add them.")
 
 
 class DossierDeleteArgs(BaseModel):
@@ -872,6 +881,11 @@ def run_send_dossier_package(svc: Services, a: handoffs.SendDossierPackage) -> d
     return svc.engine.send_dossier_package(a)
 
 
+def run_add_dossier_sources(svc: Services, a: AddDossierSourcesArgs) -> dict:
+    row = svc.engine.add_dossier_sources(a.dossier, a.doc_ids)
+    return {"id": row["id"], "source_ids": [source["doc_id"] for source in row["sources"]]}
+
+
 def run_archive_revision(svc: Services, a: handoffs.ArchiveRevision) -> dict:
     return svc.engine.archive_revision(a)
 
@@ -897,7 +911,10 @@ def run_family_delivery_history(svc: Services, a: handoffs.DeliveryHistory) -> d
     return {"deliveries": svc.store.family_deliveries(uri=a.uri, dossier=a.dossier)}
 
 
-def run_dossier_status(svc: Services, a: DossierRef) -> dict[str, Any]:
+def run_dossier_status(svc: Services, a: DossierStatusArgs) -> dict[str, Any]:
+    if a.detail == "index":
+        rows = [row for row in svc.store.dossier_index() if not a.dossier or row["id"] == a.dossier]
+        return {"dossiers": rows, "count": len(rows)}
     if not a.dossier:
         rows = svc.store.dossiers()
         states = [svc.engine.dossier_state(r) for r in rows]
@@ -1445,6 +1462,10 @@ TOOLS: list[Tool] = [
                                          "Uploads the archive in resumable blocks and saves the file address confirmed by the project.",
                                          "enviar expediente, guardar zip en proyecto"),
          handoffs.SendDossierPackage, _ann(False, idempotent=True, open_world=True), run_send_dossier_package),
+    Tool("kafka_dossier_add_sources", _d("Add filed documents to an existing dossier. Añadir fuentes a un expediente.",
+                                        "Existing sources keep their order and new sources are added in the supplied order.",
+                                        "añadir fuentes, sumar documentos, completar expediente"),
+         AddDossierSourcesArgs, _ann(False, idempotent=True), run_add_dossier_sources),
     Tool("archive_revision", _d("File a delivered revision and its citations in an existing dossier. Archivar revision.",
                                "Reads the exact file revision from Atlas, files it as a native document and adds its sources to the dossier.",
                                "acta revisada, archivar anexo, guardar revision"),
@@ -1471,7 +1492,7 @@ TOOLS: list[Tool] = [
                                     "Compares the text hash each source had when the dossier was built with the one it has now: fresh, changed or missing. "
                                     "Without dossier it lists all of them. Read-only.",
                                     "expediente desactualizado, ha cambiado una fuente, dossier obsoleto, estado del expediente"),
-         DossierRef, _ann(True), run_dossier_status),
+         DossierStatusArgs, _ann(True), run_dossier_status),
     Tool("kafka_dossier_refresh", _d("Recompute only the sections of a dossier whose source changed. Actualizar expediente.",
                                      "Re-reads the changed sources, drops deleted ones, rebuilds synthesis and conclusion; unchanged sources are kept as they were.",
                                      "actualizar expediente, refrescar dossier, recalcular lo que cambió"),

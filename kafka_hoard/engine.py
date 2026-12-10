@@ -503,8 +503,7 @@ class Engine:
             row = self.store.dossier(dossier_id)
             ingested = self.ingest_bytes(data, filename, source="upload", source_ref=request.origin.uri, quiet=True)
             documents = ingested["documents"]
-            for document in documents:
-                row = self._attach_dossier_source(row, document)
+            self._attach_dossier_sources(row, documents)
             doc = ingested["document"]
             result = handoffs.Ref(uri=self.doc_ref(doc["id"]), revision=doc["file_sha"])
             receipt = handoffs.completed(request, result, details={"dossier": payload.dossier.uri})
@@ -1899,16 +1898,26 @@ class Engine:
         return {"id": row["id"], "question": row["question"], "state": "stale" if stale else "fresh", "sources": out,
                 "stale_sections": [f"source:{s['doc_id']}" for s in stale] + (["synthesis", "conclusion"] if stale else []), "updated_ts": row["updated_ts"]}
 
-    def _attach_dossier_source(self, row: dict, doc: dict) -> dict:
-        if any(source["doc_id"] == doc["id"] for source in row["sources"]):
+    def add_dossier_sources(self, dossier_id: str, doc_ids: list[str]) -> dict:
+        with self.store.db.transaction():
+            row = self.store.dossier(dossier_id)
+            documents = [self.store.document(doc_id) for doc_id in dict.fromkeys(doc_ids)]
+            return self._attach_dossier_sources(row, documents)
+
+    def _attach_dossier_sources(self, row: dict, documents: list[dict]) -> dict:
+        existing = {source["doc_id"] for source in row["sources"]}
+        added = {document["id"]: document for document in documents if document["id"] not in existing}
+        if not added:
             return row
         now = self.clock()
-        key = f"source:{doc['id']}"
-        section = dossier_mod.extract_source(doc, self.store.pages(doc["id"]), row["question"],
-                                             max_passages=row["max_passages"], now=now)
-        source = {"doc_id": doc["id"], "title": doc["title"], "text_sha": section["text_sha"], "file_sha": doc["file_sha"]}
-        sections = {**row["sections"], key: section}
-        return self.store.update_dossier(row["id"], sources=[*row["sources"], source],
+        sections = dict(row["sections"])
+        sources = list(row["sources"])
+        for doc_id, doc in added.items():
+            section = dossier_mod.extract_source(doc, self.store.pages(doc_id), row["question"],
+                                                 max_passages=row["max_passages"], now=now)
+            sections[f"source:{doc_id}"] = section
+            sources.append({"doc_id": doc_id, "title": doc["title"], "text_sha": section["text_sha"], "file_sha": doc["file_sha"]})
+        return self.store.update_dossier(row["id"], sources=sources,
                                          **dossier_mod.assemble(sections, row["lang"], now))
 
     def dossier_refresh(self, did: str) -> dict[str, Any]:

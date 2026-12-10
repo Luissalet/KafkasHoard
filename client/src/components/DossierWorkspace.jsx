@@ -77,7 +77,7 @@ export default function DossierWorkspace({ dossier }) {
   const copy = labels[lang] || labels.es;
   const [question, setQuestion] = useState("");
   const [busy, run] = useBusy();
-  const { data, error, reload } = useLoad(() => api.call("kafka_dossier_status"), [version]);
+  const { data, error, reload } = useLoad(() => api.call("kafka_dossier_status", { detail: "index" }), [version]);
   const dossiers = data?.dossiers || [];
   const selected = dossiers.find((item) => item.id === dossier);
   const uri = dossier ? `hoard://kafka/dossier/${dossier}` : "";
@@ -127,7 +127,7 @@ export default function DossierWorkspace({ dossier }) {
       {selected && (
         <section className="panel space-y-2" aria-label={copy.choose}>
           <h2 className="wrap-anywhere">{selected.question}</h2>
-          {selected.sources.length === 0 && <p className="help">{copy.empty}</p>}
+          {selected.source_count === 0 && <p className="help">{copy.empty}</p>}
           <Field label={copy.address}><input className="field" value={uri} readOnly /></Field>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn btn-sm" onClick={copyAddress}>{t("copy")}</button>
