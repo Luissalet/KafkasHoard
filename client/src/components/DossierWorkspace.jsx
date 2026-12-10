@@ -4,6 +4,7 @@ import { useApp } from "../context.js";
 import FamilyHistory, { historyLabels, RefLink, useReferenceLinks } from "./FamilyHistory.jsx";
 import { familySearchHref, familySearchLabel } from "./FamilySearch.jsx";
 import ProjectPicker from "./ProjectPicker.jsx";
+import DossierDeadlines from "./DossierDeadlines.jsx";
 import PendingDeliveries from "./PendingDeliveries.jsx";
 import { Busy, ErrorBox, Field, useBusy, useLoad } from "./ui.jsx";
 
@@ -140,6 +141,7 @@ export default function DossierWorkspace({ dossier, query }) {
           <SendDossier key={`send:${selected.id}`} id={selected.id} copy={copy} />
         </section>
       )}
+      {selected && <DossierDeadlines key={selected.id} dossier={selected.id} focus={query?.has("plazos")} />}
       {!dossier && <PendingDeliveries />}
       <FamilyHistory key={dossier} dossier={dossier} query={query} browse showEmpty />
     </div>

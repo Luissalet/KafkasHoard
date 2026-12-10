@@ -46,6 +46,8 @@ El historial se puede filtrar por tipo de entrega y avanzar hacia los resultados
 
 **Ver entrega** abre su ficha con los enlaces al origen y al resultado. **Copiar enlace de la entrega** permite volver directamente a esa ficha. Desde ahí se puede regresar al filtro y a la página del historial.
 
+Al elegir un expediente en **Entregas de la familia**, **Plazos del expediente** reúne los vencimientos de sus documentos y de los acuerdos recibidos. Cada fila usa la fecha vigente y enlaza con el plazo y la página del documento cuando está disponible.
+
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
 - `archive_family_file` archiva directamente la revisión elegida de un archivo registrado en Atlas.
 - `family_file_revision_link` devuelve la dirección de esa revisión en su aplicación de origen.
@@ -55,6 +57,7 @@ El historial se puede filtrar por tipo de entrega y avanzar hacia los resultados
 - `document_send_originals` guarda una selección como archivos originales individuales y devuelve el resultado de cada documento.
 - `family_projects` devuelve los nombres y direcciones de los proyectos disponibles para esos envíos.
 - `kafka_dossier_prepare` crea un expediente vacío y devuelve su dirección.
+- `kafka_dossier_deadlines` lista los plazos vigentes de un expediente, con la opción de incluir los cerrados.
 - `kafka_dossier_add_sources` añade documentos archivados a un expediente que ya existe.
 - `kafka_dossier_add_citation` guarda una cita en un expediente y conserva su localizador de origen.
 - `kafka_dossier_package` devuelve la descarga del paquete y su huella.

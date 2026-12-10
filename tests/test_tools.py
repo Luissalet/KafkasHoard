@@ -22,6 +22,28 @@ from kafka_hoard.workshop.printcraft import load_manifest
 from kafka_hoard.hoard_link.agentkit import AppError
 
 
+def test_dossier_deadlines_unifies_sources_and_revised_agreements(svc):
+    source = tool(svc, "doc_add_text", title="Sample inspection", text="The fictional inspection needs a written report.")["documents"][0]["id"]
+    dossier = tool(svc, "kafka_dossier", question="Plan the sample inspection", doc_ids=[source])["id"]
+    document_deadline = tool(svc, "deadline_add", title="File the sample report", date="2027-01-25", doc=source)["deadline_id"]
+    tool(svc, "deadline_add", title="Unrelated sample", date="2027-01-20")
+    for revision, due in (("1", "2027-01-22"), ("2", "2027-01-29")):
+        agreement = tool(svc, "deadline_from_agreement", request_id=f"sample-{revision}", flow_id="sample",
+                         project={"uri": "hoard://atlas/project/sample", "revision": "1"}, scope={"sphere": "work"},
+                         origin={"uri": "hoard://sample/note/minutes", "revision": revision},
+                         payload={"key": "inspect", "due": due, "dossier": {"uri": f"hoard://kafka/dossier/{dossier}", "revision": "1"},
+                                  "agreement": {"excerpt": "Finish the sample inspection.",
+                                                "source": {"uri": f"hoard://kafka/document/{source}", "revision": revision, "locator": "page:1"}}})
+    agreed = agreement["result"]["uri"].rsplit("/", 1)[1]
+    open_items = tool(svc, "kafka_dossier_deadlines", dossier=dossier)["deadlines"]
+    assert [(item["id"], item["date"]) for item in open_items] == [(document_deadline, "2027-01-25"), (agreed, "2027-01-29")]
+    assert open_items[1]["page"] == 1
+    tool(svc, "deadline_update", deadline=document_deadline, state="done")
+    assert [item["id"] for item in tool(svc, "kafka_dossier_deadlines", dossier=dossier)["deadlines"]] == [agreed]
+    closed = tool(svc, "kafka_dossier_deadlines", dossier=dossier, include_closed=True)["deadlines"]
+    assert closed[-1]["id"] == document_deadline and closed[-1]["state"] == "done"
+
+
 def test_family_history_opens_the_exact_receipt(svc):
     source = {"uri": "hoard://sample/note/display", "revision": "sample", "locator": "page:2"}
     citation = {"source": source, "excerpt": "The sample uses three boards."}
