@@ -39,6 +39,13 @@ It is one app of the Hoard family. It runs locally, keeps its data in `data/` by
 - Dated action items assigned to you or left unassigned can be imported from meeting minutes. The shipment tracker can add warranty deadlines for eligible delivered purchases.
 - Prepare a tax-return folder or ZIP for the calendar year with the relevant paperwork, an index, a CSV, a ledger summary when available and a list of missing certificates.
 
+**Dossiers, citations and proof**
+- A dossier starts empty or from selected documents and gathers sources, family citations, deadlines and proof documents. It downloads as a ZIP with an index of cited passages, originals, per-page text, a calendar of open deadlines and a manifest, or is saved to an Atlas project.
+- **Compare documents** shows text added, removed or changed between two documents or versions, with separate page ranges for each. A compared passage becomes a citation or a deadline.
+- Deadlines come from minutes, citations or manual entry. A correction keeps the original deadline. A proof document covers a due date, links its exact page and completes the occurrence, including recurring deadlines.
+- Family deliveries have a filterable history and a linkable card: originals to projects, citations to the study notebook or a job application, pages to central memory. Interrupted deliveries resume from **Pending deliveries**.
+- **Search the family** filters by app and type, shows dates, sorts by relevance or recency and saves named searches with a link. Details in [docs/ENTREGAS.md](docs/ENTREGAS.md).
+
 **Workshop (Taller)**
 - Merge PDFs, split by page, ranges or every N pages, extract, delete, rotate or reorder pages, compress (Ghostscript if installed, otherwise a built-in compressor, with an optional size target), set or remove a password (AES-256 when encrypting), stamp a text watermark, view and edit metadata, convert photos or Word, ODT and RTF documents to PDF, and render PDF pages as images. The workshop also compresses PNG, JPEG and WebP files to a target size and exports structured Markdown and tables (XLSX or CSV) from PDFs or images, using OCR for scans.
 - The standard workshop runs with the Python dependencies. Build Kafka's optional native PDF engine with `python scripts/build_pdf_engine.py` (requires Rust) to edit paragraphs, run sequences of PDF edits and inspect or download saved revisions. Its agent catalogue also covers bookmarks, forms, annotations, signatures, redaction and accessibility. See [docs/API.md](docs/API.md) for the available operations.
