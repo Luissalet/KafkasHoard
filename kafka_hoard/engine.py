@@ -2074,16 +2074,21 @@ class Engine:
             row = self.store.dossier(dossier_id)
             source_records = [(source, *self._dossier_pages(source["doc_id"])) for source in row["sources"]]
             deliveries = [item for item in self.store.family_deliveries(dossier=dossier_id)
-                          if item["operation"] in {"archive_revision", "deadline_from_agreement", "dossier_add_citation"}]
+                          if item["operation"] in {"archive_revision", "deadline_from_agreement", "dossier_add_citation",
+                                                   "dossier_add_deadline", "deadline_from_citation"}]
+            deadlines = self._dossier_deadline_rows(row)
+        calendar = self._build_dossier_calendar(row, deadlines)
         folder = workshop_jobs.out_dir(self.data_dir / paths.WORKSHOP, workshop_jobs.new_job())
         folder.mkdir(parents=True)
         path = folder / f"dossier-{dossier_id}.zip"
         try:
-            counts = dossier_package.write(path, row, source_records, deliveries, self.files)
+            counts = dossier_package.write(path, row, source_records, deliveries, self.files,
+                                           calendar=calendar["ics"] if calendar["count"] else "")
         except Exception:
             path.unlink(missing_ok=True)
             raise
-        return {**counts, "path": path, "sha256": sha256_file(path), "size_bytes": path.stat().st_size}
+        return {**counts, "path": path, "sha256": sha256_file(path), "size_bytes": path.stat().st_size,
+                "calendar_events": calendar["count"]}
 
     def family_projects(self) -> dict:
         response = self._unwrap(self._fcall("atlas", "atlas_projects", {"state": "active"}))

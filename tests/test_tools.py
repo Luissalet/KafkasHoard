@@ -24,6 +24,20 @@ from kafka_hoard.hoard_link.agentkit import AppError
 from kafka_hoard.hoard_link.ics import parse_ics
 
 
+def test_dossier_package_carries_the_same_calendar_as_the_standalone_download(svc):
+    dossier = tool(svc, "kafka_dossier_prepare", question="Plan the sample exhibition")["id"]
+    tool(svc, "kafka_dossier_add_deadline", dossier=dossier, title="Sample display", due="2027-01-21")
+    current = tool(svc, "kafka_dossier_calendar", dossier=dossier)["ics"]
+    result = tool(svc, "kafka_dossier_package", dossier=dossier)
+    path = parse_qs(urlsplit(result["download_url"]).query)["path"][0]
+    with ZipFile(path) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        assert archive.read(manifest["calendar"]).decode() == current
+        assert "Calendario de plazos" in archive.read("index.md").decode()
+    assert result["calendar_events"] == 1
+    assert result["sha256"] == tool(svc, "kafka_dossier_package", dossier=dossier)["sha256"]
+
+
 def test_cited_follow_up_keeps_its_dossier_and_exact_source(svc):
     dossier = tool(svc, "kafka_dossier_prepare", question="Plan the sample display")["id"]
     citation = {"source": {"uri": "hoard://sample/note/display", "revision": "sample", "locator": "page:2"},
