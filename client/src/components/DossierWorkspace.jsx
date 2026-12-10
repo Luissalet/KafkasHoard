@@ -12,11 +12,13 @@ const labels = {
   es: { prepare: "Preparar expediente", question: "Título o pregunta", choose: "Expediente", all: "Todas las entregas", loading: "Cargando expedientes…",
     address: "Dirección del expediente", open: "Abrir expediente", empty: "El expediente está preparado para recibir su primera fuente.",
     download: "Descargar ZIP", ready: "Volver a descargar el paquete", send: "Guardar en un proyecto", calendar: "Calendario incluido",
+    proofs: "Justificantes incluidos",
     sent: "Paquete guardado", openFile: "Abrir archivo",
     interrupted: "No se completó el envío. Pulsa Reintentar para continuar." },
   en: { prepare: "Prepare dossier", question: "Title or question", choose: "Dossier", all: "All deliveries", loading: "Loading dossiers…",
     address: "Dossier address", open: "Open dossier", empty: "The dossier is ready to receive its first source.",
     download: "Download ZIP", ready: "Download the package again", send: "Save to a project", calendar: "Calendar included",
+    proofs: "Proof documents included",
     sent: "Package saved", openFile: "Open file",
     interrupted: "The upload did not finish. Select Retry to continue." },
 };
@@ -38,6 +40,7 @@ function DownloadDossier({ id, copy }) {
       <Busy className="btn btn-sm" busy={busy.download} onClick={download}>{copy.download}</Busy>
       {artifact && <a className="btn-link" href={artifact.download_url}>{copy.ready}</a>}
       {artifact?.calendar_events > 0 && <span className="chip">{copy.calendar}</span>}
+      {artifact?.proofs > 0 && <span className="chip">{copy.proofs}</span>}
     </>
   );
 }
