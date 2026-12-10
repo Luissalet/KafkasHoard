@@ -22,7 +22,7 @@ Desde **Plazos → Buscar plazos**, abre un plazo recibido de un acta para ver e
 
 En un resultado de **Buscar en la familia**, **Crear plazo** permite elegir la fecha y cambiar el título. El plazo se abre desde el resultado y conserva el fragmento y el enlace a la cita en su ficha.
 
-**Guardar cita en un expediente** conserva el fragmento y su dirección en el historial del expediente elegido. El fragmento, la revisión disponible y el localizador también figuran en el paquete descargable.
+**Guardar cita en un expediente** conserva el fragmento y su dirección en el historial del expediente elegido. El fragmento, la revisión disponible y el localizador también figuran en el paquete descargable. Al abrir el buscador familiar desde un expediente, el resultado se puede guardar directamente en ese expediente.
 
 En **Documentos**, **Añadir documento** reúne la subida de archivos, el pegado de texto y el archivado desde Atlas. La búsqueda y el listado quedan visibles al abrir la pantalla.
 
