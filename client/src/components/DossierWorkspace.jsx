@@ -142,7 +142,7 @@ export default function DossierWorkspace({ dossier, query }) {
           <SendDossier key={`send:${selected.id}`} id={selected.id} copy={copy} />
         </section>
       )}
-      {selected && <DossierDeadlines key={selected.id} dossier={selected.id} focus={query?.has("plazos")} />}
+      {selected && <DossierDeadlines key={`deadlines:${selected.id}`} dossier={selected.id} focus={query?.has("plazos")} />}
       {!dossier && <PendingDeliveries />}
       <FamilyHistory key={dossier} dossier={dossier} query={query} browse showEmpty />
     </div>
