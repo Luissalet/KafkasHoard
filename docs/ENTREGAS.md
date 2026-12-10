@@ -26,7 +26,7 @@ En un resultado de **Buscar en la familia**, **Crear plazo** permite elegir la f
 
 En **Documentos**, **Añadir documento** reúne la subida de archivos, el pegado de texto y el archivado desde Atlas. La búsqueda y el listado quedan visibles al abrir la pantalla.
 
-Selecciona dos documentos y pulsa **Comparar documentos** para ver el texto añadido, eliminado o modificado. Cada fragmento abre la página de su versión. La dirección conserva el par y la posición en los resultados.
+Selecciona dos documentos y pulsa **Comparar documentos** para ver el texto añadido, eliminado o modificado. Cada fragmento abre la página de su versión. **Elegir páginas** permite acotar cada lado a páginas o intervalos distintos. La dirección conserva el par, las páginas elegidas y la posición en los resultados.
 
 En las entregas del expediente, **Comparar con la revisión anterior** abre el par archivado que identificó la aplicación de origen. El enlace aparece cuando las dos revisiones exactas están disponibles en ese expediente.
 
