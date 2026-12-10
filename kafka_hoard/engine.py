@@ -2105,6 +2105,10 @@ class Engine:
         calendar = build_ics(events, name=row["question"], now=datetime.fromtimestamp(stamp, timezone.utc))
         return {"ics": calendar, "count": len(events)}
 
+    def dossier_proofs(self, dossier_id: str) -> list[dict]:
+        with self.store.db.lock:
+            return self._dossier_proof_rows(self.store.dossier(dossier_id))
+
     def _dossier_proof_rows(self, row: dict) -> list[dict]:
         return [
             {**proof, "deadline_uri": f"hoard://kafka/deadline/{deadline['id']}", "deadline_title": deadline["title"]}

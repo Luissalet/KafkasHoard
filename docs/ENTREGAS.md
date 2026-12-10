@@ -62,6 +62,8 @@ La ficha de un justificante indica qué plazos y fechas acredita. Cada enlace ll
 
 El ZIP del expediente conserva el justificante, el vencimiento y la página correspondiente. Si el mismo documento ya es una fuente del expediente, el índice enlaza el archivo que ya figura en el paquete.
 
+**Justificantes del expediente** reúne los documentos de sus vencimientos abiertos y cerrados. Desde la lista se puede ir a la página del documento o al plazo y regresar al mismo expediente.
+
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
 - `archive_family_file` archiva directamente la revisión elegida de un archivo registrado en Atlas.
 - `family_file_revision_link` devuelve la dirección de esa revisión en su aplicación de origen.
@@ -84,6 +86,7 @@ El ZIP del expediente conserva el justificante, el vencimiento y la página corr
 - `deadline_complete_with_proof` registra el justificante y completa la ocurrencia indicada.
 - `deadline_archive_proof` archiva una revisión de Atlas y la añade como justificante del plazo.
 - `document_proof_deadlines` lista los plazos para los que se ha usado ese documento como justificante.
+- `kafka_dossier_proofs` lista los justificantes del expediente con la fecha y página de cada comprobante.
 - `document_send_study_passages` envía una lista de pasajes con sus páginas. `document_attach_to_application` envía la referencia del documento y su propósito.
 - `family_delivery_get` recupera el resultado por identificador de petición. `family_delivery_history` permite consultar las entregas por documento, plazo o expediente.
 - `family_pending_deliveries` lista los envíos pendientes. `family_pending_retry` intenta completarlos con el documento y el destino registrados.

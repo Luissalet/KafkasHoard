@@ -948,6 +948,16 @@ def run_dossier_deadlines(svc: Services, a: DossierDeadlinesArgs) -> dict:
     return {"deadlines": [_slim_deadline(card) for card in svc.deadline_cards(rows)]}
 
 
+def run_dossier_proofs(svc: Services, a: DossierPackageArgs) -> dict:
+    return {"proofs": [{
+        "deadline": {"uri": proof["deadline_uri"], "title": proof["deadline_title"]},
+        "occurrence": proof["occurrence"], "document": {
+            "uri": svc.engine.doc_ref(proof["doc_id"]), "title": proof["title"], "revision": proof["revision"],
+            "locator": f"page:{proof['page']}" if proof["page"] else None,
+        },
+    } for proof in svc.engine.dossier_proofs(a.dossier)]}
+
+
 def run_add_dossier_deadline(svc: Services, a: handoffs.DossierDeadline) -> dict:
     return svc.engine.add_dossier_deadline(a)
 
@@ -1607,6 +1617,10 @@ TOOLS: list[Tool] = [
          "Combines deadlines from source documents and received agreements. Each deadline appears once with its current due date.",
          "agenda del expediente, vencimientos del caso, próximos pasos"),
          DossierDeadlinesArgs, _ann(True), run_dossier_deadlines),
+    Tool("kafka_dossier_proofs", _d("List the proof documents of a dossier's deadlines. Ver justificantes del expediente.",
+         "Keeps past and closed occurrences with their exact document reference and page.",
+         "justificantes del expediente, comprobantes del caso, ver pruebas del vencimiento"),
+         DossierPackageArgs, _ann(True), run_dossier_proofs),
     Tool("kafka_dossier_add_deadline", _d("Create a native deadline from a dossier. Crear un plazo en el expediente.",
          "Keeps the deadline in the family agenda and adds its dossier reference to the delivery history.",
          "crear seguimiento, plazo propio del expediente, vencimiento del caso"),

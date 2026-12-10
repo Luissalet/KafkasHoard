@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { comparisonHref } from "../comparison-route.js";
-import { deadlineProofHref } from "../deadline-proof-route.js";
+import { deadlineProofHref, dossierProofHref } from "../deadline-proof-route.js";
 import { useApp } from "../context.js";
 import { DocRow } from "../components/cards.jsx";
 import UploadZone from "../components/Upload.jsx";
@@ -192,8 +192,12 @@ function List({ query }) {
 export default function Documentos({ param, query }) {
   const { lang } = useApp();
   const deadline = query?.get("plazo");
+  const proofDossier = query?.get("expedienteJustificante");
   if (param) return (
     <div className="space-y-4">
+      {proofDossier && <a className="btn btn-sm" href={dossierProofHref(proofDossier)}>
+        {lang === "en" ? "Back to dossier proof documents" : "Volver a los justificantes del expediente"}
+      </a>}
       {deadline && <a className="btn btn-sm" href={deadlineProofHref(deadline)}>
         {lang === "en" ? "Back to the deadline" : "Volver al plazo"}
       </a>}
