@@ -24,6 +24,17 @@ from kafka_hoard.hoard_link.agentkit import AppError
 from kafka_hoard.hoard_link.ics import parse_ics
 
 
+def test_saved_deadline_search_reopens_its_current_status_filter(svc):
+    a = tool(svc, "deadline_add", title="Sample inspection archived", date="2027-01-21")["deadline_id"]
+    tool(svc, "deadline_add", title="Sample inspection pending", date="2027-01-22")
+    tool(svc, "deadline_update", deadline=a, state="done")
+    tool(svc, "search_preset_save", area="deadlines", name="Closed sample", parameters={"text": "Sample inspection", "filter": "done"})
+    saved = tool(svc, "search_presets_list", area="deadlines")["searches"][0]
+    found = tool(svc, "deadlines_list", **saved["parameters"])["deadlines"]
+    assert [item["id"] for item in found] == [a]
+    assert tool(svc, "search_presets_list", area="documents")["searches"] == []
+
+
 def test_family_search_presets_keep_their_scope_and_are_listed_separately(svc, monkeypatch):
     observed = {}
 

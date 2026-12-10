@@ -1,16 +1,27 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { dayLabel } from "../format.js";
 import { DeadlineCard } from "./cards.jsx";
 import DeadlineProofs from "./DeadlineProofs.jsx";
 import FamilyHistory from "./FamilyHistory.jsx";
+import SearchPresets from "./SearchPresets.jsx";
 import { Empty, ErrorBox, Field, useLoad } from "./ui.jsx";
 
 const labels = {
-  es: { title: "Buscar plazos", closed: "Cerrados", loading: "Cargando plazos…", empty: "No se han encontrado plazos." },
-  en: { title: "Search deadlines", closed: "Closed", loading: "Loading deadlines…", empty: "No deadlines found." },
+  es: { title: "Buscar plazos", closed: "Cerrados", loading: "Cargando plazos…", empty: "No se han encontrado plazos.",
+    returnSearch: "Volver a la búsqueda de plazos" },
+  en: { title: "Search deadlines", closed: "Closed", loading: "Loading deadlines…", empty: "No deadlines found.",
+    returnSearch: "Back to deadline search" },
 };
+
+function deadlineSearchHref({ text, filter }, deadline = "") {
+  const query = new URLSearchParams({ buscarPlazos: "1" });
+  if (text) query.set("qPlazos", text);
+  if (filter && filter !== "all") query.set("estadoPlazos", filter);
+  if (deadline) query.set("deadline", deadline);
+  return `#/?${query}`;
+}
 
 function Matches({ args }) {
   const { t, lang, version } = useApp();
@@ -22,7 +33,7 @@ function Matches({ args }) {
       {error && <><ErrorBox error={error} /><button type="button" className="btn btn-sm" onClick={reload}>{t("retry")}</button></>}
       {!loading && !error && data?.deadlines.length === 0 && <Empty>{copy.empty}</Empty>}
       {data?.deadlines.map((deadline) => (
-        <a key={deadline.id} className="btn flex w-full flex-wrap justify-between gap-2 text-left" href={`#/?deadline=${encodeURIComponent(deadline.id)}`}>
+        <a key={deadline.id} className="btn flex w-full flex-wrap justify-between gap-2 text-left" href={deadlineSearchHref(args, deadline.id)}>
           <span className="min-w-0 wrap-anywhere">{deadline.title}</span><span>{dayLabel(deadline.date, lang, { year: true })}</span>
         </a>
       ))}
@@ -44,27 +55,39 @@ function HistoryDetail({ id, onChanged, focusProofs }) {
   );
 }
 
-export default function DeadlineHistory({ selected, onChanged, focusProofs }) {
+export default function DeadlineHistory({ selected, onChanged, focusProofs, query }) {
   const { t, lang } = useApp();
   const copy = labels[lang] || labels.es;
-  const [text, setText] = useState("");
-  const [filter, setFilter] = useState("all");
-  const [args, setArgs] = useState(null);
-  const [open, setOpen] = useState(false);
+  const searching = query?.has("buscarPlazos");
+  const searchedText = query?.get("qPlazos") || "";
+  const searchedFilter = query?.get("estadoPlazos") || "all";
+  const args = useMemo(() => searching ? { text: searchedText, filter: searchedFilter } : null,
+    [searching, searchedText, searchedFilter]);
+  const [text, setText] = useState(searchedText);
+  const [filter, setFilter] = useState(searchedFilter);
+  const [open, setOpen] = useState(Boolean(searching));
   const detail = useRef(null);
+  useEffect(() => {
+    setText(searchedText);
+    setFilter(searchedFilter);
+    if (searching) setOpen(true);
+  }, [searchedText, searchedFilter, searching]);
   useEffect(() => {
     if (selected) detail.current?.focus();
   }, [selected]);
   if (selected) return (
     <section ref={detail} tabIndex={-1} className="space-y-2">
-      <a className="btn btn-sm" href="#/">{copy.title}</a>
+      <a className="btn btn-sm" href={args ? deadlineSearchHref(args) : "#/"}>{args ? copy.returnSearch : copy.title}</a>
     <HistoryDetail key={selected} id={selected} onChanged={onChanged} focusProofs={focusProofs} />
     </section>
   );
   return (
     <details className="panel panel-tight" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary className="font-semibold">{copy.title}</summary>
-      <form className="my-3 flex flex-wrap items-end gap-3" onSubmit={(event) => { event.preventDefault(); setArgs({ text: text.trim(), filter }); }}>
+      <form className="my-3 flex flex-wrap items-end gap-3" onSubmit={(event) => {
+        event.preventDefault();
+        window.location.hash = deadlineSearchHref({ text: text.trim(), filter });
+      }}>
         <Field label={t("search")} className="min-w-44 flex-1">
           <input type="search" className="field" value={text} onChange={(event) => setText(event.target.value)} maxLength={80} />
         </Field>
@@ -79,6 +102,7 @@ export default function DeadlineHistory({ selected, onChanged, focusProofs }) {
         </Field>
         <button type="submit" className="btn btn-primary">{t("search")}</button>
       </form>
+      <SearchPresets area="deadlines" parameters={args || {}} canSave={Boolean(args)} href={deadlineSearchHref} />
       {args && <Matches args={args} />}
     </details>
   );
