@@ -54,6 +54,7 @@ def test_real_archived_pdf_compare_citations_pagination_and_no_mutations(svc):
     stored=[copy.deepcopy(svc.store.pages(d)) for d in ids]
     r=tool(svc,'doc_compare',before=ids[0],after=ids[1],limit=1)
     assert r['total_changes']>=2 and len(r['changes'])==1 and r['next_offset']==1
+    assert [r["before"]["revision"], r["after"]["revision"]] == [doc["file_sha"] for doc in before]
     r2=tool(svc,'doc_compare',before=ids[0],after=ids[1],offset=1)
     assert any('125' in c['after']['text'] for c in r2['changes'])
     assert all(c['before']['cites'] or c['after']['cites'] for c in r['changes']+r2['changes'])

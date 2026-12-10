@@ -843,6 +843,7 @@ def run_doc_compare(svc: Services, a: DocCompareArgs) -> dict[str, Any]:
         notes = (doc.get("facts") or {}).get("notes") or []
         notes = notes if isinstance(notes, list) else [str(notes)]
         shown_notes = [visible_text(n).encode("utf-8") for n in notes[:5]]
+        out[side]["revision"] = doc["file_sha"] or str(doc["updated_ts"])
         out[side]["archived_page_count"] = int(doc.get("pages") or 0)
         out[side]["extraction_notes"] = [n[:200].decode("utf-8", "ignore") for n in shown_notes]
         out[side]["extraction_notes_truncated"] = len(notes) > 5 or any(len(n) > 200 for n in shown_notes)
