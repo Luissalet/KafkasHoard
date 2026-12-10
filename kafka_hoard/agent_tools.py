@@ -918,6 +918,10 @@ def run_dossier_deadlines(svc: Services, a: DossierDeadlinesArgs) -> dict:
     return {"deadlines": [_slim_deadline(card) for card in svc.deadline_cards(rows)]}
 
 
+def run_add_dossier_deadline(svc: Services, a: handoffs.DossierDeadline) -> dict:
+    return svc.engine.add_dossier_deadline(a)
+
+
 def run_send_dossier_package(svc: Services, a: handoffs.SendDossierPackage) -> dict:
     return svc.engine.send_dossier_package(a)
 
@@ -1549,6 +1553,10 @@ TOOLS: list[Tool] = [
          "Combines deadlines from source documents and received agreements. Each deadline appears once with its current due date.",
          "agenda del expediente, vencimientos del caso, próximos pasos"),
          DossierDeadlinesArgs, _ann(True), run_dossier_deadlines),
+    Tool("kafka_dossier_add_deadline", _d("Create a native deadline from a dossier. Crear un plazo en el expediente.",
+         "Keeps the deadline in the family agenda and adds its dossier reference to the delivery history.",
+         "crear seguimiento, plazo propio del expediente, vencimiento del caso"),
+         handoffs.DossierDeadline, _ann(False, idempotent=True), run_add_dossier_deadline),
     Tool("kafka_dossier_send_package", _d("Save the dossier package to an existing project. Guardar expediente en un proyecto.",
                                          "Uploads the archive in resumable blocks and saves the file address confirmed by the project.",
                                          "enviar expediente, guardar zip en proyecto"),

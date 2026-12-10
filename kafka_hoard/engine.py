@@ -2018,6 +2018,25 @@ class Engine:
             row = self.store.dossier(dossier_id)
             return self._dossier_deadline_rows(row, include_closed=include_closed)
 
+    def add_dossier_deadline(self, request: handoffs.DossierDeadline) -> dict:
+        title, due = request.title.strip(), request.due.strip()
+        with self.store.db.transaction():
+            row = self.store.dossier(request.dossier)
+            fingerprint = sha256_of(json.dumps([row["id"], title, due]).encode())
+            request_id = f"kafka-dossier-deadline-{fingerprint}"
+            if replay := self._delivery_replay(request_id, fingerprint):
+                return replay
+            deadline = self.add_deadline(title=title, date_=due)
+            origin = {"uri": f"hoard://kafka/dossier/{row['id']}", "revision": str(row["updated_ts"])}
+            result = {"uri": f"hoard://kafka/deadline/{deadline['id']}", "revision": str(deadline["created_ts"])}
+            receipt = {"status": "done", "request_id": request_id, "result": result,
+                       "outputs": [], "details": {"deadline": deadline["id"]}}
+            envelope = {"request_id": request_id, "origin": origin,
+                        "payload": {"dossier": origin, "title": deadline["title"], "due": deadline["date"]}}
+            self.store.save_family_delivery("dossier_add_deadline", fingerprint, envelope, receipt,
+                                            object_uri=result["uri"], dossier_id=row["id"])
+            return receipt
+
     def _dossier_deadline_rows(self, row: dict, *, include_closed: bool = False) -> list[dict]:
         deadlines = {deadline["id"]: deadline for source in row["sources"]
                      for deadline in self.store.doc_deadlines(source["doc_id"])}

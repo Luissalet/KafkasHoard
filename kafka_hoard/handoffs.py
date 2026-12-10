@@ -107,6 +107,12 @@ class DossierCitation(BaseModel):
     citation: Quote = Field(description="Source reference and excerpt to keep in the dossier.")
 
 
+class DossierDeadline(BaseModel):
+    dossier: str = Field(description="ID of the dossier that receives the new deadline.")
+    title: str = Field(description="Title of the follow-up.")
+    due: str = Field(description="Due date in YYYY-MM-DD format.")
+
+
 class DeliveryGet(BaseModel):
     request_id: str
 
