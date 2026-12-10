@@ -6,6 +6,8 @@ import hashlib
 import json
 import re
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+from zipfile import ZipFile
 
 import pytest
 
@@ -33,6 +35,26 @@ def test_prepare_dossier_accepts_the_first_delivered_document(svc, monkeypatch):
                                          "sha256": hashlib.sha256(content).hexdigest(), "size_bytes": len(content)}})
     assert receipt["result"]["uri"].startswith("hoard://kafka/document/")
     assert len(tool(svc, "kafka_dossier_status", dossier=dossier)["status"]["sources"]) == 1
+
+
+def test_dossier_package_keeps_originals_and_identifies_text_only_sources(svc):
+    stored = tool(svc, "doc_add_text", title="Sample original", text="The sample exhibit has a movable board.")
+    original_id = stored["documents"][0]["id"]
+    text_only = svc.store.create_document(title="Fictional note", source="manual")
+    svc.store.set_pages(text_only["id"], text_only["title"], "", ["Move the mock display to the left."])
+    dossier = tool(svc, "kafka_dossier", question="How should the sample exhibit be laid out?",
+                   doc_ids=[original_id, text_only["id"]], lang="en")["id"]
+    result = tool(svc, "kafka_dossier_package", dossier=dossier)
+    path = parse_qs(urlsplit(result["download_url"]).query)["path"][0]
+    with ZipFile(path) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        first, second = manifest["sources"]
+        assert archive.read(first["original"]) == b"The sample exhibit has a movable board."
+        assert second["original"] is None
+        assert b"[p. 1]" in archive.read(second["text"])
+        assert second["pages"] == [{"uri": f"hoard://kafka/document/{text_only['id']}", "locator": "page:1"}]
+        assert b"Original unavailable" in archive.read("index.md")
+    assert result["sha256"] == tool(svc, "kafka_dossier_package", dossier=dossier)["sha256"]
 
 
 def test_archive_revision_preserves_two_delivered_versions(svc, monkeypatch):

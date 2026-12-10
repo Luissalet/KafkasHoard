@@ -289,6 +289,21 @@ Undo: no.
 | `question` (string) | yes | Question or title of the dossier that will receive the first source. |
 | `lang` (es \| en) | no |  |
 
+## `kafka_dossier_package`
+
+Package a dossier with its originals, text and citations. Descargar expediente.
+
+Returns a ZIP download with an index and the exact family references.
+Sinónimos: expediente comprimido, descargar originales, exportar expediente
+
+Annotations: none.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `dossier` (string) | yes | ID of the dossier to package. |
+
 ## `archive_revision`
 
 File a delivered revision and its citations in an existing dossier. Archivar revision.

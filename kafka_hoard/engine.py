@@ -29,6 +29,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from . import dossier as dossier_mod
+from . import dossier_package
 from . import handoffs
 from . import model as M
 from . import paths, readers
@@ -40,7 +41,7 @@ from .extract import texts
 from .extract.pipeline import extract
 from .extract.rules import DEFAULT_WARRANTY_YEARS, warranty_end
 from .extract.types import Ctx, Extraction, Hints, Meta
-from .files import FileStore, sha256_of
+from .files import FileStore, sha256_file, sha256_of
 from .mail.classify import MailClass, classify_mail
 from .hoard_link.money import format_money
 from .hoard_link.notify_channels import in_quiet_hours
@@ -1796,6 +1797,18 @@ class Engine:
         return self.store.create_dossier(
             question=question, lang=lang, sources=[], **dossier_mod.assemble({}, lang, self.clock()),
         )
+
+    def export_dossier(self, dossier_id: str) -> dict:
+        row = self.store.dossier(dossier_id)
+        folder = workshop_jobs.out_dir(self.data_dir / paths.WORKSHOP, workshop_jobs.new_job())
+        folder.mkdir(parents=True)
+        path = folder / f"dossier-{dossier_id}.zip"
+        try:
+            counts = dossier_package.write(path, row, self.store, self.files)
+        except Exception:
+            path.unlink(missing_ok=True)
+            raise
+        return {**counts, "path": path, "sha256": sha256_file(path), "size_bytes": path.stat().st_size}
 
     def dossier_build(self, question: str, doc_ids: Optional[list[str]] = None, *, lang: str = "es", max_passages: int = 6) -> dict[str, Any]:
         question = " ".join((question or "").split())
