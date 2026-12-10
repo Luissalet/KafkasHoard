@@ -64,6 +64,8 @@ El ZIP del expediente conserva el justificante, el vencimiento y la página corr
 
 **Justificantes del expediente** reúne los documentos de sus vencimientos abiertos y cerrados. Desde la lista se puede ir a la página del documento o al plazo y regresar al mismo expediente.
 
+**Enviar justificantes a un proyecto** guarda los originales en Atlas como archivos individuales. Cada documento se envía una sola vez aunque acredite varios vencimientos.
+
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
 - `archive_family_file` archiva directamente la revisión elegida de un archivo registrado en Atlas.
 - `family_file_revision_link` devuelve la dirección de esa revisión en su aplicación de origen.

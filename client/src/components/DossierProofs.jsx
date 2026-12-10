@@ -3,13 +3,14 @@ import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { deadlineProofHref } from "../deadline-proof-route.js";
 import { dayLabel } from "../format.js";
+import { SendOriginals } from "./SelectionFamilyActions.jsx";
 import { Empty, ErrorBox, useLoad } from "./ui.jsx";
 
 const labels = {
   es: { title: "Justificantes del expediente", loading: "Cargando justificantes…", page: "Página",
-    empty: "El expediente todavía no tiene justificantes." },
+    empty: "El expediente todavía no tiene justificantes.", send: "Enviar justificantes a un proyecto" },
   en: { title: "Dossier proof documents", loading: "Loading proof documents…", page: "Page",
-    empty: "The dossier has no proof documents yet." },
+    empty: "The dossier has no proof documents yet.", send: "Send proof documents to a project" },
 };
 
 function documentHref(document, dossier) {
@@ -27,6 +28,9 @@ export default function DossierProofs({ dossier, focus }) {
   useEffect(() => {
     if (focus) root.current?.focus();
   }, [focus]);
+  const documents = [...new Map((data?.proofs || []).map(({ document }) => [
+    document.uri, { id: document.uri.split("/").pop(), title: document.title },
+  ])).values()];
   return (
     <section className="space-y-2" aria-label={copy.title} ref={root} tabIndex={-1}>
       <h2>{copy.title}</h2>
@@ -46,6 +50,9 @@ export default function DossierProofs({ dossier, focus }) {
           ))}
         </ul>
       ))}
+      {!error && documents.length > 0 && (
+        <SendOriginals key={documents.map(({ id }) => id).join(",")} documents={documents} heading={copy.send} />
+      )}
     </section>
   );
 }
