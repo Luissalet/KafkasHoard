@@ -43,6 +43,7 @@ from .extract.pipeline import extract
 from .extract.rules import DEFAULT_WARRANTY_YEARS, warranty_end
 from .extract.types import Ctx, Extraction, Hints, Meta
 from .files import FileStore, sha256_file, sha256_of
+from .hoard_link import fam_know
 from .mail.classify import MailClass, classify_mail
 from .hoard_link.money import format_money
 from .hoard_link.notify_channels import in_quiet_hours
@@ -410,6 +411,27 @@ class Engine:
         if receipt["fingerprint"] != fingerprint:
             return {"status": "failed", "request_id": request_id, "code": "request_mismatch", "retryable": False}
         return receipt["response"]
+
+    def search_family(self, query: str, sphere: str, offset: int) -> dict:
+        if not query.strip():
+            return {"hits": [], "total": 0, "offset": 0, "next_offset": None, "previous_offset": None}
+        page_size = 24
+        scope = None if sphere == "all" else {"sphere": sphere}
+        response = fam_know.recall(query.strip(), scope, limit=page_size, offset=offset, match="all",
+                                  options={"scope_mode": "all" if scope is None else "sphere"}, timeout_s=8)
+        if not response.get("ok"):
+            raise KafkaError("memory_unavailable", "The central memory could not return these results.", status=503)
+        result = response["result"]
+        hits = [
+            {**{key: hit.get(key) for key in ("uri", "title", "kind", "by_app", "locator", "snippet")},
+             "revision": hit.get("revision") or (hit.get("meta") or {}).get("revision")}
+            for hit in result.get("hits", [])
+        ]
+        return {
+            "hits": hits, "total": result.get("total", len(hits)), "offset": offset,
+            "next_offset": offset + page_size if result.get("has_more") else None,
+            "previous_offset": max(0, offset - page_size) if offset else None,
+        }
 
     def _document_revision(self, doc_id: str) -> handoffs.Ref:
         doc = self.store.document(doc_id)
