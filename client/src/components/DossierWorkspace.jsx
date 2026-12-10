@@ -4,6 +4,7 @@ import { useApp } from "../context.js";
 import FamilyHistory, { historyLabels, RefLink, useReferenceLinks } from "./FamilyHistory.jsx";
 import { familySearchHref, familySearchLabel } from "./FamilySearch.jsx";
 import ProjectPicker from "./ProjectPicker.jsx";
+import PendingDeliveries from "./PendingDeliveries.jsx";
 import { Busy, ErrorBox, Field, useBusy, useLoad } from "./ui.jsx";
 
 const labels = {
@@ -139,6 +140,7 @@ export default function DossierWorkspace({ dossier }) {
           <SendDossier key={`send:${selected.id}`} id={selected.id} copy={copy} />
         </section>
       )}
+      {!dossier && <PendingDeliveries />}
       <FamilyHistory key={dossier} dossier={dossier} showEmpty />
     </div>
   );

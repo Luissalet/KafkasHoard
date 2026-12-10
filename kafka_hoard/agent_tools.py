@@ -962,6 +962,17 @@ def run_family_delivery_history(svc: Services, a: handoffs.DeliveryHistory) -> d
     return {"deliveries": svc.engine.family_delivery_history(uri=a.uri, dossier=a.dossier)}
 
 
+def run_family_pending_deliveries(svc: Services, a: Empty) -> dict:
+    return {"items": [{
+        "id": item["id"], "operation": item["operation"], "phase": item["phase"], "title": item["title"],
+        "document": {"uri": svc.engine.doc_ref(item["doc_id"])}, "project": item["arguments"].get("project"),
+    } for item in svc.store.family_pending()]}
+
+
+def run_family_pending_retry(svc: Services, a: handoffs.PendingDelivery) -> dict:
+    return svc.engine.retry_family_delivery(a.id)
+
+
 def run_dossier_status(svc: Services, a: DossierStatusArgs) -> dict[str, Any]:
     if a.detail == "index":
         rows = [row for row in svc.store.dossier_index() if not a.dossier or row["id"] == a.dossier]
@@ -1564,6 +1575,14 @@ TOOLS: list[Tool] = [
                                        "Includes a comparison pair when the exact preceding revision has also been filed.",
                                        synonyms="historial de revisiones, citas de una entrega"),
          handoffs.DeliveryHistory, _ann(True), run_family_delivery_history),
+    Tool("family_pending_deliveries", _d("Find outgoing document deliveries waiting to finish. Ver envíos pendientes.",
+         "Lists interrupted or unfinished original uploads and document publications, with their recorded destination.",
+         "envíos pendientes, publicaciones pendientes, envíos interrumpidos"),
+         Empty, _ann(True), run_family_pending_deliveries),
+    Tool("family_pending_retry", _d("Resume a pending original upload or publication. Reintentar un envío pendiente.",
+         "Uses the recorded document and destination, and preserves the same successful receipt on retries.",
+         "reanudar envío, reintentar publicación, completar copia"),
+         handoffs.PendingDelivery, _ann(False, idempotent=True, open_world=True), run_family_pending_retry),
     Tool("kafka_dossier_status", _d("Is a dossier up to date? Lists dossiers or one with its stale sections. Estado del expediente.",
                                     "Compares the text hash each source had when the dossier was built with the one it has now: fresh, changed or missing. "
                                     "Without dossier it lists all of them. Read-only.",

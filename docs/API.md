@@ -531,6 +531,30 @@ Annotations: readOnlyHint, idempotentHint.
 | `uri` (string) | no | Show deliveries for this record. |
 | `dossier` (string) | no | Show deliveries filed in this dossier ID. |
 
+## `family_pending_deliveries`
+
+Find outgoing document deliveries waiting to finish. Ver envíos pendientes.
+
+Lists interrupted or unfinished original uploads and document publications, with their recorded destination.
+Sinónimos: envíos pendientes, publicaciones pendientes, envíos interrumpidos
+
+Annotations: readOnlyHint, idempotentHint.
+
+## `family_pending_retry`
+
+Resume a pending original upload or publication. Reintentar un envío pendiente.
+
+Uses the recorded document and destination, and preserves the same successful receipt on retries.
+Sinónimos: reanudar envío, reintentar publicación, completar copia
+
+Annotations: idempotentHint, openWorldHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `id` (string) | yes | Identifier from family_pending_deliveries. |
+
 ## `kafka_dossier_status`
 
 Is a dossier up to date? Lists dossiers or one with its stale sections. Estado del expediente.
