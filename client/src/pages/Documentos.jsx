@@ -18,6 +18,17 @@ import { Empty, ErrorBox, Field, Icon, ICONS, useLoad } from "../components/ui.j
 import { DOC_KINDS } from "../meta.js";
 import Detalle from "./Detalle.jsx";
 
+const selectionKey = "kafka-document-selection";
+
+function storedSelection() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(selectionKey) || "[]");
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
 function useDebounced(value, ms = 250) {
   const [v, setV] = useState(value);
   useEffect(() => { const id = setTimeout(() => setV(value), ms); return () => clearTimeout(id); }, [value, ms]);
@@ -27,7 +38,15 @@ function useDebounced(value, ms = 250) {
 function List({ query }) {
   const { t, lang, version } = useApp();
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [selected, setSelected] = useState([]);
+  const [selected, setSelected] = useState(storedSelection);
+  useEffect(() => {
+    try {
+      if (selected.length) sessionStorage.setItem(selectionKey, JSON.stringify(selected));
+      else sessionStorage.removeItem(selectionKey);
+    } catch {
+      // The list still works when storage is disabled.
+    }
+  }, [selected]);
   const toggle = (doc) => setSelected((previous) => previous.some((item) => item.id === doc.id)
     ? previous.filter((item) => item.id !== doc.id)
     : [...previous, { id: doc.id, title: doc.title }]);
@@ -123,13 +142,22 @@ function List({ query }) {
           <FamilyFileIntake />
         </div>
       </details>
-      {selected.length === 2 && (
-        <a className="btn btn-sm" href={comparisonHref(selected[0].id, selected[1].id, { back: window.location.hash.split("?")[1] })}>
-          {comparisonLabel(lang)}
-        </a>
+      {selected.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-2">
+            {selected.length === 2 && (
+              <a className="btn btn-sm" href={comparisonHref(selected[0].id, selected[1].id, { back: window.location.hash.split("?")[1] })}>
+                {comparisonLabel(lang)}
+              </a>
+            )}
+            <button type="button" className="btn btn-sm" onClick={() => setSelected([])}>
+              {lang === "en" ? "Clear selection" : "Vaciar selección"}
+            </button>
+          </div>
+          <SelectionFamilyActions key={selected.map(({ id }) => id).join(",")} documents={selected} />
+          <SelectionDossier documents={selected} onRemove={toggle} />
+        </div>
       )}
-      {selected.length > 0 && <SelectionDossier documents={selected} onRemove={toggle} />}
-      {selected.length > 0 && <SelectionFamilyActions key={selected.map(({ id }) => id).join(",")} documents={selected} />}
       {pending && <p className="help" role="status">{lang === "en" ? "Loading documents…" : "Cargando documentos…"}</p>}
       {!pending && error && (
         <div className="space-y-2">

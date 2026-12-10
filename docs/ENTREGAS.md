@@ -38,6 +38,8 @@ El envío de originales y de paquetes permite elegir un proyecto del catálogo p
 
 **Publicar selección en la memoria** envía los documentos seleccionados con sus páginas. Puedes abrir el resultado de cada publicación en el buscador familiar y reintentar los documentos pendientes.
 
+La selección se mantiene en la pestaña al abrir una ficha o volver de una búsqueda. **Vaciar selección** desmarca todos sus documentos.
+
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
 - `archive_family_file` archiva directamente la revisión elegida de un archivo registrado en Atlas.
 - `family_file_revision_link` devuelve la dirección de esa revisión en su aplicación de origen.
