@@ -2,11 +2,14 @@
 
 En **Documentos → Entregas de la familia** puedes consultar las revisiones recibidas, abrir el expediente al que pertenecen y volver a las páginas citadas. Una revisión archivada se añade como fuente al expediente. El expediente conserva las fuentes anteriores y reúne los anexos que se archiven en él.
 
+Usa **Preparar expediente** para dar de alta un expediente antes de tener el primer documento. Su dirección permite enviarlo desde otra aplicación. El selector mantiene el expediente elegido en la dirección de la pantalla.
+
 Desde la ficha de un documento, **Enviar a otra aplicación** permite seleccionar pasajes con sus páginas para un cuaderno de estudio, o adjuntar la referencia del documento a una candidatura. Añade varios pasajes para enviarlos en el orden de selección. Indica el destino y el proyecto mediante sus direcciones de familia. El resultado que confirma el destino queda enlazado desde la ficha.
 
 Desde **Plazos → Buscar plazos**, abre un plazo recibido de un acta para ver el acuerdo y sus revisiones. Cada entrega conserva la fecha y la cita correspondientes. Si el acta corrige la fecha y mantiene la clave del acuerdo, el plazo conserva su dirección. La cita abre la página del documento o el localizador que admite la aplicación de origen.
 
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
+- `kafka_dossier_prepare` crea un expediente vacío y devuelve su dirección.
 - `deadline_from_agreement` crea o actualiza el plazo de un acuerdo citado.
 - `document_send_study_passages` envía una lista de pasajes con sus páginas. `document_attach_to_application` envía la referencia del documento y su propósito.
 - `family_delivery_get` recupera el resultado por identificador de petición. `family_delivery_history` permite consultar las entregas por documento, plazo o expediente.

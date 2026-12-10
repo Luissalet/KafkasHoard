@@ -102,6 +102,11 @@ class DossierRef(BaseModel):
     detail: Literal["state", "summary", "full"] = Field("state", description="state: only fresh/stale per source; summary or full: also the dossier content.")
 
 
+class PrepareDossierArgs(BaseModel):
+    question: str = Field(description="Question or title of the dossier that will receive the first source.")
+    lang: Literal["es", "en"] = "es"
+
+
 class DossierDeleteArgs(BaseModel):
     dossier: str = Field(..., min_length=1, max_length=60, description="Dossier id (dos_…).")
     confirm: bool = Field(False, description="Must be true: the dossier (derived data only) is removed; sources are untouched.")
@@ -847,6 +852,11 @@ def run_dossier(svc: Services, a: DossierArgs) -> dict[str, Any]:
     return _dossier_view(svc, svc.engine.dossier_build(a.question, a.doc_ids, lang=a.lang, max_passages=a.max_passages), a.detail)
 
 
+def run_prepare_dossier(svc: Services, a: PrepareDossierArgs) -> dict:
+    row = svc.engine.prepare_dossier(a.question, a.lang)
+    return {"id": row["id"], "reference": {"uri": f"hoard://kafka/dossier/{row['id']}", "revision": str(row["updated_ts"])}}
+
+
 def run_archive_revision(svc: Services, a: handoffs.ArchiveRevision) -> dict:
     return svc.engine.archive_revision(a)
 
@@ -1408,6 +1418,10 @@ TOOLS: list[Tool] = [
                              "sources and never resolved; the conclusion separates agreement, conflict and open questions. No model text. Saves the dossier (dos_…).",
                              "expediente, dossier, contrastar documentos, contradicciones, qué dicen los papeles, fechas distintas, importes que no cuadran, cruzar fuentes"),
          DossierArgs, _ann(False, idempotent=False), run_dossier),
+    Tool("kafka_dossier_prepare", _d("Prepare an empty dossier to receive its first documents. Preparar un expediente.",
+                                    "Returns the address for incoming archive_revision and deadline_from_agreement calls.",
+                                    "expediente vacio, preparar expediente, recibir acta"),
+         PrepareDossierArgs, _ann(False, idempotent=False), run_prepare_dossier),
     Tool("archive_revision", _d("File a delivered revision and its citations in an existing dossier. Archivar revision.",
                                "Reads the exact file revision from Atlas, files it as a native document and adds its sources to the dossier.",
                                "acta revisada, archivar anexo, guardar revision"),

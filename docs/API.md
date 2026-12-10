@@ -273,6 +273,22 @@ Undo: no.
 | `max_passages` (integer) | no | Relevant passages kept per source. |
 | `detail` (summary \| full) | no | summary: relevant claims only; full: every claim read from each source. |
 
+## `kafka_dossier_prepare`
+
+Prepare an empty dossier to receive its first documents. Preparar un expediente.
+
+Returns the address for incoming archive_revision and deadline_from_agreement calls.
+Sinónimos: expediente vacio, preparar expediente, recibir acta
+
+Annotations: none.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `question` (string) | yes | Question or title of the dossier that will receive the first source. |
+| `lang` (es \| en) | no |  |
+
 ## `archive_revision`
 
 File a delivered revision and its citations in an existing dossier. Archivar revision.
