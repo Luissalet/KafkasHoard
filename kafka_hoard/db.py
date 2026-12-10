@@ -211,6 +211,18 @@ MIGRATIONS: list[str] = [
     CREATE INDEX family_deliveries_object ON family_deliveries(object_uri);
     CREATE INDEX family_deliveries_dossier ON family_deliveries(dossier_id);
     """,
+    # 8: outgoing document handoffs that can be resumed from the family workspace
+    """
+    CREATE TABLE family_pending (
+      id TEXT PRIMARY KEY,
+      doc_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+      operation TEXT NOT NULL,
+      attempt TEXT NOT NULL,
+      arguments TEXT NOT NULL,
+      phase TEXT NOT NULL DEFAULT '',
+      updated_ts REAL NOT NULL
+    );
+    """,
 ]
 
 

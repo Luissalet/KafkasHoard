@@ -111,6 +111,10 @@ class DeliveryGet(BaseModel):
     request_id: str
 
 
+class PendingDelivery(BaseModel):
+    id: str = Field(description="Identifier from family_pending_deliveries.")
+
+
 class DeliveryHistory(BaseModel):
     uri: str = Field("", description="Show deliveries for this record.")
     dossier: str = Field("", description="Show deliveries filed in this dossier ID.")

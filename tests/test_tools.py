@@ -15,11 +15,44 @@ from zipfile import ZipFile
 import pytest
 
 import docs
-from conftest import tool
+from conftest import build, tool
 from kafka_hoard import model as M
 from kafka_hoard.agent_tools import TOOLS, tool_catalog, uncapped
 from kafka_hoard.workshop.printcraft import load_manifest
 from kafka_hoard.hoard_link.agentkit import AppError
+
+
+def test_interrupted_document_deliveries_resume_after_reopening_the_database(svc, clock, fake_mail, monkeypatch):
+    doc = tool(svc, "doc_add_text", title="Sample display", text="The fictional display uses three boards.")["documents"][0]["id"]
+    project = {"uri": "hoard://atlas/project/sample", "revision": "current"}
+    offline = False
+
+    def destination(app, name, args, **options):
+        if name == "mopple_ingest":
+            return {"ok": True, "result": {"document": {"uri": args["uri"], "revision": "indexed"}}}
+        if offline:
+            return {"ok": False}
+        if name == "mopple_remember":
+            return {"ok": True, "result": {"item": args["item"]}}
+        assert name == "atlas_file_upload" and args["project_id"] == "sample"
+        return {"ok": True, "result": {"file": {"uri": "hoard://atlas/file/sample", "revision": "confirmed"}}}
+
+    offline = True
+    monkeypatch.setattr(svc.engine, "_fcall", destination)
+    published = tool(svc, "document_publish_memory", doc=doc)
+    uploaded = tool(svc, "document_send_originals", doc_ids=[doc], project=project)["items"][0]
+    restored = build(svc.config, clock, fake_mail)
+    try:
+        pending = tool(restored, "family_pending_deliveries")["items"]
+        assert {item["phase"] for item in pending} == {"metadata", "upload"}
+        offline = False
+        monkeypatch.setattr(restored.engine, "_fcall", destination)
+        results = [tool(restored, "family_pending_retry", id=item["id"]) for item in pending]
+        assert {result["request_id"] for result in results if result["status"] == "done"} == {published["request_id"], uploaded["request_id"]}
+        assert tool(restored, "family_pending_deliveries")["items"] == []
+        assert len(tool(restored, "family_delivery_history", uri=f"hoard://kafka/document/{doc}")["deliveries"]) == 2
+    finally:
+        restored.stop()
 
 
 def test_family_projects_gives_the_same_addresses_the_sender_uses(svc, monkeypatch):

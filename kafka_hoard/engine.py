@@ -414,6 +414,27 @@ class Engine:
             return {"status": "failed", "request_id": request_id, "code": "request_mismatch", "retryable": False}
         return receipt["response"]
 
+    def _queue_family_delivery(self, doc_id: str, operation: str, destination: str, attempt: str, arguments: dict) -> str:
+        pending_id = "pending-" + sha256_of(json.dumps([doc_id, operation, destination]).encode())
+        self.store.set_family_pending(pending_id, doc_id, operation, attempt, arguments)
+        return pending_id
+
+    def retry_family_delivery(self, pending_id: str) -> dict:
+        if not pending_id:
+            return {"status": "missing"}
+        pending = self.store.family_pending(pending_id)
+        if not pending:
+            return {"status": "missing"}
+        entry = pending[0]
+        if entry["operation"] == "memory_document_publish":
+            result = self.publish_documents([entry["doc_id"]])["items"][0]
+        else:
+            request = handoffs.SendDocumentOriginals.model_validate(entry["arguments"])
+            result = self.send_document_originals(request)["items"][0]
+        if result["status"] in {"missing", "no_original"}:
+            self.store.clear_family_pending(pending_id, entry["attempt"])
+        return result
+
     def family_delivery_history(self, *, uri: str = "", dossier: str = "") -> list[dict]:
         with self.store.db.lock:
             entries = self.store.family_deliveries(uri=uri, dossier=dossier)
@@ -508,16 +529,22 @@ class Engine:
         item = {**base, "source": origin, "kind": "document", "text": doc["issuer"] or "", "meta": meta}
         fingerprint = sha256_of(json.dumps([document, item], sort_keys=True).encode())
         request_id = f"kafka-memory-{fingerprint}"
-        if replay := self._delivery_replay(request_id, fingerprint):
-            return replay
+        with self.store.db.transaction():
+            if replay := self._delivery_replay(request_id, fingerprint):
+                return replay
+            if self.store.find_document(doc_id) is None:
+                return {"status": "missing"}
+            pending_id = self._queue_family_delivery(doc_id, "memory_document_publish", "", request_id, {})
         indexed = self._unwrap(self._fcall("mopple", "mopple_ingest", {**document, "idempotency_key": request_id}, timeout=30))
         if not indexed.get("ok"):
+            self.store.fail_family_pending(pending_id, request_id, "pages")
             return {"status": "failed", "request_id": request_id, "phase": "pages", "retryable": True}
         stored = indexed["document"]
         saved = self._unwrap(self._fcall("mopple", "mopple_remember", {
             "item": item, "idempotency_key": request_id + ":meta",
         }, timeout=15))
         if not saved.get("ok"):
+            self.store.fail_family_pending(pending_id, request_id, "metadata")
             return {"status": "failed", "request_id": request_id, "phase": "metadata", "retryable": True}
         result = {"uri": stored["uri"], "revision": stored["revision"]}
         receipt = {"status": "done", "request_id": request_id, "result": result,
@@ -525,6 +552,7 @@ class Engine:
         envelope = {"request_id": request_id, "origin": {"uri": uri, "revision": doc["file_sha"] or str(doc["updated_ts"])},
                     "payload": {"title": title}}
         with self.store.db.transaction():
+            self.store.clear_family_pending(pending_id, request_id)
             if replay := self._delivery_replay(request_id, fingerprint):
                 return replay
             self.store.save_family_delivery("memory_document_publish", fingerprint, envelope, receipt, object_uri=uri)
@@ -2019,23 +2047,32 @@ class Engine:
         origin = {"uri": self.doc_ref(doc_id), "revision": sha}
         fingerprint = sha256_of(f"{project_id}\n{doc_id}\n{sha}".encode())
         request_id = f"kafka-original-{fingerprint}"
-        if replay := self._delivery_replay(request_id, fingerprint):
-            return replay
+        project_ref = project.model_dump(exclude_none=True)
+        with self.store.db.transaction():
+            if replay := self._delivery_replay(request_id, fingerprint):
+                return replay
+            if self.store.find_document(doc_id) is None:
+                return {"doc_id": doc_id, "status": "missing"}
+            pending_id = self._queue_family_delivery(doc_id, "document_original_upload", project_id, request_id,
+                                                     {"doc_ids": [doc_id], "project": project_ref})
         path = self.files.path_of(sha, doc["file_ext"])
         name = doc["file_name"] or f"{doc_id}.{doc['file_ext']}"
         try:
             with path.open("rb") as stream:
                 file = self._upload_project_file(stream, name, os.fstat(stream.fileno()).st_size, project_id, request_id)
         except FileNotFoundError:
+            self.store.clear_family_pending(pending_id, request_id)
             return {"doc_id": doc_id, "status": "no_original"}
         if not file:
+            self.store.fail_family_pending(pending_id, request_id, "upload")
             return {"doc_id": doc_id, "status": "failed", "request_id": request_id, "retryable": True}
         receipt = {"doc_id": doc_id, "status": "done", "request_id": request_id,
                    "result": {"uri": file["uri"], "revision": file["revision"]},
                    "outputs": [], "details": {"name": file.get("name") or name}}
         envelope = {"request_id": request_id, "origin": origin,
-                    "payload": {"project": project.model_dump(exclude_none=True), "name": name}}
+                    "payload": {"project": project_ref, "name": name}}
         with self.store.db.transaction():
+            self.store.clear_family_pending(pending_id, request_id)
             if replay := self._delivery_replay(request_id, fingerprint):
                 return replay
             self.store.save_family_delivery("document_original_upload", fingerprint, envelope, receipt, object_uri=origin["uri"])

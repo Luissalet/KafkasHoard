@@ -193,6 +193,29 @@ class Store:
             )
         ]
 
+    def set_family_pending(self, pending_id: str, doc_id: str, operation: str, attempt: str, arguments: dict) -> None:
+        self.db.execute(
+            "INSERT INTO family_pending(id, doc_id, operation, attempt, arguments, updated_ts) VALUES (?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(id) DO UPDATE SET attempt = excluded.attempt, arguments = excluded.arguments, "
+            "phase = '', updated_ts = excluded.updated_ts",
+            (pending_id, doc_id, operation, attempt, _enc(arguments), self.clock()),
+        )
+
+    def family_pending(self, pending_id: str = "") -> list[dict[str, Any]]:
+        return [
+            {**dict(row), "arguments": json.loads(row["arguments"])}
+            for row in self.db.query(
+                "SELECT p.*, d.title FROM family_pending p JOIN documents d ON d.id = p.doc_id "
+                "WHERE (? = '' OR p.id = ?) ORDER BY p.updated_ts DESC, p.id", (pending_id, pending_id),
+            )
+        ]
+
+    def fail_family_pending(self, pending_id: str, attempt: str, phase: str) -> None:
+        self.db.execute("UPDATE family_pending SET phase = ? WHERE id = ? AND attempt = ?", (phase, pending_id, attempt))
+
+    def clear_family_pending(self, pending_id: str, attempt: str) -> None:
+        self.db.execute("DELETE FROM family_pending WHERE id = ? AND attempt = ?", (pending_id, attempt))
+
     # ---------------------------------------------------------- PrintCraft receipts
     def create_printcraft_artifact(self, *, artifact_id: str, source_doc_id: Optional[str], parent_artifact_id: str,
                                    path: str, source_sha: str, output_sha: str, engine_release: str,

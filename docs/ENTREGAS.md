@@ -40,6 +40,8 @@ El envío de originales, paquetes, citas de estudio y documentos para candidatur
 
 La selección se mantiene en la pestaña al abrir una ficha o volver de una búsqueda. **Vaciar selección** desmarca todos sus documentos.
 
+En **Entregas de la familia**, **Envíos pendientes** guarda las publicaciones y subidas de originales que han quedado a medias. Tras recargar o volver a arrancar Kafka, puedes abrir el documento y continuar hacia el mismo destino. El resultado pasa al historial al completarse.
+
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
 - `archive_family_file` archiva directamente la revisión elegida de un archivo registrado en Atlas.
 - `family_file_revision_link` devuelve la dirección de esa revisión en su aplicación de origen.
@@ -57,5 +59,6 @@ La selección se mantiene en la pestaña al abrir una ficha o volver de una bús
 - `deadline_from_citation` crea un plazo manual con su cita de origen y devuelve la referencia del plazo.
 - `document_send_study_passages` envía una lista de pasajes con sus páginas. `document_attach_to_application` envía la referencia del documento y su propósito.
 - `family_delivery_get` recupera el resultado por identificador de petición. `family_delivery_history` permite consultar las entregas por documento, plazo o expediente.
+- `family_pending_deliveries` lista los envíos pendientes. `family_pending_retry` intenta completarlos con el documento y el destino registrados.
 
 El catálogo de herramientas describe los argumentos y el acceso por API y MCP. [Referencia de la API](API.md)
