@@ -21,6 +21,24 @@ from kafka_hoard import agenda, model as M
 from kafka_hoard.agent_tools import TOOLS, tool_catalog, uncapped
 from kafka_hoard.workshop.printcraft import load_manifest
 from kafka_hoard.hoard_link.agentkit import AppError
+from kafka_hoard.hoard_link.ics import parse_ics
+
+
+def test_dossier_calendar_download_keeps_current_dates_and_stable_links(client):
+    dossier = tool(client.svc, "kafka_dossier_prepare", question="Plan the sample exhibition")["id"]
+    first = tool(client.svc, "kafka_dossier_add_deadline", dossier=dossier, title="Sample display", due="2027-01-21")
+    closed = tool(client.svc, "kafka_dossier_add_deadline", dossier=dossier, title="Sample proof", due="2027-01-20")
+    tool(client.svc, "deadline_update", deadline=closed["details"]["deadline"], state="done")
+    original = tool(client.svc, "kafka_dossier_calendar", dossier=dossier)["ics"]
+    deadline_id = first["details"]["deadline"]
+    tool(client.svc, "deadline_update", deadline=deadline_id, date="2027-01-25")
+    response = client.get(f"/api/dossiers/{dossier}/calendar.ics")
+    assert response.status_code == 200 and response.headers["content-type"].startswith("text/calendar")
+    assert response.text == tool(client.svc, "kafka_dossier_calendar", dossier=dossier)["ics"]
+    events = parse_ics(response.text)
+    assert len(events) == 1
+    assert events[0]["start"] == "2027-01-25" and events[0]["all_day"]
+    assert events[0]["uid"] == parse_ics(original)[0]["uid"] and events[0]["url"] == first["result"]["uri"]
 
 
 def test_dossier_deadline_from_an_empty_dossier_joins_the_family_agenda(svc):

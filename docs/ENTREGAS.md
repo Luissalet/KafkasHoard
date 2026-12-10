@@ -50,6 +50,8 @@ Al elegir un expediente en **Entregas de la familia**, **Plazos del expediente**
 
 **Crear plazo en el expediente** añade un seguimiento aunque aún no tenga documentos. El plazo se incorpora a la agenda y su historial permite volver al expediente.
 
+**Descargar calendario** exporta las fechas vigentes de los plazos abiertos como eventos de día completo. Cada evento conserva un identificador estable y la dirección de familia del plazo.
+
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
 - `archive_family_file` archiva directamente la revisión elegida de un archivo registrado en Atlas.
 - `family_file_revision_link` devuelve la dirección de esa revisión en su aplicación de origen.
@@ -61,6 +63,7 @@ Al elegir un expediente en **Entregas de la familia**, **Plazos del expediente**
 - `kafka_dossier_prepare` crea un expediente vacío y devuelve su dirección.
 - `kafka_dossier_deadlines` lista los plazos vigentes de un expediente, con la opción de incluir los cerrados.
 - `kafka_dossier_add_deadline` crea un plazo en un expediente y devuelve la referencia al plazo.
+- `kafka_dossier_calendar` devuelve el calendario iCalendar de los plazos abiertos de un expediente.
 - `kafka_dossier_add_sources` añade documentos archivados a un expediente que ya existe.
 - `kafka_dossier_add_citation` guarda una cita en un expediente y conserva su localizador de origen.
 - `kafka_dossier_package` devuelve la descarga del paquete y su huella.

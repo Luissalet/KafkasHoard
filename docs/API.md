@@ -352,6 +352,19 @@ Undo: no.
 | `title` (string) | yes | Title of the follow-up. |
 | `due` (string) | yes | Due date in YYYY-MM-DD format. |
 
+## `kafka_dossier_calendar`
+
+Export open dossier deadlines as iCalendar. Descargar el calendario del expediente.
+
+Outputs one all-day event per open deadline with its current date, stable identifier and family address.
+Sinónimos: calendario del expediente, exportar plazos, descargar ics
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `dossier` (string) | yes | ID of the dossier to package. |
+
 ## `kafka_dossier_send_package`
 
 Save the dossier package to an existing project. Guardar expediente en un proyecto.
