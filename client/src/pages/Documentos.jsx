@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
+import { comparisonHref } from "../comparison-route.js";
 import { useApp } from "../context.js";
 import { DocRow } from "../components/cards.jsx";
 import UploadZone from "../components/Upload.jsx";
@@ -11,6 +12,7 @@ import FamilyFileIntake from "../components/FamilyFileIntake.jsx";
 import FamilySearch, { familySearchHref, familySearchLabel } from "../components/FamilySearch.jsx";
 import MemoryPublish from "../components/MemoryPublish.jsx";
 import DossierWorkspace from "../components/DossierWorkspace.jsx";
+import DocumentComparison, { comparisonLabel } from "../components/DocumentComparison.jsx";
 import { Empty, ErrorBox, Field, Icon, ICONS, useLoad } from "../components/ui.jsx";
 import { DOC_KINDS } from "../meta.js";
 import Detalle from "./Detalle.jsx";
@@ -120,6 +122,11 @@ function List({ query }) {
           <FamilyFileIntake />
         </div>
       </details>
+      {selected.length === 2 && (
+        <a className="btn btn-sm" href={comparisonHref(selected[0].id, selected[1].id, { back: window.location.hash.split("?")[1] })}>
+          {comparisonLabel(lang)}
+        </a>
+      )}
       {selected.length > 0 && <SelectionDossier documents={selected} onRemove={toggle} />}
       {pending && <p className="help" role="status">{lang === "en" ? "Loading documents…" : "Cargando documentos…"}</p>}
       {!pending && error && (
@@ -161,6 +168,7 @@ export default function Documentos({ param, query }) {
   );
   const deliveryDossier = query?.get("entregas");
   if (deliveryDossier) return <DossierWorkspace dossier={deliveryDossier === "1" ? "" : deliveryDossier} />;
+  if (query?.has("comparar")) return <DocumentComparison query={query} />;
   if (query?.has("familia")) return <FamilySearch query={query} />;
   return <List query={query} />;
 }
