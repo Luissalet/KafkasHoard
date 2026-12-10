@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { dayLabel } from "../format.js";
 import { DeadlineCard } from "./cards.jsx";
+import DeadlineProofs from "./DeadlineProofs.jsx";
 import FamilyHistory from "./FamilyHistory.jsx";
 import { Empty, ErrorBox, Field, useLoad } from "./ui.jsx";
 
@@ -37,6 +38,7 @@ function HistoryDetail({ id, onChanged }) {
   return (
     <div className="space-y-3">
       <DeadlineCard d={data.deadline} onChanged={onChanged} />
+      <DeadlineProofs deadline={data.deadline} />
       <FamilyHistory uri={`hoard://kafka/deadline/${id}`} />
     </div>
   );

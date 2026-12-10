@@ -223,6 +223,19 @@ MIGRATIONS: list[str] = [
       updated_ts REAL NOT NULL
     );
     """,
+    # 9: documents kept as proof of individual deadline occurrences
+    """
+    CREATE TABLE deadline_proofs (
+      deadline_id TEXT NOT NULL REFERENCES deadlines(id) ON DELETE CASCADE,
+      doc_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+      page INTEGER NOT NULL,
+      occurrence TEXT NOT NULL,
+      revision TEXT NOT NULL,
+      created_ts REAL NOT NULL,
+      PRIMARY KEY (deadline_id, doc_id, page, occurrence)
+    );
+    CREATE INDEX deadline_proofs_document ON deadline_proofs(doc_id);
+    """,
 ]
 
 

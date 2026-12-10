@@ -188,8 +188,13 @@ function List({ query }) {
 }
 
 export default function Documentos({ param, query }) {
+  const { lang } = useApp();
+  const deadline = query?.get("plazo");
   if (param) return (
     <div className="space-y-4">
+      {deadline && <a className="btn btn-sm" href={`#/?deadline=${encodeURIComponent(deadline)}`}>
+        {lang === "en" ? "Back to the deadline" : "Volver al plazo"}
+      </a>}
       <MemoryPublish key={`memory:${param}`} doc={param} />
       <FamilySend key={`send:${param}`} doc={param} initialPage={query?.get("p")} />
       <Detalle id={param} query={query} />

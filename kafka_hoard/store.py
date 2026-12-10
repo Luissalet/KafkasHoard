@@ -520,6 +520,19 @@ class Store:
     def delete_deadline(self, tid: str) -> None:
         self.db.execute("DELETE FROM deadlines WHERE id = ?", (tid,))
 
+    def save_deadline_proof(self, tid: str, doc_id: str, page: int, occurrence: str, revision: str) -> None:
+        self.db.execute(
+            "INSERT INTO deadline_proofs(deadline_id, doc_id, page, occurrence, revision, created_ts) "
+            "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(deadline_id, doc_id, page, occurrence) DO NOTHING",
+            (tid, doc_id, page, occurrence, revision, self.clock()),
+        )
+
+    def deadline_proofs(self, tid: str) -> list[dict[str, Any]]:
+        return [dict(row) for row in self.db.query(
+            "SELECT p.doc_id, p.page, p.occurrence, p.revision, d.title FROM deadline_proofs p "
+            "JOIN documents d ON d.id = p.doc_id WHERE p.deadline_id = ? ORDER BY p.occurrence DESC, p.rowid DESC", (tid,),
+        )]
+
     # ------------------------------------------------------------------ mails
     def known_message_ids(self, limit: int = 20000) -> list[str]:
         return [r["message_id"] for r in self.db.query("SELECT message_id FROM mails ORDER BY ts DESC LIMIT ?", (limit,))]
