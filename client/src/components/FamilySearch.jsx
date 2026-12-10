@@ -10,10 +10,12 @@ import { Busy, Empty, Field, useBusy, useLoad } from "./ui.jsx";
 
 const labels = {
   es: { title: "Buscar en la familia", scope: "Ámbito", personal: "Personal", work: "Trabajo", all: "Todos los ámbitos",
+    application: "Aplicación", anyApplication: "Todas las aplicaciones", kind: "Tipo de resultado", anyKind: "Todos los tipos",
     loading: "Buscando en la memoria…", empty: "La memoria no ha encontrado resultados.", count: "resultados",
     failed: "No se pudo consultar la memoria.", file: "Archivar original", next: "Siguiente", previous: "Anterior", backToDossier: "Volver al expediente",
     backToDeadline: "Volver al plazo", proof: "Usar como justificante", proofFailed: "No se pudo guardar el justificante." },
   en: { title: "Search the family", scope: "Scope", personal: "Personal", work: "Work", all: "All scopes",
+    application: "Application", anyApplication: "All applications", kind: "Result type", anyKind: "All types",
     loading: "Searching memory…", empty: "Memory found no results.", count: "results",
     failed: "The memory search could not be completed.", file: "File original", next: "Next", previous: "Previous", backToDossier: "Back to dossier",
     backToDeadline: "Back to the deadline", proof: "Use as proof", proofFailed: "The proof document could not be saved." },
@@ -23,7 +25,9 @@ export function familySearchLabel(lang) {
   return (labels[lang] || labels.es).title;
 }
 
-export function familySearchHref(query = "", { sphere = "personal", offset = 0, back = "", dossier = "", deadline = "", occurrence = "" } = {}) {
+export function familySearchHref(query = "", {
+  sphere = "personal", offset = 0, back = "", dossier = "", deadline = "", occurrence = "", sourceApp = "", kind = "",
+} = {}) {
   const params = new URLSearchParams({ familia: "1" });
   if (query) params.set("q", query);
   if (sphere !== "personal") params.set("ambito", sphere);
@@ -32,7 +36,23 @@ export function familySearchHref(query = "", { sphere = "personal", offset = 0, 
   if (dossier) params.set("para", dossier);
   if (deadline) params.set("justificar", deadline);
   if (occurrence) params.set("vencimiento", occurrence);
+  if (sourceApp) params.set("app", sourceApp);
+  if (kind) params.set("tipo", kind);
   return `#/documentos?${params}`;
+}
+
+function Facet({ label, all, value, counts, onChange }) {
+  const entries = Object.entries(counts || {});
+  if (!value && !entries.length) return null;
+  return <Field label={label}>
+    <select className="field" aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
+      <option value="">{all}</option>
+      {value && !Object.hasOwn(counts || {}, value) && <option value={value}>{value}</option>}
+      {entries.sort(([first], [second]) => first.localeCompare(second)).map(([key, count]) => (
+        <option key={key} value={key}>{key} ({count})</option>
+      ))}
+    </select>
+  </Field>;
 }
 
 function FileProof({ hit, deadline, occurrence, copy }) {
@@ -76,6 +96,10 @@ export default function FamilySearch({ query }) {
   const dossier = query.get("para") || "";
   const deadline = query.get("justificar") || "";
   const occurrence = query.get("vencimiento") || "";
+  const sourceApp = query.get("app") || "";
+  const kind = query.get("tipo") || "";
+  const search = { sphere, sourceApp, kind };
+  const navigation = { back, dossier, deadline, occurrence };
   const backHref = deadline ? deadlineProofHref(deadline)
     : dossier ? `#/documentos?entregas=${encodeURIComponent(dossier)}`
     : `#/documentos${back ? `?${new URLSearchParams(back)}` : ""}`;
@@ -86,17 +110,20 @@ export default function FamilySearch({ query }) {
   const root = useRef(null);
   useEffect(() => { setText(active); setDraftSphere(sphere); }, [active, sphere]);
   const { data, error, loading, reload } = useLoad(
-    () => active ? api.call("family_search", { query: active, sphere, offset }) : Promise.resolve(null),
-    [active, sphere, offset],
+    () => active ? api.call("family_search", { query: active, sphere, offset, source_app: sourceApp, kind }) : Promise.resolve(null),
+    [active, sphere, offset, sourceApp, kind],
   );
   useReferenceLinks(root, data, lang);
 
   const submit = (event) => {
     event.preventDefault();
     const value = text.trim();
-    const next = familySearchHref(value, { sphere: draftSphere, back, dossier, deadline, occurrence });
+    const next = familySearchHref(value, { ...search, ...navigation, sphere: draftSphere });
     if (window.location.hash === next && value) run("search", reload);
     else window.location.hash = next;
+  };
+  const refine = (filter) => {
+    window.location.hash = familySearchHref(active, { ...search, ...navigation, ...filter });
   };
   const hits = data?.hits || [];
   return (
@@ -114,9 +141,9 @@ export default function FamilySearch({ query }) {
         </Field>
         <button type="submit" className="btn btn-primary">{t("search")}</button>
       </form>
-      <SearchPresets area="family" parameters={{ q: active, sphere }} canSave={Boolean(active)}
-        href={({ q, sphere }) => familySearchHref(q, { sphere, back, dossier, deadline, occurrence })}
-        shareHref={({ q, sphere }) => familySearchHref(q, { sphere })} />
+      <SearchPresets area="family" parameters={{ q: active, ...search }} canSave={Boolean(active)}
+        href={({ q, ...filters }) => familySearchHref(q, { ...filters, ...navigation })}
+        shareHref={({ q, ...filters }) => familySearchHref(q, filters)} />
       {active && (loading || busy.search) && <p className="help" role="status">{copy.loading}</p>}
       {active && !loading && !busy.search && error && (
         <div className="space-y-2">
@@ -126,6 +153,12 @@ export default function FamilySearch({ query }) {
       )}
       {!loading && !busy.search && !error && data && (
         <section className="space-y-2" aria-label={copy.count}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Facet label={copy.application} all={copy.anyApplication} value={sourceApp} counts={data.facets?.origin_app}
+              onChange={(sourceApp) => refine({ sourceApp })} />
+            <Facet label={copy.kind} all={copy.anyKind} value={kind} counts={data.facets?.kind}
+              onChange={(kind) => refine({ kind })} />
+          </div>
           {!hits.length && <Empty>{copy.empty}</Empty>}
           {hits.length > 0 && <p className="help" role="status">{data.total} {copy.count}</p>}
           {hits.map((hit) => (
@@ -143,8 +176,8 @@ export default function FamilySearch({ query }) {
             </article>
           ))}
           <div className="flex flex-wrap gap-2">
-            {data.previous_offset !== null && <a className="btn btn-sm" href={familySearchHref(active, { sphere, offset: data.previous_offset, back, dossier, deadline, occurrence })}>{copy.previous}</a>}
-            {data.next_offset !== null && <a className="btn btn-sm" href={familySearchHref(active, { sphere, offset: data.next_offset, back, dossier, deadline, occurrence })}>{copy.next}</a>}
+            {data.previous_offset !== null && <a className="btn btn-sm" href={familySearchHref(active, { ...search, ...navigation, offset: data.previous_offset })}>{copy.previous}</a>}
+            {data.next_offset !== null && <a className="btn btn-sm" href={familySearchHref(active, { ...search, ...navigation, offset: data.next_offset })}>{copy.next}</a>}
           </div>
         </section>
       )}
