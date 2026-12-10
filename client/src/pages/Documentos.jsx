@@ -76,16 +76,20 @@ function List({ query }) {
   const [kind, setKind] = useState(() => initial.get("kind") || "");
   const [year, setYear] = useState(() => initial.get("year") || "");
   const [state, setState] = useState(() => initial.get("state") || "");
+  const [offset, setOffset] = useState(() => Math.max(0, Number.parseInt(initial.get("desdeDocs"), 10) || 0));
   useEffect(() => {
     const next = new URLSearchParams(filterKey);
     setQ(next.get("q") || ""); setKind(next.get("kind") || "");
     setYear(next.get("year") || ""); setState(next.get("state") || "");
+    setOffset(Math.max(0, Number.parseInt(next.get("desdeDocs"), 10) || 0));
   }, [filterKey]);
   const updateFilter = (key, setValue) => (event) => {
     const value = event.target.value;
     setValue(value);
     const current = new URL(window.location.href);
     const params = new URLSearchParams(current.hash.split("?")[1]);
+    params.delete("desdeDocs");
+    setOffset(0);
     if (value) params.set(key, value);
     else params.delete(key);
     current.hash = params.size ? `#/documentos?${params}` : "#/documentos";
@@ -95,12 +99,18 @@ function List({ query }) {
   const searching = dq.length >= 2;
   const { data, error, loading, reload } = useLoad(async () => {
     if (searching) return { mode: "search", ...(await api.call("doc_search", { query: dq, kind, year, state, limit: 40 })) };
-    return { mode: "list", ...(await api.call("docs_list", { kind, year, state, limit: 200 })) };
-  }, [dq, kind, year, state, version]);
+    return { mode: "list", ...(await api.call("docs_list", { kind, year, state, offset, limit: 40 })) };
+  }, [dq, kind, year, state, offset, version]);
   const pending = loading || (dq !== q.trim() && (searching || q.trim().length >= 2));
   const filterCount = [kind, year, state].filter(Boolean).length;
   const thisYear = new Date().getFullYear();
   const years = Array.from({ length: 8 }, (_, i) => String(thisYear - i));
+  const pageHref = (start) => {
+    const params = new URLSearchParams(window.location.hash.split("?")[1]);
+    if (start) params.set("desdeDocs", String(start));
+    else params.delete("desdeDocs");
+    return params.size ? `#/documentos?${params}` : "#/documentos";
+  };
 
   return (
     <div className="space-y-4">
@@ -185,12 +195,16 @@ function List({ query }) {
         )
       )}
       {!pending && !error && data?.mode === "list" && (
-        data.documents.length === 0 ? <Empty>{t("no_documents")}</Empty> : (
-          <div className="space-y-2">
-            <p className="help">{t("documents_n", { n: data.count })}</p>
+        <div className="space-y-2">
+          {data.documents.length === 0 ? <Empty>{t("no_documents")}</Empty> : <>
+            <p className="help">{lang === "en" ? "Documents" : "Documentos"} {offset + 1}–{offset + data.count}</p>
             {data.documents.map((doc) => row(doc))}
+          </>}
+          <div className="flex flex-wrap gap-2">
+            {data.previous_offset != null && <a className="btn btn-sm" href={pageHref(data.previous_offset)}>{lang === "en" ? "Previous documents" : "Documentos anteriores"}</a>}
+            {data.next_offset != null && <a className="btn btn-sm" href={pageHref(data.next_offset)}>{lang === "en" ? "Next documents" : "Siguientes documentos"}</a>}
           </div>
-        )
+        </div>
       )}
     </div>
   );

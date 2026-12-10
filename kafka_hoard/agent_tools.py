@@ -222,6 +222,7 @@ class DocsListArgs(BaseModel):
     doc_ids: Optional[list[str]] = Field(None, max_length=100, description="Only these document ids (d_…), archived included; unknown ids are listed in missing.")
     include_archived: bool = Field(False, description="Include archived documents in the selection.")
     limit: int = Field(50, ge=1, le=300)
+    offset: int | None = Field(None, ge=0, description="Number of matching documents to skip. Set 0 for the first page.")
 
 
 class SearchArgs(BaseModel):
@@ -787,14 +788,25 @@ def run_deadline_delete(svc: Services, a: DeleteDeadlineArgs) -> dict[str, Any]:
 
 def run_docs_list(svc: Services, a: DocsListArgs) -> dict[str, Any]:
     ids = _clean_ids(a.doc_ids)
-    rows = svc.store.documents(kind=a.kind, issuer=a.issuer, year=a.year, state=a.state, text=a.text,
-                               exclude_archived=not a.state and ids is None and not a.include_archived,
-                               doc_ids=ids, limit=a.limit)
-    out: dict[str, Any] = {"documents": [_slim_doc(svc.doc_card(d)) for d in rows], "count": len(rows)}
+    filters = {"kind": a.kind, "issuer": a.issuer, "year": a.year, "state": a.state, "text": a.text, "doc_ids": ids,
+               "exclude_archived": not a.state and ids is None and not a.include_archived}
+    offset = a.offset or 0
+    page_size = a.limit + int(a.offset is not None)
+    if ids is not None and a.offset is not None:
+        matched = svc.store.documents(**filters, limit=len(ids))
+        rows = matched[offset:offset + page_size]
+    else:
+        matched = rows = svc.store.documents(**filters, limit=page_size, offset=offset)
+    out: dict[str, Any] = {"documents": [_slim_doc(svc.doc_card(d)) for d in rows[:a.limit]], "count": min(len(rows), a.limit)}
     if ids is not None:
-        found = {d["id"] for d in rows}
+        found = {d["id"] for d in matched}
         out["missing"] = [i for i in ids if i not in found]
-    return cap_result(out)
+    answer = cap_result(out)
+    if a.offset is not None:
+        shown = len(answer["documents"])
+        answer.update(count=shown, next_offset=offset + shown if shown and len(rows) > shown else None,
+                      previous_offset=max(0, offset - a.limit) if offset else None)
+    return answer
 
 
 def _clean_ids(ids: Optional[list[str]]) -> Optional[list[str]]:

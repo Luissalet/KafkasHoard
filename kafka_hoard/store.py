@@ -313,7 +313,7 @@ class Store:
             like = f"%{text}%"
             sql += " AND (title LIKE ? OR issuer LIKE ? OR ref LIKE ? OR item LIKE ? OR file_name LIKE ? OR mail_subject LIKE ?)"
             params.extend([like] * 6)
-        sql += " ORDER BY COALESCE(NULLIF(issue_date, ''), strftime('%Y-%m-%d', created_ts, 'unixepoch')) DESC, created_ts DESC LIMIT ? OFFSET ?"
+        sql += " ORDER BY COALESCE(NULLIF(issue_date, ''), strftime('%Y-%m-%d', created_ts, 'unixepoch')) DESC, created_ts DESC, rowid LIMIT ? OFFSET ?"
         params.extend([max(1, min(int(limit), 2000)), max(0, int(offset))])
         return [_doc(r) for r in self.db.query(sql, params)]
 
