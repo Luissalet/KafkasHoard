@@ -183,15 +183,17 @@ class Store:
             (request["request_id"], operation, fingerprint, dossier_id, object_uri, _enc(request), _enc(response)),
         )
 
-    def family_deliveries(self, *, uri: str = "", dossier: str = "", operation: str = "",
+    def family_deliveries(self, *, uri: str = "", dossier: str = "", operation: str = "", request_id: str = "",
                           offset: int = 0, limit: int = -1) -> list[dict[str, Any]]:
+        filters = {"object_uri": uri, "dossier_id": dossier, "operation": operation, "request_id": request_id}
+        conditions = [f"{column} = ?" for column, value in filters.items() if value]
+        where = " WHERE " + " AND ".join(conditions) if conditions else ""
+        arguments = [value for value in filters.values() if value]
         return [
             {"operation": row["operation"], "request": json.loads(row["request"]), "response": json.loads(row["response"])}
             for row in self.db.query(
-                "SELECT operation, request, response FROM family_deliveries "
-                "WHERE (? = '' OR object_uri = ?) AND (? = '' OR dossier_id = ?) AND (? = '' OR operation = ?) "
-                "ORDER BY rowid DESC LIMIT ? OFFSET ?",
-                (uri, uri, dossier, dossier, operation, operation, limit, offset),
+                f"SELECT operation, request, response FROM family_deliveries{where} ORDER BY rowid DESC LIMIT ? OFFSET ?",
+                [*arguments, limit, offset],
             )
         ]
 

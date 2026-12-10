@@ -22,6 +22,16 @@ from kafka_hoard.workshop.printcraft import load_manifest
 from kafka_hoard.hoard_link.agentkit import AppError
 
 
+def test_family_history_opens_the_exact_receipt(svc):
+    source = {"uri": "hoard://sample/note/display", "revision": "sample", "locator": "page:2"}
+    citation = {"source": source, "excerpt": "The sample uses three boards."}
+    earlier = tool(svc, "deadline_from_citation", title="First sample", due="2027-01-22", citation=citation)
+    tool(svc, "deadline_from_citation", title="Later sample", due="2027-01-29", citation=citation)
+    history = tool(svc, "family_delivery_history", request_id=earlier["request_id"])["deliveries"]
+    assert len(history) == 1 and history[0]["response"] == earlier
+    assert history[0]["request"]["payload"]["citations"] == [citation]
+
+
 def test_family_history_pages_only_matching_deliveries(svc):
     source = {"uri": "hoard://sample/note/display", "revision": "sample", "locator": "page:2"}
     citation = {"source": source, "excerpt": "The sample uses three boards."}

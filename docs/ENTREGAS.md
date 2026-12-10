@@ -44,6 +44,8 @@ En **Entregas de la familia**, **Envíos pendientes** guarda las publicaciones y
 
 El historial se puede filtrar por tipo de entrega y avanzar hacia los resultados más antiguos. La dirección conserva el filtro y la página.
 
+**Ver entrega** abre su ficha con los enlaces al origen y al resultado. **Copiar enlace de la entrega** permite volver directamente a esa ficha. Desde ahí se puede regresar al filtro y a la página del historial.
+
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
 - `archive_family_file` archiva directamente la revisión elegida de un archivo registrado en Atlas.
 - `family_file_revision_link` devuelve la dirección de esa revisión en su aplicación de origen.

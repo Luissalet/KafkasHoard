@@ -119,6 +119,7 @@ class DeliveryHistory(BaseModel):
     uri: str = Field("", description="Show deliveries for this record.")
     dossier: str = Field("", description="Show deliveries filed in this dossier ID.")
     operation: str = Field("", description="Only show this delivery operation, such as document_original_upload.")
+    request_id: str = Field("", description="Show the exact delivery with this request ID.")
     offset: int = Field(0, ge=0, description="Skip this many matching deliveries, newest first.")
     limit: int | None = Field(None, ge=1, description="Page size. Omit for the full history.")
 
