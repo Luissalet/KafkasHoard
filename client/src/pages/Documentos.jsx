@@ -9,6 +9,7 @@ import FamilyHistory, { historyLabels } from "../components/FamilyHistory.jsx";
 import FamilySend from "../components/FamilySend.jsx";
 import FamilyFileIntake from "../components/FamilyFileIntake.jsx";
 import FamilySearch, { familySearchHref, familySearchLabel } from "../components/FamilySearch.jsx";
+import MemoryPublish from "../components/MemoryPublish.jsx";
 import DossierWorkspace from "../components/DossierWorkspace.jsx";
 import { Empty, ErrorBox, Field, useLoad } from "../components/ui.jsx";
 import { DOC_KINDS } from "../meta.js";
@@ -145,6 +146,7 @@ function List({ query }) {
 export default function Documentos({ param, query }) {
   if (param) return (
     <div className="space-y-4">
+      <MemoryPublish key={`memory:${param}`} doc={param} />
       <FamilySend key={`send:${param}`} doc={param} initialPage={query?.get("p")} />
       <Detalle id={param} query={query} />
       <FamilyHistory key={`history:${param}`} uri={`hoard://kafka/document/${param}`} />
