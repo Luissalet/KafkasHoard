@@ -793,6 +793,51 @@ Annotations: readOnlyHint, idempotentHint.
 | `sphere` (string) | no | Memory sphere, or all to include every sphere. |
 | `offset` (integer) | no | Number of earlier results to skip. |
 
+## `search_presets_list`
+
+List the searches saved in a search view. Ver búsquedas guardadas.
+
+Returns each name and the search parameters to apply again.
+Sinónimos: consultas guardadas, ver búsquedas, favoritos de búsqueda
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `area` (string) | no | Search view that owns these saved searches. |
+
+## `search_preset_save`
+
+Save a named search and its filters. Guardar una búsqueda.
+
+Saving the same name in the same view keeps the saved search ID and updates its filters.
+Sinónimos: guardar consulta, fijar búsqueda, actualizar búsqueda guardada
+
+Annotations: idempotentHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `area` (string) | no | Search view that owns these saved searches. |
+| `name` (string) | yes | Name shown in the saved-search list. Saving under the same name replaces its filters. |
+| `parameters` (object) | yes | Search text and filters used by this view. |
+
+## `search_preset_remove`
+
+Remove a search from the saved list. Quitar una búsqueda guardada.
+
+Removes the saved filters. The documents and deadlines stay in their views.
+Sinónimos: quitar consulta guardada, retirar búsqueda de favoritos
+
+Annotations: idempotentHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `id` (string) | yes | ID returned by search_presets_list. |
+
 ## `document_publish_memory`
 
 Index a filed document and its pages in the family memory. Publicar documento.

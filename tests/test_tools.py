@@ -24,6 +24,21 @@ from kafka_hoard.hoard_link.agentkit import AppError
 from kafka_hoard.hoard_link.ics import parse_ics
 
 
+def test_search_preset_retains_filters_after_reopening_and_can_be_updated(svc, clock, fake_mail):
+    args = {"area": "documents", "name": "Sample invoices", "parameters": {"q": "sample", "kind": "invoice", "year": "2026", "state": "ok"}}
+    original = tool(svc, "search_preset_save", **args)
+    restored = build(svc.config, clock, fake_mail)
+    try:
+        assert tool(restored, "search_presets_list", area="documents")["searches"] == [original]
+        args["parameters"]["year"] = "2027"
+        changed = tool(restored, "search_preset_save", **args)
+        assert changed["id"] == original["id"] and changed["parameters"] == args["parameters"]
+        tool(restored, "search_preset_remove", id=original["id"])
+        assert tool(svc, "search_presets_list", area="documents")["searches"] == []
+    finally:
+        restored.stop()
+
+
 def test_dossier_proofs_include_only_its_deadlines_and_keep_closed_occurrences(svc):
     dossier = tool(svc, "kafka_dossier_prepare", question="Sample display")["id"]
     doc = tool(svc, "doc_add_text", title="Sample receipt", text="The fictional sample payment was acknowledged.")["documents"][0]["id"]

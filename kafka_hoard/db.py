@@ -236,6 +236,17 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX deadline_proofs_document ON deadline_proofs(doc_id);
     """,
+    # 10: explicitly saved searches, distinct from browsing history
+    """
+    CREATE TABLE saved_searches (
+      id TEXT PRIMARY KEY,
+      area TEXT NOT NULL,
+      name TEXT NOT NULL,
+      parameters TEXT NOT NULL,
+      updated_ts REAL NOT NULL,
+      UNIQUE (area, name)
+    );
+    """,
 ]
 
 
