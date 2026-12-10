@@ -74,6 +74,8 @@ En **Buscar plazos**, las búsquedas guardadas recuperan el texto y el estado. A
 
 **Copiar enlace** permite abrir una búsqueda guardada con los mismos filtros desde otra pestaña. En una consulta de familia, el enlace lleva el texto y el ámbito.
 
+El catálogo de **Documentos** se recorre por páginas. Al volver a una página se conservan el tipo, año y estado elegidos.
+
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
 - `archive_family_file` archiva directamente la revisión elegida de un archivo registrado en Atlas.
 - `family_file_revision_link` devuelve la dirección de esa revisión en su aplicación de origen.

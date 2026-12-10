@@ -24,6 +24,17 @@ from kafka_hoard.hoard_link.agentkit import AppError
 from kafka_hoard.hoard_link.ics import parse_ics
 
 
+def test_document_list_pages_without_repeating_matching_documents(svc):
+    for day in ("2026-03-04", "2026-03-03", "2026-03-02"):
+        svc.store.create_document(title=f"Sample {day}", kind="invoice", issue_date=day)
+    svc.store.create_document(title="Unrelated sample", kind="contract")
+    first = tool(svc, "docs_list", kind="invoice", limit=2, offset=0)
+    last = tool(svc, "docs_list", kind="invoice", limit=2, offset=first["next_offset"])
+    assert [row["issue_date"] for row in first["documents"]] == ["2026-03-04", "2026-03-03"]
+    assert [row["issue_date"] for row in last["documents"]] == ["2026-03-02"]
+    assert first["previous_offset"] is None and last["next_offset"] is None and last["previous_offset"] == 0
+
+
 def test_saved_deadline_search_reopens_its_current_status_filter(svc):
     a = tool(svc, "deadline_add", title="Sample inspection archived", date="2027-01-21")["deadline_id"]
     tool(svc, "deadline_add", title="Sample inspection pending", date="2027-01-22")

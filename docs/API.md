@@ -319,6 +319,7 @@ Annotations: readOnlyHint, idempotentHint.
 | `doc_ids` (array/null) | no | Only these document ids (d_…), archived included; unknown ids are listed in missing. |
 | `include_archived` (boolean) | no | Include archived documents in the selection. |
 | `limit` (integer) | no |  |
+| `offset` (integer/null) | no | Number of matching documents to skip. Set 0 for the first page. |
 
 ## `doc_get`
 
