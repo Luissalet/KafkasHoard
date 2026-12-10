@@ -959,7 +959,13 @@ def run_family_delivery_get(svc: Services, a: handoffs.DeliveryGet) -> dict:
 
 
 def run_family_delivery_history(svc: Services, a: handoffs.DeliveryHistory) -> dict:
-    return {"deliveries": svc.engine.family_delivery_history(uri=a.uri, dossier=a.dossier)}
+    entries = svc.engine.family_delivery_history(
+        uri=a.uri, dossier=a.dossier, operation=a.operation, offset=a.offset, limit=a.limit + 1 if a.limit else -1,
+    )
+    if not a.limit:
+        return {"deliveries": entries}
+    return {"deliveries": entries[:a.limit], "next_offset": a.offset + a.limit if len(entries) > a.limit else None,
+            "previous_offset": max(0, a.offset - a.limit) if a.offset else None}
 
 
 def run_family_pending_deliveries(svc: Services, a: Empty) -> dict:
@@ -1572,7 +1578,7 @@ TOOLS: list[Tool] = [
                                    synonyms="resultado de entrega, recuperar confirmacion"),
          handoffs.DeliveryGet, _ann(True), run_family_delivery_get),
     Tool("family_delivery_history", _d("Read family deliveries and citations for a record or dossier. Historial de entregas.",
-                                       "Includes a comparison pair when the exact preceding revision has also been filed.",
+                                       "Supports filtering by operation and pagination. Includes a comparison pair when both revisions have been filed.",
                                        synonyms="historial de revisiones, citas de una entrega"),
          handoffs.DeliveryHistory, _ann(True), run_family_delivery_history),
     Tool("family_pending_deliveries", _d("Find outgoing document deliveries waiting to finish. Ver envíos pendientes.",

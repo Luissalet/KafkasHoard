@@ -197,7 +197,7 @@ export default function Documentos({ param, query }) {
     </div>
   );
   const deliveryDossier = query?.get("entregas");
-  if (deliveryDossier) return <DossierWorkspace dossier={deliveryDossier === "1" ? "" : deliveryDossier} />;
+  if (deliveryDossier) return <DossierWorkspace dossier={deliveryDossier === "1" ? "" : deliveryDossier} query={query} />;
   if (query?.has("comparar")) return <DocumentComparison query={query} />;
   if (query?.has("familia")) return <FamilySearch query={query} />;
   return <List query={query} />;

@@ -42,6 +42,8 @@ La selección se mantiene en la pestaña al abrir una ficha o volver de una bús
 
 En **Entregas de la familia**, **Envíos pendientes** guarda las publicaciones y subidas de originales que han quedado a medias. Tras recargar o volver a arrancar Kafka, puedes abrir el documento y continuar hacia el mismo destino. El resultado pasa al historial al completarse.
 
+El historial se puede filtrar por tipo de entrega y avanzar hacia los resultados más antiguos. La dirección conserva el filtro y la página.
+
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
 - `archive_family_file` archiva directamente la revisión elegida de un archivo registrado en Atlas.
 - `family_file_revision_link` devuelve la dirección de esa revisión en su aplicación de origen.
