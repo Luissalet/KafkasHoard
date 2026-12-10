@@ -24,6 +24,21 @@ from kafka_hoard.hoard_link.agentkit import AppError
 from kafka_hoard.hoard_link.ics import parse_ics
 
 
+def test_cited_follow_up_keeps_its_dossier_and_exact_source(svc):
+    dossier = tool(svc, "kafka_dossier_prepare", question="Plan the sample display")["id"]
+    citation = {"source": {"uri": "hoard://sample/note/display", "revision": "sample", "locator": "page:2"},
+                "excerpt": "The sample uses three boards."}
+    args = {"title": "Check the sample note", "due": "2027-01-21", "citation": citation}
+    local = tool(svc, "deadline_from_citation", **args)
+    original_json = json.dumps(args, ensure_ascii=False, separators=(",", ":"))
+    assert local["request_id"] == "kafka-citation-deadline-" + hashlib.sha256(original_json.encode()).hexdigest()
+    attached = tool(svc, "deadline_from_citation", dossier=dossier, **args)
+    assert attached != local
+    assert [item["id"] for item in tool(svc, "kafka_dossier_deadlines", dossier=dossier)["deadlines"]] == [attached["details"]["deadline"]]
+    record = tool(svc, "family_delivery_history", dossier=dossier)["deliveries"][0]
+    assert record["request"]["payload"]["citations"] == [citation]
+
+
 def test_dossier_calendar_download_keeps_current_dates_and_stable_links(client):
     dossier = tool(client.svc, "kafka_dossier_prepare", question="Plan the sample exhibition")["id"]
     first = tool(client.svc, "kafka_dossier_add_deadline", dossier=dossier, title="Sample display", due="2027-01-21")

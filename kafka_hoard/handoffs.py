@@ -68,6 +68,7 @@ class DeadlineFromCitation(BaseModel):
     title: str = Field(description="Title of the follow-up.")
     due: str = Field(description="Date chosen for the follow-up in YYYY-MM-DD format.")
     citation: Quote = Field(description="Exact original reference and the excerpt to keep with the deadline.")
+    dossier: str = Field("", description="Keep the new deadline in this dossier when the citation is used from one.")
 
 
 class DocumentDispatch(BaseModel):

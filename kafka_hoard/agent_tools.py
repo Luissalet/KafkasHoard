@@ -1490,7 +1490,7 @@ TOOLS: list[Tool] = [
     Tool("deadline_get", _d("One deadline with its basis, rule, evidence and document. Detalle de un plazo.",
                             synonyms="cuándo vence, de dónde sale esta fecha, plazo concreto"), DeadlineRef, _ann(True), run_deadline_get),
     Tool("deadline_from_citation", _d("Create a follow-up that keeps a cited passage. Crear un plazo desde una cita.",
-         "Use the supplied date and title. Keep the source URI, revision, locator and excerpt in the deadline history.",
+         "Keep the exact citation in the deadline history and in the dossier when one is supplied.",
          "plazo desde una cita, fecha de seguimiento, recordar un pasaje"),
          handoffs.DeadlineFromCitation, _ann(False, idempotent=True), run_deadline_from_citation),
     Tool("deadline_add", _d("Add a deadline by hand or for another app (source + external_key upserts). Añadir un plazo.",

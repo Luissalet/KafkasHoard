@@ -1162,11 +1162,12 @@ class Engine:
     def deadline_from_citation(self, request: handoffs.DeadlineFromCitation) -> dict:
         operation = "deadline_from_citation"
         origin = request.citation.source
-        fingerprint = sha256_of(request.model_dump_json().encode())
+        fingerprint = sha256_of(request.model_dump_json(exclude={"dossier"} if not request.dossier else None).encode())
         request_id = f"kafka-citation-deadline-{fingerprint}"
         with self.store.db.transaction():
             if replay := self._delivery_replay(request_id, fingerprint):
                 return replay
+            dossier = self.store.dossier(request.dossier) if request.dossier else None
             doc_id, page = self._citation_document_page(origin)
             deadline = self.add_deadline(title=request.title, date_=request.due, doc_id=doc_id)
             self.store.update_deadline(deadline["id"], page=page, evidence=request.citation.excerpt)
@@ -1175,7 +1176,10 @@ class Engine:
                        "outputs": [], "details": {"deadline": deadline["id"]}}
             envelope = {"request_id": request_id, "origin": origin.model_dump(exclude_none=True),
                         "payload": {"due": deadline["date"], "citations": [request.citation.model_dump(exclude_none=True)]}}
-            self.store.save_family_delivery(operation, fingerprint, envelope, receipt, object_uri=result["uri"])
+            if dossier:
+                envelope["payload"]["dossier"] = {"uri": f"hoard://kafka/dossier/{dossier['id']}", "revision": str(dossier["updated_ts"])}
+            self.store.save_family_delivery(operation, fingerprint, envelope, receipt, object_uri=result["uri"],
+                                            dossier_id=dossier["id"] if dossier else "")
             return receipt
 
     def _citation_document_page(self, source: handoffs.Ref) -> tuple[str, int | None]:

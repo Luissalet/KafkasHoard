@@ -86,7 +86,7 @@ function Excerpt({ text, pages, excerpt_truncated: shortened, pages_truncated: p
       )}
       {citation && (
         <div className="space-y-2">
-          <CitationDeadline hit={citation} />
+          <CitationDeadline hit={citation} dossier={dossier || undefined} />
           <CitationDossier hit={citation} defaultDossier={dossier} />
         </div>
       )}

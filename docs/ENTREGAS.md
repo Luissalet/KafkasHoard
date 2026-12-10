@@ -20,7 +20,7 @@ Desde la ficha de un documento, **Enviar a otra aplicación** permite selecciona
 
 Desde **Plazos → Buscar plazos**, abre un plazo recibido de un acta para ver el acuerdo y sus revisiones. Cada entrega conserva la fecha y la cita correspondientes. Si el acta corrige la fecha y mantiene la clave del acuerdo, el plazo conserva su dirección. La cita abre la página del documento o el localizador que admite la aplicación de origen.
 
-En un resultado de **Buscar en la familia**, **Crear plazo** permite elegir la fecha y cambiar el título. El plazo se abre desde el resultado y conserva el fragmento y el enlace a la cita en su ficha.
+En un resultado de **Buscar en la familia**, **Crear plazo** permite elegir la fecha y cambiar el título. El plazo se abre desde el resultado y conserva el fragmento y el enlace a la cita en su ficha. Si abriste la búsqueda o la comparación desde un expediente, el plazo se añade a ese expediente.
 
 **Guardar cita en un expediente** conserva el fragmento y su dirección en el historial del expediente elegido. El fragmento, la revisión disponible y el localizador también figuran en el paquete descargable. Al abrir el buscador familiar desde un expediente, el resultado se puede guardar directamente en ese expediente.
 
