@@ -496,6 +496,7 @@ Annotations: readOnlyHint, idempotentHint.
 
 Read family deliveries and citations for a record or dossier. Historial de entregas.
 
+Includes a comparison pair when the exact preceding revision has also been filed.
 Sinónimos: historial de revisiones, citas de una entrega
 
 Annotations: readOnlyHint, idempotentHint.

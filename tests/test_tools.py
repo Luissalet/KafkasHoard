@@ -281,6 +281,9 @@ def test_archive_revision_preserves_two_delivered_versions(svc, monkeypatch):
     history = tool(svc, "family_delivery_history", dossier=dossier)["deliveries"]
     assert history[0]["request"]["payload"]["previous"] == {**first["result"], "locator": None}
     assert history[0]["request"]["payload"]["citations"] == [citation]
+    comparison = {"before": first["result"]["uri"].rsplit("/", 1)[1], "after": second["result"]["uri"].rsplit("/", 1)[1]}
+    assert history[0]["comparison"] == comparison
+    assert tool(svc, "family_delivery_history", uri=second["result"]["uri"])["deliveries"][0]["comparison"] == comparison
     assert len(tool(svc, "kafka_dossier_status", dossier=dossier)["status"]["sources"]) == 3
 
 

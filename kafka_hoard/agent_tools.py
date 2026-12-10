@@ -942,7 +942,7 @@ def run_family_delivery_get(svc: Services, a: handoffs.DeliveryGet) -> dict:
 
 
 def run_family_delivery_history(svc: Services, a: handoffs.DeliveryHistory) -> dict:
-    return {"deliveries": svc.store.family_deliveries(uri=a.uri, dossier=a.dossier)}
+    return {"deliveries": svc.engine.family_delivery_history(uri=a.uri, dossier=a.dossier)}
 
 
 def run_dossier_status(svc: Services, a: DossierStatusArgs) -> dict[str, Any]:
@@ -1536,6 +1536,7 @@ TOOLS: list[Tool] = [
                                    synonyms="resultado de entrega, recuperar confirmacion"),
          handoffs.DeliveryGet, _ann(True), run_family_delivery_get),
     Tool("family_delivery_history", _d("Read family deliveries and citations for a record or dossier. Historial de entregas.",
+                                       "Includes a comparison pair when the exact preceding revision has also been filed.",
                                        synonyms="historial de revisiones, citas de una entrega"),
          handoffs.DeliveryHistory, _ann(True), run_family_delivery_history),
     Tool("kafka_dossier_status", _d("Is a dossier up to date? Lists dossiers or one with its stale sections. Estado del expediente.",

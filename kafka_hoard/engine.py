@@ -414,6 +414,40 @@ class Engine:
             return {"status": "failed", "request_id": request_id, "code": "request_mismatch", "retryable": False}
         return receipt["response"]
 
+    def family_delivery_history(self, *, uri: str = "", dossier: str = "") -> list[dict]:
+        with self.store.db.lock:
+            entries = self.store.family_deliveries(uri=uri, dossier=dossier)
+            indexes = {}
+            for entry in entries:
+                payload = entry["request"]["payload"]
+                if entry["operation"] != "archive_revision" or not payload.get("previous"):
+                    continue
+                dossier_ref = handoffs.Ref.model_validate(payload["dossier"])
+                dossier_id = handoffs.record_id(dossier_ref, "kafka", "dossier")
+                if dossier_id not in indexes:
+                    dossier_entries = entries if dossier == dossier_id and not uri else self.store.family_deliveries(dossier=dossier_id)
+                    indexes[dossier_id] = self._archived_revision_index(dossier_entries)
+                previous = payload["previous"]
+                result = indexes[dossier_id].get((previous["uri"], previous["revision"]))
+                if result:
+                    before, _ = self._citation_document_page(handoffs.Ref.model_validate(result))
+                    after, _ = self._citation_document_page(handoffs.Ref.model_validate(entry["response"]["result"]))
+                    if before and after:
+                        entry["comparison"] = {"before": before, "after": after}
+        return entries
+
+    @staticmethod
+    def _archived_revision_index(entries: list[dict]) -> dict:
+        index = {}
+        for entry in entries:
+            if entry["operation"] != "archive_revision":
+                continue
+            request = entry["request"]
+            result = entry["response"]["result"]
+            for ref in (request["origin"], request["payload"]["rendered"]["file"], result):
+                index.setdefault((ref["uri"], ref["revision"]), result)
+        return index
+
     def search_family(self, query: str, sphere: str, offset: int) -> dict:
         if not query.strip():
             return {"hits": [], "total": 0, "offset": 0, "next_offset": None, "previous_offset": None}

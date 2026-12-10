@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { api } from "../api.js";
+import { comparisonHref } from "../comparison-route.js";
 import { useApp } from "../context.js";
 import { loadFamilyLinks } from "./FamilyLinks.jsx";
 import { Empty, ErrorBox, useLoad } from "./ui.jsx";
@@ -11,14 +12,16 @@ export const historyLabels = {
     study: "Pasaje enviado a un cuaderno", application: "Documento adjuntado a una candidatura", agreements: "Acuerdo y revisiones",
     package: "Paquete guardado en un proyecto", project: "Abrir proyecto", atlas: "Original archivado desde Atlas",
     memory: "Documento publicado en la memoria", sourceRevision: "Abrir revisión original", citedDeadline: "Plazo creado desde una cita",
-    deadlineSources: "Citas y revisiones", filedCitation: "Cita guardada en el expediente" },
+    deadlineSources: "Citas y revisiones", filedCitation: "Cita guardada en el expediente", compare: "Comparar con la revisión anterior",
+    previousUnavailable: "El expediente aún no tiene archivada la revisión anterior." },
   en: { title: "Family deliveries", source: "Open source", previous: "Previous revision", result: "Open result",
     dossier: "Open dossier", view: "View dossier deliveries", quote: "Open citation", loading: "Loading deliveries…",
     empty: "There are no deliveries yet.", revision: "Revision", due: "Due date in this revision",
     study: "Passage sent to a notebook", application: "Document attached to a job application", agreements: "Agreement and revisions",
     package: "Package saved to a project", project: "Open project", atlas: "Original filed from Atlas",
     memory: "Document published to memory", sourceRevision: "Open original revision", citedDeadline: "Deadline created from a citation",
-    deadlineSources: "Citations and revisions", filedCitation: "Citation saved to the dossier" },
+    deadlineSources: "Citations and revisions", filedCitation: "Citation saved to the dossier", compare: "Compare with previous revision",
+    previousUnavailable: "The previous revision is still pending in this dossier." },
 };
 
 function localHref(ref) {
@@ -69,7 +72,7 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
       {error && <><ErrorBox error={error} /><button type="button" className="btn btn-sm" onClick={reload}>{t("retry")}</button></>}
       {!data && !error && <p className="help" role="status">{copy.loading}</p>}
       {data && !entries.length && <Empty>{copy.empty}</Empty>}
-      {entries.map(({ request, response, operation }) => {
+      {entries.map(({ request, response, operation, comparison }) => {
         const { origin, payload } = request;
         const dossierId = payload.dossier?.uri.split("/").pop();
         const quotes = payload.agreement ? [payload.agreement] : (payload.citations || payload.passages || []);
@@ -87,10 +90,12 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
               {sourceView && <a href={sourceView} target="_blank" rel="noopener">{copy.sourceRevision}</a>}
               <RefLink reference={response.result}>{copy.result}</RefLink>
               <RefLink reference={payload.previous}>{copy.previous}</RefLink>
+              {comparison && <a href={comparisonHref(comparison.before, comparison.after, { dossier: dossierId })}>{copy.compare}</a>}
               <RefLink reference={payload.dossier}>{copy.dossier}</RefLink>
               <RefLink reference={payload.project}>{copy.project}</RefLink>
               {dossierId && !dossier && <a href={`#/documentos?entregas=${encodeURIComponent(dossierId)}`}>{copy.view}</a>}
             </header>
+            {operation === "archive_revision" && payload.previous && !comparison && <p className="help">{copy.previousUnavailable}</p>}
             {payload.due && <p className="help">{copy.due} <time dateTime={payload.due}>{payload.due}</time></p>}
             {payload.source_revision && <p className="help wrap-anywhere">{copy.revision} {payload.source_revision}</p>}
             {operation === "dossier_add_citation" && payload.title && <p className="font-medium wrap-anywhere">{payload.title}</p>}
