@@ -804,7 +804,7 @@ Annotations: readOnlyHint, idempotentHint.
 
 | Argument | Required | Description |
 |---|---|---|
-| `area` (string) | no | Search view that owns these saved searches. |
+| `area` (documents \| family) | no | Search view that owns these saved searches. |
 
 ## `search_preset_save`
 
@@ -819,7 +819,7 @@ Undo: no.
 
 | Argument | Required | Description |
 |---|---|---|
-| `area` (string) | no | Search view that owns these saved searches. |
+| `area` (documents \| family) | no | Search view that owns these saved searches. |
 | `name` (string) | yes | Name shown in the saved-search list. Saving under the same name replaces its filters. |
 | `parameters` (object) | yes | Search text and filters used by this view. |
 

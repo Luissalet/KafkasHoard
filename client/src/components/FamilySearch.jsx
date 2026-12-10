@@ -5,6 +5,7 @@ import { useApp } from "../context.js";
 import { CitationDeadline, CitationDossier } from "./CitationActions.jsx";
 import { fileDetail, fileFromFamily } from "./FamilyFileIntake.jsx";
 import { RefLink, useReferenceLinks } from "./FamilyHistory.jsx";
+import SearchPresets from "./SearchPresets.jsx";
 import { Busy, Empty, Field, useBusy, useLoad } from "./ui.jsx";
 
 const labels = {
@@ -113,6 +114,8 @@ export default function FamilySearch({ query }) {
         </Field>
         <button type="submit" className="btn btn-primary">{t("search")}</button>
       </form>
+      <SearchPresets area="family" parameters={{ q: active, sphere }} canSave={Boolean(active)}
+        href={({ q, sphere }) => familySearchHref(q, { sphere, back, dossier, deadline, occurrence })} />
       {active && (loading || busy.search) && <p className="help" role="status">{copy.loading}</p>}
       {active && !loading && !busy.search && error && (
         <div className="space-y-2">
