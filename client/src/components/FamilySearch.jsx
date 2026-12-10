@@ -9,22 +9,23 @@ import { Busy, Empty, Field, useBusy, useLoad } from "./ui.jsx";
 const labels = {
   es: { title: "Buscar en la familia", scope: "Ámbito", personal: "Personal", work: "Trabajo", all: "Todos los ámbitos",
     loading: "Buscando en la memoria…", empty: "La memoria no ha encontrado resultados.", count: "resultados",
-    failed: "No se pudo consultar la memoria.", file: "Archivar original", next: "Siguiente", previous: "Anterior" },
+    failed: "No se pudo consultar la memoria.", file: "Archivar original", next: "Siguiente", previous: "Anterior", backToDossier: "Volver al expediente" },
   en: { title: "Search the family", scope: "Scope", personal: "Personal", work: "Work", all: "All scopes",
     loading: "Searching memory…", empty: "Memory found no results.", count: "results",
-    failed: "The memory search could not be completed.", file: "File original", next: "Next", previous: "Previous" },
+    failed: "The memory search could not be completed.", file: "File original", next: "Next", previous: "Previous", backToDossier: "Back to dossier" },
 };
 
 export function familySearchLabel(lang) {
   return (labels[lang] || labels.es).title;
 }
 
-export function familySearchHref(query = "", { sphere = "personal", offset = 0, back = "" } = {}) {
+export function familySearchHref(query = "", { sphere = "personal", offset = 0, back = "", dossier = "" } = {}) {
   const params = new URLSearchParams({ familia: "1" });
   if (query) params.set("q", query);
   if (sphere !== "personal") params.set("ambito", sphere);
   if (offset > 0) params.set("desde", String(offset));
   if (back) params.set("vuelta", back);
+  if (dossier) params.set("para", dossier);
   return `#/documentos?${params}`;
 }
 
@@ -45,6 +46,9 @@ export default function FamilySearch({ query }) {
   const sphere = query.get("ambito") || "personal";
   const offset = Math.max(0, Number.parseInt(query.get("desde"), 10) || 0);
   const back = query.get("vuelta") || "";
+  const dossier = query.get("para") || "";
+  const backHref = dossier ? `#/documentos?entregas=${encodeURIComponent(dossier)}`
+    : `#/documentos${back ? `?${new URLSearchParams(back)}` : ""}`;
   const [text, setText] = useState(active);
   const [draftSphere, setDraftSphere] = useState(sphere);
   const [busy, run] = useBusy();
@@ -59,14 +63,14 @@ export default function FamilySearch({ query }) {
   const submit = (event) => {
     event.preventDefault();
     const value = text.trim();
-    const next = familySearchHref(value, { sphere: draftSphere, back });
+    const next = familySearchHref(value, { sphere: draftSphere, back, dossier });
     if (window.location.hash === next && value) run("search", reload);
     else window.location.hash = next;
   };
   const hits = data?.hits || [];
   return (
     <div className="space-y-4" ref={root}>
-      <a className="btn btn-sm" href={`#/documentos${back ? `?${new URLSearchParams(back)}` : ""}`}>{t("nav_documents")}</a>
+      <a className="btn btn-sm" href={backHref}>{dossier ? copy.backToDossier : t("nav_documents")}</a>
       <h1>{copy.title}</h1>
       <form className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] sm:items-end" onSubmit={submit}>
         <Field label={t("search")}><input type="search" className="field" value={text} onChange={(event) => setText(event.target.value)} /></Field>
@@ -100,12 +104,12 @@ export default function FamilySearch({ query }) {
               {hit.snippet && hit.snippet !== hit.title && <p className="help wrap-anywhere">{hit.snippet}</p>}
               {hit.uri.startsWith("hoard://atlas/file/") && <FileResult hit={hit}>{copy.file}</FileResult>}
               <CitationDeadline hit={hit} />
-              <CitationDossier hit={hit} />
+              <CitationDossier hit={hit} defaultDossier={dossier} />
             </article>
           ))}
           <div className="flex flex-wrap gap-2">
-            {data.previous_offset !== null && <a className="btn btn-sm" href={familySearchHref(active, { sphere, offset: data.previous_offset, back })}>{copy.previous}</a>}
-            {data.next_offset !== null && <a className="btn btn-sm" href={familySearchHref(active, { sphere, offset: data.next_offset, back })}>{copy.next}</a>}
+            {data.previous_offset !== null && <a className="btn btn-sm" href={familySearchHref(active, { sphere, offset: data.previous_offset, back, dossier })}>{copy.previous}</a>}
+            {data.next_offset !== null && <a className="btn btn-sm" href={familySearchHref(active, { sphere, offset: data.next_offset, back, dossier })}>{copy.next}</a>}
           </div>
         </section>
       )}

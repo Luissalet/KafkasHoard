@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import FamilyHistory, { historyLabels, RefLink, useReferenceLinks } from "./FamilyHistory.jsx";
+import { familySearchHref, familySearchLabel } from "./FamilySearch.jsx";
 import { Busy, ErrorBox, Field, useBusy, useLoad } from "./ui.jsx";
 
 const labels = {
@@ -132,6 +133,7 @@ export default function DossierWorkspace({ dossier }) {
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn btn-sm" onClick={copyAddress}>{t("copy")}</button>
             <a className="btn btn-sm" href={`#/expedientes/${encodeURIComponent(selected.id)}`}>{copy.open}</a>
+            <a className="btn btn-sm" href={familySearchHref("", { dossier: selected.id })}>{familySearchLabel(lang)}</a>
             <DownloadDossier key={selected.id} id={selected.id} copy={copy} />
           </div>
           <SendDossier key={`send:${selected.id}`} id={selected.id} copy={copy} />

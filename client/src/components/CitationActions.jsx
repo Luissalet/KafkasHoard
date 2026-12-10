@@ -6,10 +6,10 @@ import { Busy, ErrorBox, Field, useBusy, useLoad } from "./ui.jsx";
 
 const labels = {
   es: { deadline: "Crear plazo", openDeadline: "Abrir plazo creado", dossier: "Guardar cita en un expediente",
-    destination: "Expediente de destino", choose: "Elige un expediente", openDossier: "Ver cita guardada",
+    destination: "Expediente de destino", choose: "Elige un expediente", openDossier: "Ver cita guardada", saveHere: "Guardar cita en este expediente",
     loading: "Cargando expedientes…", empty: "Todavía no hay expedientes.", prepare: "Preparar expediente" },
   en: { deadline: "Create deadline", openDeadline: "Open new deadline", dossier: "Save citation to a dossier",
-    destination: "Dossier destination", choose: "Choose a dossier", openDossier: "View saved citation",
+    destination: "Dossier destination", choose: "Choose a dossier", openDossier: "View saved citation", saveHere: "Save citation to this dossier",
     loading: "Loading dossiers…", empty: "There are no dossiers yet.", prepare: "Prepare dossier" },
 };
 
@@ -46,7 +46,7 @@ export function CitationDeadline({ hit }) {
   );
 }
 
-export function CitationDossier({ hit }) {
+export function CitationDossier({ hit, defaultDossier }) {
   const { t, lang, changed } = useApp();
   const copy = labels[lang] || labels.es;
   const [opened, setOpened] = useState(false);
@@ -58,6 +58,19 @@ export function CitationDossier({ hit }) {
     [opened],
   );
   const dossiers = data?.dossiers || [];
+  const save = (target) => run("dossier", async () => {
+    setReceipt(await api.call("kafka_dossier_add_citation", { dossier: target, title: hit.title || "", citation: citationFromHit(hit) }));
+    changed();
+  });
+  const savedLink = receipt && (
+    <p role="status" className="help"><a href={`#/documentos?entregas=${encodeURIComponent(receipt.details.dossier)}`}>{copy.openDossier}</a></p>
+  );
+  if (defaultDossier) return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Busy className="btn btn-sm" busy={busy.dossier} onClick={() => save(defaultDossier)}>{copy.saveHere}</Busy>
+      {savedLink}
+    </div>
+  );
   return (
     <details className="space-y-2" onToggle={(event) => {
       if (event.currentTarget.open) setOpened(true);
@@ -71,10 +84,7 @@ export function CitationDossier({ hit }) {
       {!error && dossiers.length > 0 && (
         <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
           event.preventDefault();
-          run("dossier", async () => {
-            setReceipt(await api.call("kafka_dossier_add_citation", { dossier, title: hit.title || "", citation: citationFromHit(hit) }));
-            changed();
-          });
+          save(dossier);
         }}>
           <Field label={copy.destination} className="min-w-0 flex-1">
             <select className="field max-w-full" value={dossier} onChange={(event) => setDossier(event.target.value)} required>
@@ -85,7 +95,7 @@ export function CitationDossier({ hit }) {
           <Busy className="btn btn-sm" type="submit" busy={busy.dossier}>{t("save")}</Busy>
         </form>
       )}
-      {receipt && <p role="status" className="help"><a href={`#/documentos?entregas=${encodeURIComponent(receipt.details.dossier)}`}>{copy.openDossier}</a></p>}
+      {savedLink}
     </details>
   );
 }
