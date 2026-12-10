@@ -100,7 +100,7 @@ def test_family_circuit_in_the_built_app(running_app, width, lang):
         page.set_default_timeout(12000)
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
-        page.on("console", lambda entry: errors.append(entry.text) if entry.type == "error" else None)
+        page.on("console", lambda entry: errors.append((entry.text, entry.location.get("url"))) if entry.type == "error" else None)
 
         def visible():
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
@@ -162,7 +162,11 @@ def test_family_circuit_in_the_built_app(running_app, width, lang):
             "Private item: the memory is not asked." if en else "Elemento privado: no se consulta la memoria."
         )).to_be_visible()
         assert len(state["requests"]) == 1
-        page.goto(f"{base}/#/series/missing?family=1")
+        with page.expect_response(lambda response: (
+            response.status == 404 and response.url == f"{base}/api/ui/call"
+            and response.request.post_data_json.get("arguments") == {"series": "missing"}
+        )) as missing:
+            page.goto(f"{base}/#/series/missing?family=1")
         browser_api.expect(page.get_by_role("heading", name="This item is no longer available" if en else "Este elemento ya no está")).to_be_focused()
 
         for mode, es, english in [
@@ -188,6 +192,12 @@ def test_family_circuit_in_the_built_app(running_app, width, lang):
         page.keyboard.press("Enter")
         browser_api.expect(page.locator("main")).to_be_focused()
         assert page.url.endswith("#/expedientes")
+        expected_error = (
+            "Failed to load resource: the server responded with a status of 404 (Not Found)",
+            missing.value.url,
+        )
+        if expected_error in errors:
+            errors.remove(expected_error)
         assert not errors, errors
         browser.close()
 
