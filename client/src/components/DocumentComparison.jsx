@@ -2,6 +2,7 @@ import React from "react";
 import { api } from "../api.js";
 import { comparisonHref } from "../comparison-route.js";
 import { useApp } from "../context.js";
+import { CitationDeadline, CitationDossier } from "./CitationActions.jsx";
 import { Empty, ErrorBox, useLoad } from "./ui.jsx";
 
 const labels = {
@@ -27,7 +28,11 @@ function documentHref(id, page) {
   return `#/documentos/${encodeURIComponent(id)}${page ? `?p=${page}` : ""}`;
 }
 
-function Excerpt({ text, pages, excerpt_truncated: shortened, pages_truncated: pageListShortened, doc, label, copy }) {
+function Excerpt({ text, pages, excerpt_truncated: shortened, pages_truncated: pageListShortened, doc, label, copy, dossier }) {
+  const citation = text && !shortened && !pageListShortened && pages.length === 1 ? {
+    uri: `hoard://kafka/document/${doc.doc_id}`, revision: doc.revision,
+    title: doc.title, locator: `page:${pages[0]}`, snippet: text,
+  } : null;
   return (
     <div className="min-w-0 space-y-2 border-l-2 border-[var(--line)] pl-3">
       <h3>{label}</h3>
@@ -37,6 +42,12 @@ function Excerpt({ text, pages, excerpt_truncated: shortened, pages_truncated: p
         <div className="flex flex-wrap gap-2">
           {pages.map((page) => <a key={page} href={documentHref(doc.doc_id, page)}>{copy.page} {page}</a>)}
           {pageListShortened && <a href={documentHref(doc.doc_id)}>…</a>}
+        </div>
+      )}
+      {citation && (
+        <div className="space-y-2">
+          <CitationDeadline hit={citation} />
+          <CitationDossier hit={citation} defaultDossier={dossier} />
         </div>
       )}
     </div>
@@ -86,8 +97,8 @@ export default function DocumentComparison({ query }) {
             <article key={change.index} className="panel space-y-3">
               <h2>{copy.change[change.kind]}</h2>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Excerpt {...change.before} doc={data.before} label={copy.before} copy={copy} />
-                <Excerpt {...change.after} doc={data.after} label={copy.after} copy={copy} />
+                <Excerpt {...change.before} doc={data.before} label={copy.before} copy={copy} dossier={dossier} />
+                <Excerpt {...change.after} doc={data.after} label={copy.after} copy={copy} dossier={dossier} />
               </div>
             </article>
           ))}
