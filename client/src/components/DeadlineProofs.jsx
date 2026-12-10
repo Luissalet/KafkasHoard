@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { dayLabel } from "../format.js";
+import { familySearchHref, familySearchLabel } from "./FamilySearch.jsx";
 import { Busy, Empty, ErrorBox, Field, useBusy, useLoad } from "./ui.jsx";
 
 const labels = {
@@ -97,7 +98,10 @@ export default function DeadlineProofs({ deadline }) {
   );
   return (
     <section className="space-y-2" aria-label={copy.title}>
-      <h2>{copy.title}</h2>
+      <header className="flex flex-wrap items-baseline gap-2">
+        <h2>{copy.title}</h2>
+        <a className="btn btn-sm" href={familySearchHref("", { deadline: deadline.id, occurrence: deadline.date })}>{familySearchLabel(lang)}</a>
+      </header>
       <ProofPicker key={`${deadline.id}:${deadline.date}`} deadline={deadline} copy={copy} />
       {loading && <p role="status" className="help">{copy.loading}</p>}
       {error && <div className="space-y-2"><ErrorBox error={error} /><button type="button" className="btn btn-sm" onClick={reload}>{t("retry")}</button></div>}

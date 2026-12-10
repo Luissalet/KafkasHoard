@@ -24,6 +24,33 @@ from kafka_hoard.hoard_link.agentkit import AppError
 from kafka_hoard.hoard_link.ics import parse_ics
 
 
+def test_archived_family_original_becomes_proof_of_the_selected_occurrence(svc, monkeypatch):
+    data = b"The fictional delivery was acknowledged."
+    revision = "sha256:" + hashlib.sha256(data).hexdigest()
+    uri = "hoard://atlas/file/sample"
+    deadline = tool(svc, "deadline_add", title="Check sample delivery", date="2027-01-21")["deadline_id"]
+    calls = []
+
+    def file_revision(app, name, args):
+        assert (app, name) == ("atlas", "atlas_file_revision")
+        assert args == {"file_id": "sample", "revision": revision}
+        return {"ok": True, "result": {"ref": {"uri": uri, "revision": revision}, "state": "available", "size_bytes": len(data)}}
+
+    def download(asset):
+        calls.append(asset.file.revision)
+        return data, "sample-proof.txt"
+
+    monkeypatch.setattr(svc.engine, "_fcall", file_revision)
+    monkeypatch.setattr(svc.engine, "_revision_file", download)
+    args = {"deadline": deadline, "uri": uri, "revision": revision, "occurrence": "2027-01-19", "page": 1}
+    attached = tool(svc, "deadline_archive_proof", **args)
+    assert tool(svc, "deadline_archive_proof", **args) == attached and calls == [revision]
+    proof = tool(svc, "deadline_list_proofs", deadline=deadline)["proofs"][0]
+    assert proof["occurrence"] == "2027-01-19" and proof["document"]["locator"] == "page:1"
+    history = tool(svc, "family_delivery_history", uri=proof["document"]["uri"])["deliveries"]
+    assert history[0]["request"]["origin"]["revision"] == revision
+
+
 def test_completing_a_recurring_deadline_with_proof_advances_once(svc):
     doc = tool(svc, "doc_add_text", title="Sample receipt", text="The fictional payment was received.")["documents"][0]["id"]
     deadline = tool(svc, "deadline_add", title="Monthly sample", date="2027-01-21", recurring="monthly")["deadline_id"]
