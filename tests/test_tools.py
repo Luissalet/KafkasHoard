@@ -24,6 +24,18 @@ from kafka_hoard.hoard_link.agentkit import AppError
 from kafka_hoard.hoard_link.ics import parse_ics
 
 
+def test_document_proof_backlinks_keep_each_occurrence(svc):
+    doc = tool(svc, "doc_add_text", title="Sample receipt", text="The fictional payment was received.")["documents"][0]["id"]
+    first = tool(svc, "deadline_add", title="Sample January payment", date="2027-01-21")["deadline_id"]
+    second = tool(svc, "deadline_add", title="Sample February payment", date="2027-02-21")["deadline_id"]
+    tool(svc, "deadline_add_proof", deadline=first, doc=doc)
+    tool(svc, "deadline_add_proof", deadline=second, doc=doc, page=1)
+    rows = tool(svc, "document_proof_deadlines", doc=doc)["deadlines"]
+    assert [(row["deadline_id"], row["occurrence"], row["page"]) for row in rows] == [
+        (second, "2027-02-21", 1), (first, "2027-01-21", 0),
+    ]
+
+
 def test_archived_family_original_becomes_proof_of_the_selected_occurrence(svc, monkeypatch):
     data = b"The fictional delivery was acknowledged."
     revision = "sha256:" + hashlib.sha256(data).hexdigest()

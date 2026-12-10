@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { comparisonHref } from "../comparison-route.js";
+import { deadlineProofHref } from "../deadline-proof-route.js";
 import { useApp } from "../context.js";
 import { DocRow } from "../components/cards.jsx";
 import UploadZone from "../components/Upload.jsx";
@@ -14,6 +15,7 @@ import FamilySearch, { familySearchHref, familySearchLabel } from "../components
 import MemoryPublish from "../components/MemoryPublish.jsx";
 import DossierWorkspace from "../components/DossierWorkspace.jsx";
 import DocumentComparison, { comparisonLabel } from "../components/DocumentComparison.jsx";
+import DocumentProofDeadlines from "../components/DocumentProofDeadlines.jsx";
 import { Empty, ErrorBox, Field, Icon, ICONS, useLoad } from "../components/ui.jsx";
 import { DOC_KINDS } from "../meta.js";
 import Detalle from "./Detalle.jsx";
@@ -192,9 +194,10 @@ export default function Documentos({ param, query }) {
   const deadline = query?.get("plazo");
   if (param) return (
     <div className="space-y-4">
-      {deadline && <a className="btn btn-sm" href={`#/?deadline=${encodeURIComponent(deadline)}`}>
+      {deadline && <a className="btn btn-sm" href={deadlineProofHref(deadline)}>
         {lang === "en" ? "Back to the deadline" : "Volver al plazo"}
       </a>}
+      <DocumentProofDeadlines key={`proof:${param}`} doc={param} />
       <MemoryPublish key={`memory:${param}`} doc={param} />
       <FamilySend key={`send:${param}`} doc={param} initialPage={query?.get("p")} />
       <Detalle id={param} query={query} />

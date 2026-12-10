@@ -139,6 +139,19 @@ Annotations: readOnlyHint, idempotentHint.
 | `deadline` (string) | yes | Deadline id (t_…). |
 | `reveal` (boolean) | no | Show personal identifiers unmasked (only when the user asks for that exact number). |
 
+## `document_proof_deadlines`
+
+Find the deadlines a document proves. Ver qué plazos acredita un documento.
+
+Lists the deadline and occurrence for every use of this proof document, with the cited page.
+Sinónimos: plazos acreditados, usos del justificante, abrir vencimientos del comprobante
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `doc` (string) | yes | Document id (d_…). |
+
 ## `deadline_add`
 
 Add a deadline by hand or for another app (source + external_key upserts). Añadir un plazo.

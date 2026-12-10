@@ -533,6 +533,13 @@ class Store:
             "JOIN documents d ON d.id = p.doc_id WHERE p.deadline_id = ? ORDER BY p.occurrence DESC, p.rowid DESC", (tid,),
         )]
 
+    def document_proof_deadlines(self, doc_id: str) -> list[dict[str, Any]]:
+        return [dict(row) for row in self.db.query(
+            "SELECT p.deadline_id, p.occurrence, p.page, d.title FROM deadline_proofs p "
+            "JOIN deadlines d ON d.id = p.deadline_id WHERE p.doc_id = ? ORDER BY p.occurrence DESC, p.rowid DESC",
+            (doc_id,),
+        )]
+
     # ------------------------------------------------------------------ mails
     def known_message_ids(self, limit: int = 20000) -> list[str]:
         return [r["message_id"] for r in self.db.query("SELECT message_id FROM mails ORDER BY ts DESC LIMIT ?", (limit,))]
