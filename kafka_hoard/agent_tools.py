@@ -34,6 +34,7 @@ from .hoard_link.dates import parse_iso
 from .workshop import redact
 from .workshop.printcraft import PrintCraft, printcraft_catalog_rows
 from pathlib import Path
+from urllib.parse import urlencode
 from . import readers
 from .docsvc import write_tables
 from .ocr import structure as ocr_structure
@@ -105,6 +106,10 @@ class DossierRef(BaseModel):
 class PrepareDossierArgs(BaseModel):
     question: str = Field(description="Question or title of the dossier that will receive the first source.")
     lang: Literal["es", "en"] = "es"
+
+
+class DossierPackageArgs(BaseModel):
+    dossier: str = Field(description="ID of the dossier to package.")
 
 
 class DossierDeleteArgs(BaseModel):
@@ -857,6 +862,12 @@ def run_prepare_dossier(svc: Services, a: PrepareDossierArgs) -> dict:
     return {"id": row["id"], "reference": {"uri": f"hoard://kafka/dossier/{row['id']}", "revision": str(row["updated_ts"])}}
 
 
+def run_dossier_package(svc: Services, a: DossierPackageArgs) -> dict:
+    artifact = svc.engine.export_dossier(a.dossier)
+    path = artifact.pop("path")
+    return {**artifact, "name": path.name, "download_url": "/api/workshop/file?" + urlencode({"path": str(path)})}
+
+
 def run_archive_revision(svc: Services, a: handoffs.ArchiveRevision) -> dict:
     return svc.engine.archive_revision(a)
 
@@ -1422,6 +1433,10 @@ TOOLS: list[Tool] = [
                                     "Returns the address for incoming archive_revision and deadline_from_agreement calls.",
                                     "expediente vacio, preparar expediente, recibir acta"),
          PrepareDossierArgs, _ann(False, idempotent=False), run_prepare_dossier),
+    Tool("kafka_dossier_package", _d("Package a dossier with its originals, text and citations. Descargar expediente.",
+                                    "Returns a ZIP download with an index and the exact family references.",
+                                    "expediente comprimido, descargar originales, exportar expediente"),
+         DossierPackageArgs, _ann(False, idempotent=False), run_dossier_package),
     Tool("archive_revision", _d("File a delivered revision and its citations in an existing dossier. Archivar revision.",
                                "Reads the exact file revision from Atlas, files it as a native document and adds its sources to the dossier.",
                                "acta revisada, archivar anexo, guardar revision"),

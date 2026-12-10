@@ -6,13 +6,31 @@ import { Busy, ErrorBox, Field, useBusy, useLoad } from "./ui.jsx";
 
 const labels = {
   es: { prepare: "Preparar expediente", question: "Título o pregunta", choose: "Expediente", all: "Todas las entregas", loading: "Cargando expedientes…",
-    address: "Dirección del expediente", open: "Abrir expediente", empty: "El expediente está preparado para recibir su primera fuente." },
+    address: "Dirección del expediente", open: "Abrir expediente", empty: "El expediente está preparado para recibir su primera fuente.",
+    download: "Descargar ZIP", ready: "Volver a descargar el paquete" },
   en: { prepare: "Prepare dossier", question: "Title or question", choose: "Dossier", all: "All deliveries", loading: "Loading dossiers…",
-    address: "Dossier address", open: "Open dossier", empty: "The dossier is ready to receive its first source." },
+    address: "Dossier address", open: "Open dossier", empty: "The dossier is ready to receive its first source.",
+    download: "Download ZIP", ready: "Download the package again" },
 };
 
 function choose(dossier) {
   window.location.hash = `#/documentos?entregas=${encodeURIComponent(dossier || "1")}`;
+}
+
+function DownloadDossier({ id, copy }) {
+  const [artifact, setArtifact] = useState(null);
+  const [busy, run] = useBusy();
+  const download = () => run("download", async () => {
+    const result = await api.call("kafka_dossier_package", { dossier: id });
+    setArtifact(result);
+    window.location.assign(result.download_url);
+  });
+  return (
+    <>
+      <Busy className="btn btn-sm" busy={busy.download} onClick={download}>{copy.download}</Busy>
+      {artifact && <a className="btn-link" href={artifact.download_url}>{copy.ready}</a>}
+    </>
+  );
 }
 
 export default function DossierWorkspace({ dossier }) {
@@ -75,6 +93,7 @@ export default function DossierWorkspace({ dossier }) {
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn btn-sm" onClick={copyAddress}>{t("copy")}</button>
             <a className="btn btn-sm" href={`#/expedientes/${encodeURIComponent(selected.id)}`}>{copy.open}</a>
+            <DownloadDossier key={selected.id} id={selected.id} copy={copy} />
           </div>
         </section>
       )}
