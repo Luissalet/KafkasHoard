@@ -20,8 +20,9 @@ import hashlib
 import json
 import logging
 import os
+import threading
 import time
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from email.utils import parseaddr
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -121,6 +122,7 @@ class Engine:
         self.mail_claim = mail_claim      # (hub mail ids, kind, hoard:// ref) -> the hub's answer; None without a hub
         self.refs_link = refs_link        # (from_uri, to_uri, rel, from_label=, to_label=) -> the hub's answer
         self.app_url = app_url            # app id -> its base url as the hub knows it ('' when unknown)
+        self._memory_publish_lock = threading.Lock()
 
     # ------------------------------------------------------------------ settings
     def setting(self, key: str, default: str = "") -> str:
@@ -436,6 +438,51 @@ class Engine:
     def _document_revision(self, doc_id: str) -> handoffs.Ref:
         doc = self.store.document(doc_id)
         return handoffs.Ref(uri=self.doc_ref(doc["id"]), revision=doc["file_sha"] or str(doc["updated_ts"]))
+
+    def publish_document(self, doc_id: str) -> dict:
+        with self._memory_publish_lock:
+            return self._publish_document(doc_id)
+
+    def _publish_document(self, doc_id: str) -> dict:
+        with self.store.db.lock:
+            doc = self.store.document(doc_id)
+            pages = self.store.pages(doc_id)
+        uri = self.doc_ref(doc_id)
+        title = doc["title"]
+        scope = {"sphere": "personal"}
+        added = datetime.fromtimestamp(doc["created_ts"], timezone.utc)
+        issue = parse_iso(doc["issue_date"])
+        period = parse_iso(doc["period_from"])
+        valid_from = datetime.combine(issue, datetime.min.time(), timezone.utc).isoformat() if issue else added.isoformat()
+        meta = {"issuer": doc["issuer"] or None, "kind": doc["kind"], "state": doc["state"], "year": (issue or period or added).year}
+        origin = {"uri": uri, "publisher": "kafka", "file_sha": doc["file_sha"], "updated_ts": doc["updated_ts"]}
+        chunks = [{"locator": f"page:{page['page']}", "text": page["text"]} for page in pages]
+        base = {"uri": uri, "title": title, "scope": scope, "by_app": "kafka", "valid_from": valid_from}
+        document = {**base, "origin": origin, "chunks": chunks}
+        item = {**base, "source": origin, "kind": "document", "text": doc["issuer"] or "", "meta": meta}
+        fingerprint = sha256_of(json.dumps([document, item], sort_keys=True).encode())
+        request_id = f"kafka-memory-{fingerprint}"
+        if replay := self._delivery_replay(request_id, fingerprint):
+            return replay
+        indexed = self._unwrap(self._fcall("mopple", "mopple_ingest", {**document, "idempotency_key": request_id}, timeout=30))
+        if not indexed.get("ok"):
+            return {"status": "failed", "request_id": request_id, "phase": "pages", "retryable": True}
+        stored = indexed["document"]
+        saved = self._unwrap(self._fcall("mopple", "mopple_remember", {
+            "item": item, "idempotency_key": request_id + ":meta",
+        }, timeout=15))
+        if not saved.get("ok"):
+            return {"status": "failed", "request_id": request_id, "phase": "metadata", "retryable": True}
+        result = {"uri": stored["uri"], "revision": stored["revision"]}
+        receipt = {"status": "done", "request_id": request_id, "result": result,
+                   "outputs": [], "details": {"pages": stored.get("chunk_count", len(chunks)), "title": title}}
+        envelope = {"request_id": request_id, "origin": {"uri": uri, "revision": doc["file_sha"] or str(doc["updated_ts"])},
+                    "payload": {"title": title}}
+        with self.store.db.transaction():
+            if replay := self._delivery_replay(request_id, fingerprint):
+                return replay
+            self.store.save_family_delivery("memory_document_publish", fingerprint, envelope, receipt, object_uri=uri)
+        return receipt
 
     def _dispatch_document(self, app: str, operation: str, request: handoffs.DocumentDispatch, origin: handoffs.Ref,
                            payload: dict) -> dict:

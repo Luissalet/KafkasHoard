@@ -535,6 +535,21 @@ Annotations: readOnlyHint, idempotentHint.
 | `sphere` (string) | no | Memory sphere, or all to include every sphere. |
 | `offset` (integer) | no | Number of earlier results to skip. |
 
+## `document_publish_memory`
+
+Index a filed document and its pages in the family memory. Publicar documento.
+
+Uses the same document URI and page locators as the family importer.
+Sinónimos: publicar en memoria, indexar paginas, actualizar memoria
+
+Annotations: idempotentHint, openWorldHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `doc` (string) | yes | ID of the filed document to index in the family memory. |
+
 ## `doc_search`
 
 Full-text search over every page, with snippets and citations. Buscar en los documentos.

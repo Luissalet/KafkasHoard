@@ -22,6 +22,42 @@ from kafka_hoard.workshop.printcraft import load_manifest
 from kafka_hoard.hoard_link.agentkit import AppError
 
 
+def test_publish_document_reuses_canonical_address_and_retries_metadata(svc, monkeypatch):
+    stored = tool(svc, "doc_add_text", title="Sample pattern", text="The fictional pattern uses three blue panels.")
+    doc = stored["documents"][0]["id"]
+    uri = f"hoard://kafka/document/{doc}"
+    calls = []
+    blocked_once = False
+
+    def publish(app, name, args, **options):
+        nonlocal blocked_once
+        assert app == "mopple"
+        calls.append((name, args))
+        if name == "mopple_ingest":
+            assert args["uri"] == uri and args["scope"] == {"sphere": "personal"}
+            assert args["chunks"] == [{"locator": "page:1", "text": "The fictional pattern uses three blue panels."}]
+            return {"ok": True, "result": {"document": {"uri": uri, "revision": args["title"], "chunk_count": 1}}}
+        assert args["item"]["uri"] == uri
+        assert {"issuer", "kind", "state", "year"} == set(args["item"]["meta"])
+        if not blocked_once:
+            blocked_once = True
+            return {"ok": False}
+        return {"ok": True, "result": {"item": {"uri": uri}}}
+
+    monkeypatch.setattr(svc.engine, "_fcall", publish)
+    interrupted = tool(svc, "document_publish_memory", doc=doc)
+    assert interrupted["phase"] == "metadata"
+    saved = tool(svc, "document_publish_memory", doc=doc)
+    assert saved["result"]["uri"] == uri and saved["request_id"] == interrupted["request_id"]
+    assert tool(svc, "document_publish_memory", doc=doc) == saved
+    assert len(calls) == 4 and calls[0][1]["idempotency_key"] == calls[2][1]["idempotency_key"]
+    assert calls[1][1]["idempotency_key"] == calls[3][1]["idempotency_key"]
+    svc.store.update_document(doc, title="Updated sample pattern")
+    updated = tool(svc, "document_publish_memory", doc=doc)
+    assert updated["result"]["uri"] == uri and updated["request_id"] != saved["request_id"]
+    assert updated["details"]["title"] == "Updated sample pattern"
+
+
 def test_family_search_uses_scope_and_keeps_citation(svc, monkeypatch):
     observed = {}
 

@@ -235,6 +235,10 @@ class FamilySearchArgs(BaseModel):
     offset: int = Field(0, description="Number of earlier results to skip.")
 
 
+class PublishDocumentArgs(BaseModel):
+    doc: str = Field(description="ID of the filed document to index in the family memory.")
+
+
 _KIND_ARG = f"Kind to file it as, when the caller knows it (e.g. manual for an instruction manual); kept like a user edit. One of {', '.join(M.KINDS)}."
 
 
@@ -797,6 +801,10 @@ def _search_rows(svc: Services, hits: list[dict[str, Any]]) -> list[dict[str, An
 
 def run_family_search(svc: Services, a: FamilySearchArgs) -> dict:
     return svc.engine.search_family(a.query, a.sphere, a.offset)
+
+
+def run_publish_document(svc: Services, a: PublishDocumentArgs) -> dict:
+    return svc.engine.publish_document(a.doc)
 
 
 def run_doc_compare(svc: Services, a: DocCompareArgs) -> dict[str, Any]:
@@ -1527,6 +1535,10 @@ TOOLS: list[Tool] = [
                              "Returns page links and a result count from the central memory.",
                              "buscar otras apps, memoria de la familia, localizar una fuente"),
          FamilySearchArgs, _ann(True), run_family_search),
+    Tool("document_publish_memory", _d("Index a filed document and its pages in the family memory. Publicar documento.",
+                                       "Uses the same document URI and page locators as the family importer.",
+                                       "publicar en memoria, indexar paginas, actualizar memoria"),
+         PublishDocumentArgs, _ann(False, idempotent=True, open_world=True), run_publish_document),
     Tool("doc_search", _d("Full-text search over every page, with snippets and citations. Buscar en los documentos.",
                           "Quote only what the snippets say and cite them as [d_id · p. N].",
                           "busca, encuentra, dónde pone, cuánto pagué, número de póliza, buscar en mis papeles"), SearchArgs, _ann(True), run_doc_search),
