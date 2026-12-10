@@ -435,9 +435,10 @@ class Engine:
             self.store.clear_family_pending(pending_id, entry["attempt"])
         return result
 
-    def family_delivery_history(self, *, uri: str = "", dossier: str = "") -> list[dict]:
+    def family_delivery_history(self, *, uri: str = "", dossier: str = "", operation: str = "",
+                                offset: int = 0, limit: int = -1) -> list[dict]:
         with self.store.db.lock:
-            entries = self.store.family_deliveries(uri=uri, dossier=dossier)
+            entries = self.store.family_deliveries(uri=uri, dossier=dossier, operation=operation, offset=offset, limit=limit)
             indexes = {}
             for entry in entries:
                 payload = entry["request"]["payload"]
@@ -446,7 +447,8 @@ class Engine:
                 dossier_ref = handoffs.Ref.model_validate(payload["dossier"])
                 dossier_id = handoffs.record_id(dossier_ref, "kafka", "dossier")
                 if dossier_id not in indexes:
-                    dossier_entries = entries if dossier == dossier_id and not uri else self.store.family_deliveries(dossier=dossier_id)
+                    complete_dossier = dossier == dossier_id and not (uri or operation or offset) and limit < 0
+                    dossier_entries = entries if complete_dossier else self.store.family_deliveries(dossier=dossier_id)
                     indexes[dossier_id] = self._archived_revision_index(dossier_entries)
                 previous = payload["previous"]
                 result = indexes[dossier_id].get((previous["uri"], previous["revision"]))

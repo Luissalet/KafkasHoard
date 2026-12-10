@@ -74,7 +74,7 @@ function SendDossier({ id, copy }) {
   );
 }
 
-export default function DossierWorkspace({ dossier }) {
+export default function DossierWorkspace({ dossier, query }) {
   const { t, lang, version, changed, notify } = useApp();
   const copy = labels[lang] || labels.es;
   const [question, setQuestion] = useState("");
@@ -141,7 +141,7 @@ export default function DossierWorkspace({ dossier }) {
         </section>
       )}
       {!dossier && <PendingDeliveries />}
-      <FamilyHistory key={dossier} dossier={dossier} showEmpty />
+      <FamilyHistory key={dossier} dossier={dossier} query={query} browse showEmpty />
     </div>
   );
 }

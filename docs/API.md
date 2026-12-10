@@ -521,7 +521,7 @@ Annotations: readOnlyHint, idempotentHint.
 
 Read family deliveries and citations for a record or dossier. Historial de entregas.
 
-Includes a comparison pair when the exact preceding revision has also been filed.
+Supports filtering by operation and pagination. Includes a comparison pair when both revisions have been filed.
 Sinónimos: historial de revisiones, citas de una entrega
 
 Annotations: readOnlyHint, idempotentHint.
@@ -530,6 +530,9 @@ Annotations: readOnlyHint, idempotentHint.
 |---|---|---|
 | `uri` (string) | no | Show deliveries for this record. |
 | `dossier` (string) | no | Show deliveries filed in this dossier ID. |
+| `operation` (string) | no | Only show this delivery operation, such as document_original_upload. |
+| `offset` (integer) | no | Skip this many matching deliveries, newest first. |
+| `limit` (integer/null) | no | Page size. Omit for the full history. |
 
 ## `family_pending_deliveries`
 

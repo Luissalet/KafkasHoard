@@ -22,6 +22,21 @@ from kafka_hoard.workshop.printcraft import load_manifest
 from kafka_hoard.hoard_link.agentkit import AppError
 
 
+def test_family_history_pages_only_matching_deliveries(svc):
+    source = {"uri": "hoard://sample/note/display", "revision": "sample", "locator": "page:2"}
+    citation = {"source": source, "excerpt": "The sample uses three boards."}
+    dossier = tool(svc, "kafka_dossier_prepare", question="Plan the sample display")["id"]
+    first = tool(svc, "kafka_dossier_add_citation", dossier=dossier, title="First sample", citation=citation)
+    second = tool(svc, "kafka_dossier_add_citation", dossier=dossier, title="Second sample", citation=citation)
+    tool(svc, "deadline_from_citation", title="Another sample", due="2027-01-22", citation=citation)
+
+    args = {"operation": "dossier_add_citation", "limit": 1}
+    latest = tool(svc, "family_delivery_history", **args)
+    assert latest["deliveries"][0]["response"] == second and latest["next_offset"] == 1
+    older = tool(svc, "family_delivery_history", **args, offset=latest["next_offset"])
+    assert older["deliveries"][0]["response"] == first and older["next_offset"] is None and older["previous_offset"] == 0
+
+
 def test_interrupted_document_deliveries_resume_after_reopening_the_database(svc, clock, fake_mail, monkeypatch):
     doc = tool(svc, "doc_add_text", title="Sample display", text="The fictional display uses three boards.")["documents"][0]["id"]
     project = {"uri": "hoard://atlas/project/sample", "revision": "current"}

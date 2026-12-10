@@ -3,7 +3,7 @@ import { api } from "../api.js";
 import { comparisonHref } from "../comparison-route.js";
 import { useApp } from "../context.js";
 import { loadFamilyLinks } from "./FamilyLinks.jsx";
-import { Empty, ErrorBox, useLoad } from "./ui.jsx";
+import { Empty, ErrorBox, Field, useLoad } from "./ui.jsx";
 
 export const historyLabels = {
   es: { title: "Entregas de la familia", source: "Abrir origen", previous: "Versión anterior", result: "Abrir resultado",
@@ -13,7 +13,10 @@ export const historyLabels = {
     package: "Paquete guardado en un proyecto", project: "Abrir proyecto", atlas: "Original archivado desde Atlas",
     memory: "Documento publicado en la memoria", sourceRevision: "Abrir revisión original", citedDeadline: "Plazo creado desde una cita",
     deadlineSources: "Citas y revisiones", filedCitation: "Cita guardada en el expediente", compare: "Comparar con la revisión anterior",
-    previousUnavailable: "El expediente aún no tiene archivada la revisión anterior.", sharedOriginal: "Original enviado a un proyecto" },
+    previousUnavailable: "El expediente aún no tiene archivada la revisión anterior.", sharedOriginal: "Original enviado a un proyecto",
+    history: "Historial de entregas", operation: "Tipo de entrega", every: "Todas las operaciones", nextPage: "Entregas anteriores",
+    previousPage: "Entregas más recientes", receivedRevision: "Revisión recibida", receivedAgreement: "Acuerdo recibido",
+    noMatches: "No hay entregas con este filtro." },
   en: { title: "Family deliveries", source: "Open source", previous: "Previous revision", result: "Open result",
     dossier: "Open dossier", view: "View dossier deliveries", quote: "Open citation", loading: "Loading deliveries…",
     empty: "There are no deliveries yet.", revision: "Revision", due: "Due date in this revision",
@@ -21,8 +24,18 @@ export const historyLabels = {
     package: "Package saved to a project", project: "Open project", atlas: "Original filed from Atlas",
     memory: "Document published to memory", sourceRevision: "Open original revision", citedDeadline: "Deadline created from a citation",
     deadlineSources: "Citations and revisions", filedCitation: "Citation saved to the dossier", compare: "Compare with previous revision",
-    previousUnavailable: "The previous revision is still pending in this dossier.", sharedOriginal: "Original sent to a project" },
+    previousUnavailable: "The previous revision is still pending in this dossier.", sharedOriginal: "Original sent to a project",
+    history: "Delivery history", operation: "Delivery type", every: "All operations", nextPage: "Older deliveries",
+    previousPage: "Newer deliveries", receivedRevision: "Received revision", receivedAgreement: "Received agreement",
+    noMatches: "No deliveries match this filter." },
 };
+
+export function deliveryHistoryHref({ dossier = "", operation = "", offset = 0 } = {}) {
+  const query = new URLSearchParams({ entregas: dossier || "1" });
+  if (operation) query.set("tipoEntrega", operation);
+  if (offset > 0) query.set("desdeEntrega", String(offset));
+  return `#/documentos?${query}`;
+}
 
 function localHref(ref) {
   const found = /^hoard:\/\/kafka\/(document|dossier|deadline)\/([^/?#]+)$/.exec(ref.uri);
@@ -54,24 +67,43 @@ export function useReferenceLinks(root, content, lang) {
   }, [root, content, lang]);
 }
 
-export default function FamilyHistory({ uri = "", dossier = "", showEmpty = false }) {
+export default function FamilyHistory({ uri = "", dossier = "", showEmpty = false, browse, query }) {
   const { t, lang, version } = useApp();
   const copy = historyLabels[lang] || historyLabels.es;
-  const { data, error, reload } = useLoad(() => api.call("family_delivery_history", { uri, dossier }), [uri, dossier, version]);
+  const operation = browse ? query?.get("tipoEntrega") || "" : "";
+  const offset = browse ? Math.max(0, Number.parseInt(query?.get("desdeEntrega"), 10) || 0) : 0;
+  const { data, error, loading, reload } = useLoad(
+    () => api.call("family_delivery_history", { uri, dossier, operation, offset, limit: browse ? 12 : undefined }),
+    [uri, dossier, operation, offset, browse, version],
+  );
   const root = useRef(null);
-  const entries = data?.deliveries || [];
+  const entries = !loading && !error ? data?.deliveries || [] : [];
   const title = uri.startsWith("hoard://kafka/deadline/")
     ? (entries.some(({ operation }) => operation === "deadline_from_citation") ? copy.deadlineSources : copy.agreements)
     : copy.title;
   useReferenceLinks(root, data, lang);
 
   if (!entries.length && !showEmpty) return null;
+  const headings = { study_import_passages: copy.study, application_attach_record: copy.application,
+    dossier_package_upload: copy.package, atlas_file_archive: copy.atlas, memory_document_publish: copy.memory,
+    deadline_from_citation: copy.citedDeadline, dossier_add_citation: copy.filedCitation, document_original_upload: copy.sharedOriginal };
+  const operations = { archive_revision: copy.receivedRevision, deadline_from_agreement: copy.receivedAgreement, ...headings };
   return (
-    <section className="space-y-2" ref={root} aria-label={title}>
+    <section className="space-y-2" ref={root} aria-label={browse ? copy.history : title}>
       {!showEmpty && <h2>{title}</h2>}
+      {browse && <>
+        <h2>{copy.history}</h2>
+        <Field label={copy.operation}>
+          <select className="field max-w-full sm:max-w-sm" value={operation}
+            onChange={(event) => { window.location.hash = deliveryHistoryHref({ dossier, operation: event.target.value }); }}>
+            <option value="">{copy.every}</option>
+            {Object.entries(operations).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </Field>
+      </>}
       {error && <><ErrorBox error={error} /><button type="button" className="btn btn-sm" onClick={reload}>{t("retry")}</button></>}
-      {!data && !error && <p className="help" role="status">{copy.loading}</p>}
-      {data && !entries.length && <Empty>{copy.empty}</Empty>}
+      {loading && <p className="help" role="status">{copy.loading}</p>}
+      {!loading && !error && data && !entries.length && <Empty>{operation ? copy.noMatches : copy.empty}</Empty>}
       {entries.map(({ request, response, operation, comparison }) => {
         const { origin, payload } = request;
         const dossierId = payload.dossier?.uri.split("/").pop();
@@ -79,9 +111,6 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
         const sourceView = operation === "atlas_file_archive" && payload.source_revision
           ? `/api/family/archive-source?${new URLSearchParams({ uri: origin.uri, revision: payload.source_revision })}`
           : null;
-        const headings = { study_import_passages: copy.study, application_attach_record: copy.application,
-          dossier_package_upload: copy.package, atlas_file_archive: copy.atlas, memory_document_publish: copy.memory,
-          deadline_from_citation: copy.citedDeadline, dossier_add_citation: copy.filedCitation, document_original_upload: copy.sharedOriginal };
         return (
           <article className="panel space-y-2" key={request.request_id}>
             <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -109,6 +138,12 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
           </article>
         );
       })}
+      {browse && data && !loading && !error && (
+        <div className="flex flex-wrap gap-2">
+          {data.previous_offset !== null && <a className="btn btn-sm" href={deliveryHistoryHref({ dossier, operation, offset: data.previous_offset })}>{copy.previousPage}</a>}
+          {data.next_offset !== null && <a className="btn btn-sm" href={deliveryHistoryHref({ dossier, operation, offset: data.next_offset })}>{copy.nextPage}</a>}
+        </div>
+      )}
     </section>
   );
 }
