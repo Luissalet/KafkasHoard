@@ -11,6 +11,7 @@ import time
 from typing import Any
 
 from fastapi import APIRouter, Request
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 from ..agent_tools import TOOLS_BY_NAME, tool_catalog
@@ -33,6 +34,12 @@ def dashboard(request: Request):
 @router.post("/dashboard/visit")
 def visit(request: Request):
     return services(request).mark_visit()
+
+
+@router.get("/family/archive-source")
+def archive_source(request: Request, uri: str, revision: str | None = None):
+    source = tool(request, "family_file_revision_link", {"uri": uri, "revision": revision})
+    return RedirectResponse(source["url"])
 
 
 class OcrEngineBody(BaseModel):

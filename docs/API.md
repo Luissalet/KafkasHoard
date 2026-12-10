@@ -373,6 +373,20 @@ Undo: no.
 | `uri` (string) | yes | Address hoard://atlas/file/... of the registered original. |
 | `revision` (string/null) | no | Exact Atlas revision or sequence number. Defaults to the current revision. |
 
+## `family_file_revision_link`
+
+Resolve the exact source revision of a filed family file. Abrir la revision de origen.
+
+Returns the provider's native URL for the requested revision.
+Sinónimos: abrir version original, enlace a revision
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `uri` (string) | yes | Address hoard://atlas/file/... of the registered original. |
+| `revision` (string/null) | no | Exact Atlas revision or sequence number. Defaults to the current revision. |
+
 ## `deadline_from_agreement`
 
 Create or update a deadline from a cited agreement. Plazo de un acuerdo.

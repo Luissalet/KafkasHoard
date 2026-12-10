@@ -26,7 +26,7 @@ from datetime import date, datetime, timedelta, timezone
 from email.utils import parseaddr
 from pathlib import Path
 from typing import Any, Callable, Optional
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urljoin, urlsplit
 
 import httpx
 
@@ -553,7 +553,7 @@ class Engine:
             raise KafkaError("revision_unavailable", "The downloaded bytes differ from the requested revision.")
         return bytes(data), result.get("filename") or file_id
 
-    def archive_family_file(self, request: handoffs.ArchiveFamilyFile) -> dict:
+    def _atlas_file_revision(self, request: handoffs.ArchiveFamilyFile) -> dict:
         address = urlsplit(request.uri)
         requested = request.revision or parse_qs(address.query).get("revision", [None])[0]
         supplied = handoffs.Ref(uri=request.uri, revision=requested or "")
@@ -562,6 +562,20 @@ class Engine:
         metadata = self._unwrap(self._fcall("atlas", "atlas_file_revision", args))
         if not metadata.get("ok"):
             raise KafkaError("source_unavailable", "The file provider did not answer.")
+        return metadata
+
+    def family_file_revision_link(self, request: handoffs.ArchiveFamilyFile) -> dict:
+        metadata = self._atlas_file_revision(request)
+        view = metadata.get("view_url")
+        if not view:
+            raise KafkaError("revision_unavailable", "The file provider does not know this revision.", status=404)
+        base = self.app_url("atlas") if self.app_url else ""
+        if not base:
+            raise KafkaError("source_unavailable", "The file provider is unavailable.", status=503)
+        return {"source": metadata["ref"], "url": urljoin(base, view)}
+
+    def archive_family_file(self, request: handoffs.ArchiveFamilyFile) -> dict:
+        metadata = self._atlas_file_revision(request)
         if metadata.get("state") != "available":
             raise KafkaError("revision_unavailable", "The requested file revision is unavailable.")
         origin = handoffs.Ref.model_validate(metadata["ref"])

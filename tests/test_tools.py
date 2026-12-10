@@ -22,6 +22,25 @@ from kafka_hoard.workshop.printcraft import load_manifest
 from kafka_hoard.hoard_link.agentkit import AppError
 
 
+def test_family_revision_link_opens_the_provider_view(client, monkeypatch):
+    uri = "hoard://atlas/file/sample"
+    revision = "sha256:example"
+    view = "/?file=sample&revision=sha256%3Aexample"
+
+    def metadata(app, name, args):
+        assert (app, name, args) == ("atlas", "atlas_file_revision", {"file_id": "sample", "revision": revision})
+        return {"ok": True, "result": {"ref": {"uri": uri, "revision": revision}, "view_url": view,
+                                      "state": "revision_unavailable"}}
+
+    monkeypatch.setattr(client.svc.engine, "_fcall", metadata)
+    monkeypatch.setattr(client.svc.engine, "app_url", lambda app: "http://atlas.test")
+    args = {"uri": uri, "revision": revision}
+    reference = tool(client.svc, "family_file_revision_link", **args)
+    response = client.get("/api/family/archive-source", params=args, follow_redirects=False)
+    assert response.status_code == 307
+    assert response.headers["location"] == reference["url"] == "http://atlas.test" + view
+
+
 def test_publish_document_reuses_canonical_address_and_retries_metadata(svc, monkeypatch):
     stored = tool(svc, "doc_add_text", title="Sample pattern", text="The fictional pattern uses three blue panels.")
     doc = stored["documents"][0]["id"]

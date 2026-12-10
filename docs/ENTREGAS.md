@@ -6,7 +6,7 @@ Usa **Preparar expediente** para dar de alta un expediente antes de tener el pri
 
 También puedes seleccionar documentos ya archivados en **Documentos** y añadirlos a un expediente existente sin duplicar sus fuentes.
 
-**Archivar desde Atlas** trae a Documentos el original que corresponde a una dirección de archivo. Deja la revisión vacía para traer la versión actual. La ficha archivada conserva el origen y la revisión que recibió.
+**Archivar desde Atlas** trae a Documentos el original que corresponde a una dirección de archivo. Deja la revisión vacía para traer la versión actual. La ficha archivada conserva el origen y permite abrir la revisión que recibió.
 
 **Buscar en la familia** consulta la memoria desde Documentos. Cada resultado muestra su fragmento y abre el localizador que devuelve la memoria. Los archivos de Atlas se pueden archivar directamente desde el resultado.
 
@@ -22,6 +22,7 @@ Desde **Plazos → Buscar plazos**, abre un plazo recibido de un acta para ver e
 
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
 - `archive_family_file` archiva directamente la revisión elegida de un archivo registrado en Atlas.
+- `family_file_revision_link` devuelve la dirección de esa revisión en su aplicación de origen.
 - `family_search` busca en la memoria de la familia y devuelve las direcciones y los localizadores de los resultados.
 - `document_publish_memory` publica o actualiza el documento, sus páginas y sus datos de búsqueda.
 - `kafka_dossier_prepare` crea un expediente vacío y devuelve su dirección.
