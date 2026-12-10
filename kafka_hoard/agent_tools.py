@@ -116,6 +116,11 @@ class DossierPackageArgs(BaseModel):
     dossier: str = Field(description="ID of the dossier to package.")
 
 
+class DossierDeadlinesArgs(BaseModel):
+    dossier: str = Field(description="ID of the dossier whose deadlines to list.")
+    include_closed: bool = Field(False, description="Include closed deadlines alongside open ones.")
+
+
 class AddDossierSourcesArgs(BaseModel):
     dossier: str = Field(description="ID of the dossier to add the documents to.")
     doc_ids: list[str] = Field(description="Filed document IDs, in the order to add them.")
@@ -908,6 +913,11 @@ def run_dossier_package(svc: Services, a: DossierPackageArgs) -> dict:
     return {**artifact, "name": path.name, "download_url": "/api/workshop/file?" + urlencode({"path": str(path)})}
 
 
+def run_dossier_deadlines(svc: Services, a: DossierDeadlinesArgs) -> dict:
+    rows = svc.engine.dossier_deadlines(a.dossier, include_closed=a.include_closed)
+    return {"deadlines": [_slim_deadline(card) for card in svc.deadline_cards(rows)]}
+
+
 def run_send_dossier_package(svc: Services, a: handoffs.SendDossierPackage) -> dict:
     return svc.engine.send_dossier_package(a)
 
@@ -1535,6 +1545,10 @@ TOOLS: list[Tool] = [
                                     "Returns a ZIP download with an index and the exact family references.",
                                     "expediente comprimido, descargar originales, exportar expediente"),
          DossierPackageArgs, _ann(False, idempotent=False), run_dossier_package),
+    Tool("kafka_dossier_deadlines", _d("List the current deadlines of a dossier. Ver plazos del expediente.",
+         "Combines deadlines from source documents and received agreements. Each deadline appears once with its current due date.",
+         "agenda del expediente, vencimientos del caso, próximos pasos"),
+         DossierDeadlinesArgs, _ann(True), run_dossier_deadlines),
     Tool("kafka_dossier_send_package", _d("Save the dossier package to an existing project. Guardar expediente en un proyecto.",
                                          "Uploads the archive in resumable blocks and saves the file address confirmed by the project.",
                                          "enviar expediente, guardar zip en proyecto"),

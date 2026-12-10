@@ -321,6 +321,20 @@ Undo: no.
 |---|---|---|
 | `dossier` (string) | yes | ID of the dossier to package. |
 
+## `kafka_dossier_deadlines`
+
+List the current deadlines of a dossier. Ver plazos del expediente.
+
+Combines deadlines from source documents and received agreements. Each deadline appears once with its current due date.
+Sinónimos: agenda del expediente, vencimientos del caso, próximos pasos
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `dossier` (string) | yes | ID of the dossier whose deadlines to list. |
+| `include_closed` (boolean) | no | Include closed deadlines alongside open ones. |
+
 ## `kafka_dossier_send_package`
 
 Save the dossier package to an existing project. Guardar expediente en un proyecto.

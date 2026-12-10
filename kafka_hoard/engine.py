@@ -2013,6 +2013,20 @@ class Engine:
             question=question, lang=lang, sources=[], **dossier_mod.assemble({}, lang, self.clock()),
         )
 
+    def dossier_deadlines(self, dossier_id: str, *, include_closed: bool = False) -> list[dict]:
+        with self.store.db.lock:
+            row = self.store.dossier(dossier_id)
+            return self._dossier_deadline_rows(row, include_closed=include_closed)
+
+    def _dossier_deadline_rows(self, row: dict, *, include_closed: bool = False) -> list[dict]:
+        deadlines = {deadline["id"]: deadline for source in row["sources"]
+                     for deadline in self.store.doc_deadlines(source["doc_id"])}
+        for deadline_id in self.store.dossier_deadline_ids(row["id"]):
+            if deadline_id not in deadlines and (deadline := self.store.find_deadline(deadline_id)):
+                deadlines[deadline_id] = deadline
+        visible = (item for item in deadlines.values() if include_closed or (item["state"] == M.OPEN and not item["archived"]))
+        return sorted(visible, key=lambda item: (item["state"] != M.OPEN, item["date"], item["id"]))
+
     def export_dossier(self, dossier_id: str) -> dict:
         with self.store.db.lock:
             row = self.store.dossier(dossier_id)

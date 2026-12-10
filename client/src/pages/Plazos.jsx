@@ -48,10 +48,11 @@ function Welcome({ status }) {
 }
 
 export default function Plazos({ param, query }) {
-  const { t, dash: dashboard, refreshDash, changed, notify } = useApp();
+  const { t, lang, dash: dashboard, refreshDash, changed, notify } = useApp();
   const [adding, setAdding] = useState(false);
   const [busy, run] = useBusy();
   const selected = param || query?.get("deadline");
+  const dossier = query?.get("expediente");
   if (!dashboard && !selected) return <div className="space-y-3"><h1>{t("nav_deadlines")}</h1><p className="help">…</p></div>;
   const dash = dashboard || {};
   const counts = dash.counts || {};
@@ -93,6 +94,9 @@ export default function Plazos({ param, query }) {
         <News news={dash.news} onSeen={seen} />
         <MinutesIntake onImported={refreshDash} />
       </>}
+      {selected && dossier && <a className="btn btn-sm" href={`#/documentos?${new URLSearchParams({ entregas: dossier, plazos: "1" })}`}>
+        {lang === "en" ? "Back to dossier deadlines" : "Volver a los plazos del expediente"}
+      </a>}
       <DeadlineHistory selected={selected} onChanged={refreshDash} />
       {!selected && <>
         {(counts.review > 0 || counts.mails_review > 0) && (

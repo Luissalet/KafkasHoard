@@ -458,10 +458,20 @@ class Store:
         return self.deadline(tid)
 
     def deadline(self, tid: str) -> dict[str, Any]:
-        row = _dl(self.db.one("SELECT * FROM deadlines WHERE id = ?", ((tid or "").strip(),)))
+        row = self.find_deadline(tid)
         if row is None:
             raise KafkaError("not_found", f"No deadline {tid}.", "List deadlines with deadlines_list.")
         return row
+
+    def find_deadline(self, tid: str) -> Optional[dict[str, Any]]:
+        return _dl(self.db.one("SELECT * FROM deadlines WHERE id = ?", ((tid or "").strip(),)))
+
+    def dossier_deadline_ids(self, dossier_id: str) -> list[str]:
+        rows = self.db.query(
+            "SELECT DISTINCT object_uri FROM family_deliveries WHERE dossier_id = ? AND operation = 'deadline_from_agreement'",
+            (dossier_id,),
+        )
+        return [row["object_uri"].removeprefix("hoard://kafka/deadline/") for row in rows]
 
     def deadlines(self, *, states: Optional[Iterable[str]] = None, date_from: str = "", date_to: str = "", kind: str = "", text: str = "",
                   doc_id: str = "", source: str = "", include_archived: bool = False, limit: int = 500,
