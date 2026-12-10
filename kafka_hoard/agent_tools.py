@@ -980,6 +980,10 @@ def run_family_pending_retry(svc: Services, a: handoffs.PendingDelivery) -> dict
     return svc.engine.retry_family_delivery(a.id)
 
 
+def run_family_pending_retry_many(svc: Services, a: handoffs.PendingDeliveries) -> dict:
+    return {"items": [{"id": pending_id, **svc.engine.retry_family_delivery(pending_id)} for pending_id in dict.fromkeys(a.ids)]}
+
+
 def run_dossier_status(svc: Services, a: DossierStatusArgs) -> dict[str, Any]:
     if a.detail == "index":
         rows = [row for row in svc.store.dossier_index() if not a.dossier or row["id"] == a.dossier]
@@ -1590,6 +1594,10 @@ TOOLS: list[Tool] = [
          "Uses the recorded document and destination, and preserves the same successful receipt on retries.",
          "reanudar envío, reintentar publicación, completar copia"),
          handoffs.PendingDelivery, _ann(False, idempotent=True, open_world=True), run_family_pending_retry),
+    Tool("family_pending_retry_many", _d("Resume selected pending document deliveries. Reintentar varios envíos pendientes.",
+         "Each attempt reports its own outcome. A destination that is still unavailable remains in the pending list.",
+         "reanudar varios envíos, reintentar todos, completar publicaciones pendientes"),
+         handoffs.PendingDeliveries, _ann(False, idempotent=True, open_world=True), run_family_pending_retry_many),
     Tool("kafka_dossier_status", _d("Is a dossier up to date? Lists dossiers or one with its stale sections. Estado del expediente.",
                                     "Compares the text hash each source had when the dossier was built with the one it has now: fresh, changed or missing. "
                                     "Without dossier it lists all of them. Read-only.",

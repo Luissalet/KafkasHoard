@@ -70,8 +70,11 @@ def test_interrupted_document_deliveries_resume_after_reopening_the_database(svc
     try:
         pending = tool(restored, "family_pending_deliveries")["items"]
         assert {item["phase"] for item in pending} == {"metadata", "upload"}
-        offline = False
+        ids = [item["id"] for item in pending]
         monkeypatch.setattr(restored.engine, "_fcall", destination)
+        awaiting = tool(restored, "family_pending_retry_many", ids=ids + ids)["items"]
+        assert [item["id"] for item in awaiting] == ids and all(item["status"] == "failed" for item in awaiting)
+        offline = False
         results = [tool(restored, "family_pending_retry", id=item["id"]) for item in pending]
         assert {result["request_id"] for result in results if result["status"] == "done"} == {published["request_id"], uploaded["request_id"]}
         assert tool(restored, "family_pending_deliveries")["items"] == []
