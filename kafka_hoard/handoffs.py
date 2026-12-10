@@ -96,6 +96,12 @@ class SendDossierPackage(BaseModel):
     project: Ref
 
 
+class DossierCitation(BaseModel):
+    dossier: str = Field(description="ID of the dossier that receives the citation.")
+    title: str = Field(description="Title of the cited record.")
+    citation: Quote = Field(description="Source reference and excerpt to keep in the dossier.")
+
+
 class DeliveryGet(BaseModel):
     request_id: str
 

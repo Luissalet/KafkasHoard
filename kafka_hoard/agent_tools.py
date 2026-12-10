@@ -908,6 +908,10 @@ def run_add_dossier_sources(svc: Services, a: AddDossierSourcesArgs) -> dict:
     return {"id": row["id"], "source_ids": [source["doc_id"] for source in row["sources"]]}
 
 
+def run_add_dossier_citation(svc: Services, a: handoffs.DossierCitation) -> dict:
+    return svc.engine.add_dossier_citation(a)
+
+
 def run_archive_revision(svc: Services, a: handoffs.ArchiveRevision) -> dict:
     return svc.engine.archive_revision(a)
 
@@ -1500,6 +1504,10 @@ TOOLS: list[Tool] = [
                                         "Existing sources keep their order and new sources are added in the supplied order.",
                                         "añadir fuentes, sumar documentos, completar expediente"),
          AddDossierSourcesArgs, _ann(False, idempotent=True), run_add_dossier_sources),
+    Tool("kafka_dossier_add_citation", _d("Keep a family citation in an existing dossier. Guardar una cita en un expediente.",
+         "Keep the cited excerpt, revision and locator in the dossier history and its downloadable package.",
+         "guardar cita, vincular pasaje, añadir referencia al expediente"),
+         handoffs.DossierCitation, _ann(False, idempotent=True), run_add_dossier_citation),
     Tool("archive_revision", _d("File a delivered revision and its citations in an existing dossier. Archivar revision.",
                                "Reads the exact file revision from Atlas, files it as a native document and adds its sources to the dossier.",
                                "acta revisada, archivar anexo, guardar revision"),

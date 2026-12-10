@@ -33,19 +33,24 @@ def _index(row: dict, sources: list[dict], deliveries: list[dict]) -> str:
                 lines.append(f"- {escape(passage['cite'])} · {escape(passage['text'])}")
             lines.append("")
     if deliveries:
-        lines.extend(["", "## Revisiones y acuerdos" if es else "## Revisions and agreements", ""])
+        lines.extend(["", "## Citas y entregas" if es else "## Citations and deliveries", ""])
         for item in deliveries:
             request = item["request"]
             origin, payload = request["origin"], request["payload"]
-            revision = "Revisión" if es else "Revision"
-            lines.append(f"- {revision} {escape(origin['revision'])} · {origin['uri']}")
+            if item["operation"] == "dossier_add_citation":
+                label = escape(payload["title"]) or ("Cita" if es else "Citation")
+            else:
+                label = "Revisión" if es else "Revision"
+            version = f" · {escape(origin['revision'])}" if origin["revision"] else ""
+            lines.append(f"- {label}{version} · {origin['uri']}")
             if due := payload.get("due"):
                 lines.append(f"  - {'Vencimiento' if es else 'Due date'} · {due}")
             for quote in [payload["agreement"]] if "agreement" in payload else payload.get("citations", []):
                 source = quote["source"]
                 place = f" · {source['locator']}" if source.get("locator") else ""
                 excerpt = escape(" ".join(quote["excerpt"].split()))
-                lines.append(f"  - {excerpt} · {source['uri']}{place}")
+                text = f"{excerpt} · " if excerpt else ""
+                lines.append(f"  - {text}{source['uri']}{place}")
     lines.extend(["", "[Datos de citas y entregas](manifest.json)" if es else "[Citation and delivery data](manifest.json)"])
     return "\n".join(lines) + "\n"
 
