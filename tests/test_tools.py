@@ -24,6 +24,21 @@ from kafka_hoard.hoard_link.agentkit import AppError
 from kafka_hoard.hoard_link.ics import parse_ics
 
 
+def test_deadline_proof_keeps_the_date_and_the_exact_page(svc):
+    source = tool(svc, "doc_add_text", title="Sample notice", text="The fictional notice has one requirement.")["documents"][0]["id"]
+    proof = svc.store.create_document(title="Sample acknowledgement", source="manual", state="archived")["id"]
+    svc.store.set_pages(proof, "Sample acknowledgement", "", ["Cover", "The notice was received."])
+    deadline = tool(svc, "deadline_add", title="Acknowledge the sample notice", date="2027-01-21", doc=source)["deadline_id"]
+    args = {"deadline": deadline, "doc": proof, "page": 2}
+    receipt = tool(svc, "deadline_add_proof", **args)
+    assert tool(svc, "deadline_add_proof", **args) == receipt
+    assert svc.store.deadline(deadline)["doc_id"] == source
+    proofs = tool(svc, "deadline_list_proofs", deadline=deadline)["proofs"]
+    assert proofs == [{"title": "Sample acknowledgement", "occurrence": "2027-01-21", "document": receipt["document"]}]
+    assert receipt["document"]["locator"] == "page:2"
+    assert [item["id"] for item in tool(svc, "docs_list", text="Sample acknowledgement", include_archived=True)["documents"]] == [proof]
+
+
 def test_dossier_package_carries_the_same_calendar_as_the_standalone_download(svc):
     dossier = tool(svc, "kafka_dossier_prepare", question="Plan the sample exhibition")["id"]
     tool(svc, "kafka_dossier_add_deadline", dossier=dossier, title="Sample display", due="2027-01-21")

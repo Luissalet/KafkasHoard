@@ -71,6 +71,13 @@ class DeadlineFromCitation(BaseModel):
     dossier: str = Field("", description="Keep the new deadline in this dossier when the citation is used from one.")
 
 
+class DeadlineProof(BaseModel):
+    deadline: str = Field(description="ID of the deadline the proof documents.")
+    doc: str = Field(description="ID of the filed proof document.")
+    page: int | None = Field(None, gt=0, description="Physical page of the proof, when it has a specific page.")
+    occurrence: str = Field("", description="Due date of the occurrence. Defaults to the deadline's current date.")
+
+
 class DocumentDispatch(BaseModel):
     doc: str = Field(description="ID of the filed document to send.")
     project: Ref

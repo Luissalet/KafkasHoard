@@ -70,6 +70,38 @@ Undo: no.
 | `citation` () | yes | Exact original reference and the excerpt to keep with the deadline. |
 | `dossier` (string) | no | Keep the new deadline in this dossier when the citation is used from one. |
 
+## `deadline_add_proof`
+
+Attach a filed proof document to a deadline. Añadir justificante a un plazo.
+
+Keeps the document and exact page with the chosen due date. Repeating the same link keeps one attachment.
+Sinónimos: añadir justificante, adjuntar comprobante, guardar acreditación
+
+Annotations: idempotentHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `deadline` (string) | yes | ID of the deadline the proof documents. |
+| `doc` (string) | yes | ID of the filed proof document. |
+| `page` (integer/null) | no | Physical page of the proof, when it has a specific page. |
+| `occurrence` (string) | no | Due date of the occurrence. Defaults to the deadline's current date. |
+
+## `deadline_list_proofs`
+
+List the filed proof documents of a deadline. Ver justificantes de un plazo.
+
+Returns their due dates and exact document references.
+Sinónimos: ver justificantes, comprobantes del plazo, papeles acreditativos
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `deadline` (string) | yes | Deadline id (t_…). |
+| `reveal` (boolean) | no | Show personal identifiers unmasked (only when the user asks for that exact number). |
+
 ## `deadline_add`
 
 Add a deadline by hand or for another app (source + external_key upserts). Añadir un plazo.
@@ -235,6 +267,7 @@ Annotations: readOnlyHint, idempotentHint.
 | `state` (string) | no | review, ok or archived. Empty: everything but archived. |
 | `text` (string) | no | Matches title, issuer, reference, item, file name or mail subject. |
 | `doc_ids` (array/null) | no | Only these document ids (d_…), archived included; unknown ids are listed in missing. |
+| `include_archived` (boolean) | no | Include archived documents in the selection. |
 | `limit` (integer) | no |  |
 
 ## `doc_get`

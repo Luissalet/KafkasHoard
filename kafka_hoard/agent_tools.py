@@ -220,6 +220,7 @@ class DocsListArgs(BaseModel):
     state: str = Field("", max_length=12, description="review, ok or archived. Empty: everything but archived.")
     text: str = Field("", max_length=80, description="Matches title, issuer, reference, item, file name or mail subject.")
     doc_ids: Optional[list[str]] = Field(None, max_length=100, description="Only these document ids (d_…), archived included; unknown ids are listed in missing.")
+    include_archived: bool = Field(False, description="Include archived documents in the selection.")
     limit: int = Field(50, ge=1, le=300)
 
 
@@ -703,6 +704,21 @@ def run_deadline_from_citation(svc: Services, a: handoffs.DeadlineFromCitation) 
     return svc.engine.deadline_from_citation(a)
 
 
+def run_deadline_add_proof(svc: Services, a: handoffs.DeadlineProof) -> dict:
+    return svc.engine.add_deadline_proof(a)
+
+
+def run_deadline_list_proofs(svc: Services, a: DeadlineRef) -> dict:
+    deadline = svc.store.deadline(a.deadline)
+    proofs = svc.store.deadline_proofs(deadline["id"])
+    return {"proofs": [{
+        "title": item["title"], "occurrence": item["occurrence"], "document": {
+            "uri": svc.engine.doc_ref(item["doc_id"]), "revision": item["revision"],
+            "locator": f"page:{item['page']}" if item["page"] else None,
+        },
+    } for item in proofs]}
+
+
 def run_tax_pack(svc: Services, a: TaxPackArgs) -> dict[str, Any]:
     year = a.year or (svc.engine.today().year - 1)
     return cap_result(taxpack.build(svc, year, a.out_dir, a.zip))
@@ -745,7 +761,8 @@ def run_deadline_delete(svc: Services, a: DeleteDeadlineArgs) -> dict[str, Any]:
 
 def run_docs_list(svc: Services, a: DocsListArgs) -> dict[str, Any]:
     ids = _clean_ids(a.doc_ids)
-    rows = svc.store.documents(kind=a.kind, issuer=a.issuer, year=a.year, state=a.state, text=a.text, exclude_archived=not a.state and ids is None,
+    rows = svc.store.documents(kind=a.kind, issuer=a.issuer, year=a.year, state=a.state, text=a.text,
+                               exclude_archived=not a.state and ids is None and not a.include_archived,
                                doc_ids=ids, limit=a.limit)
     out: dict[str, Any] = {"documents": [_slim_doc(svc.doc_card(d)) for d in rows], "count": len(rows)}
     if ids is not None:
@@ -1493,6 +1510,14 @@ TOOLS: list[Tool] = [
          "Keep the exact citation in the deadline history and in the dossier when one is supplied.",
          "plazo desde una cita, fecha de seguimiento, recordar un pasaje"),
          handoffs.DeadlineFromCitation, _ann(False, idempotent=True), run_deadline_from_citation),
+    Tool("deadline_add_proof", _d("Attach a filed proof document to a deadline. Añadir justificante a un plazo.",
+         "Keeps the document and exact page with the chosen due date. Repeating the same link keeps one attachment.",
+         "añadir justificante, adjuntar comprobante, guardar acreditación"),
+         handoffs.DeadlineProof, _ann(False, idempotent=True), run_deadline_add_proof),
+    Tool("deadline_list_proofs", _d("List the filed proof documents of a deadline. Ver justificantes de un plazo.",
+         "Returns their due dates and exact document references.",
+         "ver justificantes, comprobantes del plazo, papeles acreditativos"),
+         DeadlineRef, _ann(True), run_deadline_list_proofs),
     Tool("deadline_add", _d("Add a deadline by hand or for another app (source + external_key upserts). Añadir un plazo.",
                             "With source and external_key (another app of the family, e.g. homehoard) adding again updates the same deadline: a new "
                             "date reopens it; a title, reminders or date the user changed here and a deadline the user dismissed are kept. basis and "

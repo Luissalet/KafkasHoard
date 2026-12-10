@@ -1344,6 +1344,22 @@ class Engine:
                 fields["notified"] = ["overdue"] if (parse_iso(d["date"]) or self.today()) < self.today() else []
         return self.store.update_deadline(tid, **fields)
 
+    def add_deadline_proof(self, request: handoffs.DeadlineProof) -> dict:
+        with self.store.db.transaction():
+            deadline = self.store.deadline(request.deadline)
+            return self._record_deadline_proof(deadline, request)
+
+    def _record_deadline_proof(self, deadline: dict, request: handoffs.DeadlineProof) -> dict:
+        source = self._document_revision(request.doc)
+        occurrence = parse_iso(request.occurrence or deadline["date"])
+        if occurrence is None:
+            raise KafkaError("invalid", "The occurrence must be a date in YYYY-MM-DD format.")
+        if request.page:
+            source.locator = f"page:{request.page}"
+        day = occurrence.isoformat()
+        self.store.save_deadline_proof(deadline["id"], request.doc, request.page or 0, day, source.revision)
+        return {"deadline": deadline["id"], "occurrence": day, "document": source.model_dump(exclude_none=True)}
+
     def _roll(self, d: dict[str, Any], fields: dict[str, Any]) -> dict[str, Any]:
         """Done on a recurring deadline: it moves to its next occurrence and stays open."""
         current = parse_iso(d["date"]) or self.today()
