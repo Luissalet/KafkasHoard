@@ -357,6 +357,22 @@ Undo: no.
 | `project` () | yes |  |
 | `payload` () | yes |  |
 
+## `archive_family_file`
+
+File a registered family original by its address. Archivar desde la familia.
+
+Accepts Atlas file addresses and an optional exact revision, reads the verified bytes and keeps the source.
+Sinónimos: archivar archivo de atlas, recibir original, importar revision
+
+Annotations: idempotentHint, openWorldHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `uri` (string) | yes | Address hoard://atlas/file/... of the registered original. |
+| `revision` (string/null) | no | Exact Atlas revision or sequence number. Defaults to the current revision. |
+
 ## `deadline_from_agreement`
 
 Create or update a deadline from a cited agreement. Plazo de un acuerdo.

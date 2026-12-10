@@ -890,6 +890,10 @@ def run_archive_revision(svc: Services, a: handoffs.ArchiveRevision) -> dict:
     return svc.engine.archive_revision(a)
 
 
+def run_archive_family_file(svc: Services, a: handoffs.ArchiveFamilyFile) -> dict:
+    return svc.engine.archive_family_file(a)
+
+
 def run_deadline_from_agreement(svc: Services, a: handoffs.DeadlineFromAgreement) -> dict:
     return svc.engine.deadline_from_agreement(a)
 
@@ -1470,6 +1474,10 @@ TOOLS: list[Tool] = [
                                "Reads the exact file revision from Atlas, files it as a native document and adds its sources to the dossier.",
                                "acta revisada, archivar anexo, guardar revision"),
          handoffs.ArchiveRevision, _ann(False, idempotent=True, open_world=True), run_archive_revision),
+    Tool("archive_family_file", _d("File a registered family original by its address. Archivar desde la familia.",
+                                  "Accepts Atlas file addresses and an optional exact revision, reads the verified bytes and keeps the source.",
+                                  "archivar archivo de atlas, recibir original, importar revision"),
+         handoffs.ArchiveFamilyFile, _ann(False, idempotent=True, open_world=True), run_archive_family_file),
     Tool("deadline_from_agreement", _d("Create or update a deadline from a cited agreement. Plazo de un acuerdo.",
                                        "The origin and agreement key keep the same deadline when the due date is corrected.",
                                        "acta, acuerdo, corregir fecha, plazo pendiente"),
