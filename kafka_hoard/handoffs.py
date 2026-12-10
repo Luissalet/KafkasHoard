@@ -64,6 +64,12 @@ class DeadlineFromAgreement(Delivery):
     payload: AgreementPayload
 
 
+class DeadlineFromCitation(BaseModel):
+    title: str = Field(description="Title of the follow-up.")
+    due: str = Field(description="Date chosen for the follow-up in YYYY-MM-DD format.")
+    citation: Quote = Field(description="Exact original reference and the excerpt to keep with the deadline.")
+
+
 class DocumentDispatch(BaseModel):
     doc: str = Field(description="ID of the filed document to send.")
     project: Ref

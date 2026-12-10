@@ -52,6 +52,23 @@ Annotations: readOnlyHint, idempotentHint.
 | `deadline` (string) | yes | Deadline id (t_…). |
 | `reveal` (boolean) | no | Show personal identifiers unmasked (only when the user asks for that exact number). |
 
+## `deadline_from_citation`
+
+Create a follow-up that keeps a cited passage. Crear un plazo desde una cita.
+
+Use the supplied date and title. Keep the source URI, revision, locator and excerpt in the deadline history.
+Sinónimos: plazo desde una cita, fecha de seguimiento, recordar un pasaje
+
+Annotations: idempotentHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `title` (string) | yes | Title of the follow-up. |
+| `due` (string) | yes | Date chosen for the follow-up in YYYY-MM-DD format. |
+| `citation` () | yes | Exact original reference and the excerpt to keep with the deadline. |
+
 ## `deadline_add`
 
 Add a deadline by hand or for another app (source + external_key upserts). Añadir un plazo.

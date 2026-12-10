@@ -1081,6 +1081,33 @@ class Engine:
         self._emit_deadline_created(created)
         return created
 
+    def deadline_from_citation(self, request: handoffs.DeadlineFromCitation) -> dict:
+        operation = "deadline_from_citation"
+        origin = request.citation.source
+        fingerprint = sha256_of(request.model_dump_json().encode())
+        request_id = f"kafka-citation-deadline-{fingerprint}"
+        with self.store.db.transaction():
+            if replay := self._delivery_replay(request_id, fingerprint):
+                return replay
+            doc_id, page = self._citation_document_page(origin)
+            deadline = self.add_deadline(title=request.title, date_=request.due, doc_id=doc_id)
+            self.store.update_deadline(deadline["id"], page=page, evidence=request.citation.excerpt)
+            result = {"uri": f"hoard://kafka/deadline/{deadline['id']}", "revision": str(deadline["created_ts"])}
+            receipt = {"status": "done", "request_id": request_id, "result": result,
+                       "outputs": [], "details": {"deadline": deadline["id"]}}
+            envelope = {"request_id": request_id, "origin": origin.model_dump(exclude_none=True),
+                        "payload": {"due": deadline["date"], "citations": [request.citation.model_dump(exclude_none=True)]}}
+            self.store.save_family_delivery(operation, fingerprint, envelope, receipt, object_uri=result["uri"])
+            return receipt
+
+    def _citation_document_page(self, source: handoffs.Ref) -> tuple[str, int | None]:
+        if source.uri.startswith("hoard://kafka/document/"):
+            doc_id = handoffs.record_id(source, "kafka", "document")
+            if self.store.find_document(doc_id):
+                page = re.match(r"page:(\d+)", source.locator or "")
+                return doc_id, int(page[1]) if page else None
+        return "", None
+
     # ------------------------------------------------------------------ deadlines kept for another app (source + external key)
     def deadline_from_agreement(self, request: handoffs.DeadlineFromAgreement) -> dict:
         operation = "deadline_from_agreement"
@@ -1093,19 +1120,13 @@ class Engine:
             self.store.dossier(dossier_id)
             source = urlsplit(request.origin.uri).netloc
             external_key = "agreement:" + sha256_of(f"{request.origin.uri}\n{payload.key}".encode())
-            citation = payload.agreement.source
-            doc_id = ""
-            if citation.uri.startswith("hoard://kafka/document/"):
-                candidate_id = handoffs.record_id(citation, "kafka", "document")
-                if self.store.find_document(candidate_id):
-                    doc_id = candidate_id
-            page = re.match(r"page:(\d+)", citation.locator or "") if doc_id else None
+            doc_id, page = self._citation_document_page(payload.agreement.source)
             outcome = self.upsert_external(
                 source=source, external_key=external_key, title=payload.agreement.excerpt, date_=payload.due,
                 doc_id=doc_id, source_ref=request.origin.uri, basis=payload.agreement.excerpt,
             )
             deadline_id = outcome["deadline"]["id"]
-            self.store.update_deadline(deadline_id, doc_id=doc_id or None, page=int(page[1]) if page else None,
+            self.store.update_deadline(deadline_id, doc_id=doc_id or None, page=page,
                                        evidence=payload.agreement.excerpt)
             result = handoffs.Ref(uri=f"hoard://kafka/deadline/{deadline_id}", revision=request.origin.revision)
             receipt = handoffs.completed(request, result, details={"dossier": payload.dossier.uri, "action": outcome["action"]})

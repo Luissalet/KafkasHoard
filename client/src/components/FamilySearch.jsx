@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
+import { CitationDeadline } from "./CitationActions.jsx";
 import { fileDetail, fileFromFamily } from "./FamilyFileIntake.jsx";
 import { RefLink, useReferenceLinks } from "./FamilyHistory.jsx";
 import { Busy, Empty, Field, useBusy, useLoad } from "./ui.jsx";
@@ -98,6 +99,7 @@ export default function FamilySearch({ query }) {
               </div>
               {hit.snippet && hit.snippet !== hit.title && <p className="help wrap-anywhere">{hit.snippet}</p>}
               {hit.uri.startsWith("hoard://atlas/file/") && <FileResult hit={hit}>{copy.file}</FileResult>}
+              <CitationDeadline hit={hit} />
             </article>
           ))}
           <div className="flex flex-wrap gap-2">
