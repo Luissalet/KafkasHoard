@@ -893,6 +893,23 @@ Undo: no.
 |---|---|---|
 | `doc_ids` (array) | yes | IDs of the filed documents to index in the family memory. |
 
+## `doc_locate`
+
+Find literal occurrences and their PDF rectangles. Localizar un texto en el original.
+
+Page and occurrence start at 1. Boxes are [left, top, right, bottom] fractions of the rendered page, origin top left. Empty boxes mean text only. Follow next_offset. Identifiers remain masked.
+Sinónimos: localiza, buscar importe, cita exacta, recorte, coordenadas, localizar en PDF
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `doc` (string) | yes | Document id (d_…). |
+| `query` (string) | yes | Literal text to locate. Case and whitespace are ignored. |
+| `page` (integer/null) | no | Only this page, numbered from one. Omit for all pages. |
+| `offset` (integer) | no | Skip this many occurrences, using next_offset. |
+| `limit` (integer) | no | Maximum occurrences returned at once. |
+
 ## `doc_search`
 
 Full-text search over every page, with snippets and citations. Buscar en los documentos.

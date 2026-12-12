@@ -30,6 +30,7 @@ Es una app de la familia Hoard. Se ejecuta en local, guarda sus datos en `data/`
 **Series, garantías y búsqueda**
 - Los documentos pueden formar series por emisor y referencia estable, o por emisor y tipo cuando son documentos recurrentes compatibles sin referencia. Los seguros y las suscripciones pueden generar un aviso si el precio sube un 5 % o más (configurable). Los avisos de facturas de suministros se pueden activar en Ajustes.
 - La búsqueda de texto completo (SQLite FTS5, sin acentos) sobre el texto guardado de las páginas devuelve fragmentos con documento y página y se puede limitar a ciertos documentos. `warranty_check` lista las garantías vigentes y cuándo terminan.
+- En la ficha, **Buscar en el documento** recorre cada aparición de una frase o importe. El botón bajo el importe y **Ver en la página** junto a un campo recuperan la cita de origen. Cuando la capa de texto del PDF coincide con el archivo, la vista muestra el recorte orientado y resalta su posición en la página completa. Al corregir un importe, la cita conserva la cifra que figura en el original. Si la posición no se puede comprobar, se muestra el texto con su página.
 - Los manuales de instrucciones se guardan y se pueden buscar, y nunca crean un plazo.
 - Comparar dos versiones archivadas de un documento con citas a ambos ([docs/DOCUMENT_COMPARE.md](docs/DOCUMENT_COMPARE.md)).
 - Los expedientes reúnen pasajes citados (`[d_id · p. N · l. M]`), fechas, importes, duraciones, porcentajes y obligaciones de documentos archivados mediante reglas fijas. Muestran las posiciones enfrentadas y señalan las fuentes que se han modificado o eliminado. La comparación de requisitos alinea las cláusulas de dos documentos. Véase [docs/DOSSIER.md](docs/DOSSIER.md).
@@ -108,7 +109,7 @@ Las preferencias de la aplicación se guardan en `kafka.db` dentro de la carpeta
 | --- | --- |
 | Resumen | `kafka_overview`, `kafka_status` |
 | Plazos | `deadlines_list`, `deadline_get`, `deadline_add`, `deadlines_from_minutes`, `agenda_put_milestone`, `deadline_update`, `deadline_update_by_key`, `deadline_explain`, `deadline_delete` |
-| Documentos | `docs_list`, `doc_get`, `doc_search`, `doc_add_file`, `doc_add_text`, `doc_update`, `doc_reprocess`, `doc_delete`, `doc_compare`, `extract_preview`, `document_link_tx` |
+| Documentos | `docs_list`, `doc_get`, `doc_search`, `doc_locate`, `doc_add_file`, `doc_add_text`, `doc_update`, `doc_reprocess`, `doc_delete`, `doc_compare`, `extract_preview`, `document_link_tx` |
 | Dosieres | `kafka_dossier`, `kafka_dossier_status`, `kafka_dossier_refresh`, `kafka_dossier_delete`, `kafka_requirements_diff` |
 | Series y garantías | `series_list`, `price_history`, `warranty_check`, `phileas_sync` |
 | Correo y carpetas | `mail_scan`, `mail_list`, `mail_accept`, `mail_ignore`, `mail_status`, `folders_list`, `folder_add`, `folder_remove`, `folder_scan` |

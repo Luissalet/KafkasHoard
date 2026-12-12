@@ -30,6 +30,7 @@ It is one app of the Hoard family. It runs locally, keeps its data in `data/` by
 **Series, warranties and search**
 - Documents can form a series by issuer and stable reference, or by issuer and kind for supported recurring documents without a reference. Insurance and subscriptions can trigger an alert when the price rises by 5% or more (configurable). Alerts for utility bills can be enabled in Settings.
 - Full-text search (SQLite FTS5, accent-insensitive) across stored page text returns snippets with document and page, optionally restricted to given documents. `warranty_check` lists active warranties with their end dates.
+- On a document, **Search document** steps through each occurrence of a phrase or amount. Use the button below the amount or **Show on page** next to a field to inspect its evidence. When the PDF text layer agrees with the archived text, the preview shows an upright crop and highlights the passage on the full page. Correcting an amount keeps the original figure in the citation. If a rectangle cannot be verified, the passage and its page remain available.
 - Instruction manuals are stored and searchable and never create a deadline.
 - Compare two archived versions of a document with citations to both ([docs/DOCUMENT_COMPARE.md](docs/DOCUMENT_COMPARE.md)).
 - Dossiers gather cited passages (`[d_id · p. N · l. M]`), dates, amounts, durations, percentages and obligations from filed documents using fixed rules. They show conflicting positions side by side and flag sources that were changed or removed. The requirements comparison aligns clauses between two documents. See [docs/DOSSIER.md](docs/DOSSIER.md).
@@ -108,7 +109,7 @@ Application preferences are saved in `kafka.db` in the data folder. The family h
 | --- | --- |
 | Overview | `kafka_overview`, `kafka_status` |
 | Deadlines | `deadlines_list`, `deadline_get`, `deadline_add`, `deadlines_from_minutes`, `agenda_put_milestone`, `deadline_update`, `deadline_update_by_key`, `deadline_explain`, `deadline_delete` |
-| Documents | `docs_list`, `doc_get`, `doc_search`, `doc_add_file`, `doc_add_text`, `doc_update`, `doc_reprocess`, `doc_delete`, `doc_compare`, `extract_preview`, `document_link_tx` |
+| Documents | `docs_list`, `doc_get`, `doc_search`, `doc_locate`, `doc_add_file`, `doc_add_text`, `doc_update`, `doc_reprocess`, `doc_delete`, `doc_compare`, `extract_preview`, `document_link_tx` |
 | Dossiers | `kafka_dossier`, `kafka_dossier_status`, `kafka_dossier_refresh`, `kafka_dossier_delete`, `kafka_requirements_diff` |
 | Series and warranties | `series_list`, `price_history`, `warranty_check`, `phileas_sync` |
 | Mail and folders | `mail_scan`, `mail_list`, `mail_accept`, `mail_ignore`, `mail_status`, `folders_list`, `folder_add`, `folder_remove`, `folder_scan` |
