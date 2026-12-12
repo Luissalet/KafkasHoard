@@ -90,6 +90,8 @@ export default function PageFinder({ doc, page, initialPage, request, onSelect, 
     try {
       const data = await api.call("doc_locate", { doc: doc.id, page: onlyPage, query: value.trim(), offset });
       if (token !== sequence.current) return;
+      // A previously started backend reports unknown tools as HTTP 200.
+      if (!Array.isArray(data?.matches)) throw new Error(t("locate_unavailable"));
       const i = last ? Math.max(0, data.matches.length - 1) : 0;
       setResult({ ...data, onlyPage });
       setIndex(i);
@@ -107,7 +109,9 @@ export default function PageFinder({ doc, page, initialPage, request, onSelect, 
       if (value) {
         const phrase = value.trim().slice(0, 300);
         clear(phrase);
-        if (phrase) find(phrase, request?.page || initialPage);
+        const citedPage = request?.page || initialPage;
+        if (citedPage) onSelect({ page: citedPage, boxes: [] });
+        if (phrase) find(phrase, citedPage);
         target.current?.scrollIntoView({ block: "center" });
       }
     }, 0);
