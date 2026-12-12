@@ -210,6 +210,7 @@ const D = {
   locate_amount: ["Ver {value} en el original · p. {page}", "View {value} in the original · p. {page}"],
   ocr_partial: ["Alguna página contiene poco texto legible. No se pudo ampliar la lectura con OCR.", "Some pages contain little readable text. OCR was unavailable to fill in the gaps."],
   locate_fact: ["Ver en la página", "Show on page"],
+  locate_unavailable: ["Puedes consultar la página original. Reinicia Kafka para activar la localización de texto.", "The original page is available. Restart Kafka to enable text location."],
   locate_busy: ["Buscando en el original…", "Searching the original…"],
   locate_none_page: ["La frase exacta no aparece en esta página. Puedes acortarla o buscar en todo el documento.", "No exact match on this page. Try a shorter phrase or search the document."],
   locate_none: ["No hay coincidencias exactas.", "No exact matches."],
