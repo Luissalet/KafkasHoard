@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import PageFinder, { MarkedPage } from "../components/PageFinder.jsx";
 import { api } from "../api.js";
 import { changedFields, docUpdateValues, rebaseForm } from "../copilot-context.js";
 import { useApp } from "../context.js";
@@ -17,7 +18,8 @@ const FIELD_LABEL = { kind: "f_kind", issuer: "f_issuer", ref: "f_ref", amount: 
   "date:effect_to": "f_effect_to", "date:renewal": "f_renewal", "date:purchase": "f_purchase", "date:delivery": "f_delivery", "date:expiry": "f_expiry", "date:notified": "f_notified",
   "date:itv_next": "f_itv", "date:permanence_end": "f_permanence", "date:period_from": "f_period_from", "date:period_to": "f_period_to", "date:offence": "f_offence" };
 
-function Preview({ doc, pages, initialPage, family }) {
+function Preview({ doc, pages, initialPage, family, request }) {
+  const [hit, setHit] = useState(null);
   const { t, lang } = useApp();
   const total = Math.max(1, doc.pages || pages.length || 1);
   const requested = Math.min(initialPage || 1, total);
@@ -41,11 +43,14 @@ function Preview({ doc, pages, initialPage, family }) {
             <button type="button" className="btn btn-sm" disabled={page >= total} onClick={() => setPage(page + 1)} aria-label={t(slides ? "next_slide" : "next_page")}><Icon d={ICONS.chevron} size={13} /></button>
           </div>
         )}
-        {doc.has_file && <a className="btn btn-sm" href={api.fileUrl(doc.id)} target="_blank" rel="noopener noreferrer"><Icon d={ICONS.external} size={13} />{t("open_original")}</a>}
+        {doc.has_file && <a className="btn btn-sm" href={api.fileUrl(doc.id) + (doc.mime === "application/pdf" ? "#page=" + page : "")} target="_blank" rel="noopener noreferrer"><Icon d={ICONS.external} size={13} />{t("open_original")}</a>}
         {doc.has_file && doc.mime === "application/pdf" && <a className="btn btn-sm" href={`#/taller?doc=${encodeURIComponent(doc.id)}`}><Icon d={ICONS.tools} size={13} />{t("tl_open_in_workshop")}</a>}
       </div>
+      <PageFinder doc={doc} page={page} initialPage={initialPage} request={request} failed={failed}
+        onSelect={(next) => { setHit(next); if (next) setPage(next.page); }} />
       {visual && !failed ? (
-        <img src={api.pageUrl(doc.id, page)} alt={t("page_alt", { n: page })} className="rounded-md border" style={{ borderColor: "var(--line)", background: "#fff", width: "100%" }} onError={() => setFailed(true)} />
+        <MarkedPage url={api.pageUrl(doc.id, page)} alt={t("page_alt", { n: page })} boxes={hit?.page === page ? hit.boxes : []}
+          onError={() => setFailed(true)} />
       ) : (
         <FamilyLinks as="div" key={`text/${page}/${text}`} lang={lang} className="mono panel overflow-auto" style={{ maxHeight: 520, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{text || t(slides ? "no_text_slide" : "no_text")}</FamilyLinks>
       )}
@@ -59,8 +64,8 @@ function Preview({ doc, pages, initialPage, family }) {
   );
 }
 
-function Fields({ doc, onSaved }) {
-  const { t, notify } = useApp();
+function Fields({ doc, onSaved, amountFact, locate }) {
+  const { t, lang, notify } = useApp();
   const [busy, run] = useBusy();
   const init = () => ({ title: doc.title || "", kind: doc.kind, issuer: doc.issuer || "", ref: doc.ref || "", amount: String(doc.amount ?? ""), issue_date: doc.issue_date || "",
     period_from: doc.period_from || "", period_to: doc.period_to || "", item: doc.item || "", tags: (doc.tags || []).join(", "), notes: doc.notes || "",
@@ -115,7 +120,12 @@ function Fields({ doc, onSaved }) {
         </Field>
         <Field label={<>{t("f_issuer")} {mark("issuer")}</>}><input className="field" value={form.issuer} onChange={(e) => set("issuer", e.target.value)} /></Field>
         <Field label={<>{t("f_ref")} {mark("ref")}</>}><input className="field" value={form.ref} onChange={(e) => set("ref", e.target.value)} /></Field>
-        <Field label={<>{t("f_amount")} {mark("amount")}</>}><input className="field num" inputMode="decimal" value={form.amount} onChange={(e) => set("amount", e.target.value)} /></Field>
+        <div>
+          <Field label={<>{t("f_amount")} {mark("amount")}</>}><input className="field num" inputMode="decimal" value={form.amount} onChange={(e) => set("amount", e.target.value)} /></Field>
+          {amountFact && <button className="btn btn-sm mt-1" type="button" onClick={() => locate(amountFact)}>
+            {t("locate_amount", { page: amountFact.page, value: money(amountFact.value, doc.currency, lang) })}
+          </button>}
+        </div>
         <Field label={<>{t("f_issue")} {mark("issue_date")}</>}><input className="field" type="date" value={form.issue_date} onChange={(e) => set("issue_date", e.target.value)} /></Field>
         <Field label={<>{t("f_item")} {mark("item")}</>}><input className="field" value={form.item} onChange={(e) => set("item", e.target.value)} /></Field>
         <Field label={<>{t("f_period_from")} {mark("period_from")}</>}><input className="field" type="date" value={form.period_from} onChange={(e) => set("period_from", e.target.value)} /></Field>
@@ -177,6 +187,7 @@ export default function Detalle({ id, query }) {
   const { t, lang, notify, confirm, changed, version } = useApp();
   const [busy, run] = useBusy();
   const [adding, setAdding] = useState(false);
+  const [evidence, setEvidence] = useState(null);
   const [useModel, setUseModel] = useState(false);
   const { data, error, reload } = useLoad(() => api.document(id), [id, version]);
   const [relatedCount, setRelatedCount] = useState(null);
@@ -202,6 +213,7 @@ export default function Detalle({ id, query }) {
   const setState = (state) => run("st", async () => { await api.call("doc_update", { doc: id, state }); notify(t("saved")); await refresh(); });
   const isPrivate = doc.state === "archived" || (doc.tags || []).some((tag) => /^(private|privad[oa])$/i.test(tag.trim()));
   const arrivalLabel = initialPage ? `${doc.title} · ${t("family_page", { n: Math.min(initialPage, Math.max(1, doc.pages || data.pages?.length || 1)) })}` : doc.title;
+  const locate = (f) => setEvidence({ id: doc.id, initial: initialPage, page: f.page, text: f.evidence.replace(/…$/, "") });
   const facts = (data.facts || []).filter((f) => !["kind", "issuer"].includes(f.field) || f.evidence);
 
   return (
@@ -236,11 +248,12 @@ export default function Detalle({ id, query }) {
           <Busy className="btn btn-sm btn-primary" busy={busy.st} onClick={() => setState("ok")}><Icon d={ICONS.check} size={13} />{t("mark_ok")}</Busy>
         </div>
       )}
-      {doc.notes_extraction?.some((n) => n.startsWith("unreadable") || n.includes("OCR is unavailable")) && <div className="banner banner-info">{t("ocr_missing")}</div>}
+      {doc.notes_extraction?.some((n) => n.startsWith("unreadable") || n.includes("OCR is unavailable")) && <div className="banner banner-info">{t(data.pages?.some((p) => p.text?.trim()) ? "ocr_partial" : "ocr_missing")}</div>}
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-5">
-          <Preview doc={doc} pages={data.pages || []} initialPage={initialPage} family={family || !!initialPage} />
+          <Preview key={doc.id + "/" + initialPage} doc={doc} pages={data.pages || []} initialPage={initialPage}
+            family={family || !!initialPage} request={evidence?.id === doc.id && evidence.initial === initialPage ? evidence : null} />
         </div>
         <div className="min-w-0 space-y-5">
           <Section id="sec-dl" title={t("g_deadlines")} count={data.deadlines.length} actions={<button type="button" className="btn btn-sm" onClick={() => setAdding(true)}><Icon d={ICONS.plus} size={13} />{t("add_deadline")}</button>}>
@@ -251,7 +264,7 @@ export default function Detalle({ id, query }) {
             )}
           </Section>
           <LedgerLink doc={doc} onChanged={refresh} />
-          <Fields doc={doc} onSaved={refresh} />
+          <Fields doc={doc} onSaved={refresh} locate={locate} amountFact={facts.find((f) => f.field === "amount" && f.page && f.evidence)} />
           {doc.notes && (
             <Section id="sec-notes" title={t("notes")}>
               <FamilyLinks key={doc.notes} lang={lang} className="panel" data-testid="doc-notes-links">
@@ -273,7 +286,10 @@ export default function Detalle({ id, query }) {
                     <tr key={i}>
                       <td className="whitespace-nowrap">{FIELD_LABEL[f.field] ? t(FIELD_LABEL[f.field]) : f.field}</td>
                       <td className="num">{String(f.value)}</td>
-                      <td className="help" style={{ overflowWrap: "anywhere" }}>{f.page ? <a href={`#/documentos/${doc.id}?p=${f.page}`}>p. {f.page}</a> : null} {f.evidence}</td>
+                      <td className="help" style={{ overflowWrap: "anywhere" }}>{f.page ? <a href={`#/documentos/${doc.id}?p=${f.page}`}>p. {f.page}</a> : null} {f.evidence}
+                        {f.page && f.evidence && <button type="button" className="btn btn-sm ml-1" data-testid={"locate-" + f.field}
+                          onClick={() => locate(f)}>{t("locate_fact")}</button>}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

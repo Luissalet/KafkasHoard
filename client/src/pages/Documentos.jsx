@@ -190,7 +190,7 @@ function List({ query }) {
             <p className="help">{t("matches_n", { n: data.count })}</p>
             {data.results.map((r, i) => row({ id: r.doc_id, title: r.title, issuer: r.issuer, kind: r.kind,
               kind_label: t(`kind_${r.kind}`), issue_date: r.issue_date, pages: 0 },
-              { snippet: r.snippet, page: r.page }, `${r.doc_id}-${r.page}-${i}`))}
+              { snippet: r.snippet, page: r.page, query: dq }, `${r.doc_id}-${r.page}-${i}`))}
           </div>
         )
       )}

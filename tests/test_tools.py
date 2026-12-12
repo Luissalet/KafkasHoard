@@ -828,6 +828,14 @@ def test_docs_list_and_doc_get(svc):
     assert tool(svc, "docs_list", text="mapfre")["count"] == 1 and tool(svc, "docs_list", year="2019")["count"] == 0
 
 
+def test_doc_locate_returns_text_even_without_geometry(svc):
+    did = tool(svc, "doc_add_text", text="Factura de prueba con dos importes. Total 87,00 y pago 87,00.")["documents"][0]["id"]
+    out = tool(svc, "doc_locate", doc=did, query="87,00")
+    assert out["total"] == 2 and out["matches"][0]["boxes"] == []
+    assert out["matches"][1]["occurrence"] == 2 and did in out["matches"][0]["cite"]
+    assert next(t for t in TOOLS if t.name == "doc_locate").annotations["readOnlyHint"]
+
+
 def test_doc_search_returns_citations(svc):
     seed(svc)
     r = tool(svc, "doc_search", query="velocidad")

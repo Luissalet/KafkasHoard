@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { rememberMatch } from "./PageFinder.jsx";
 import { api } from "../api.js";
 import { changedFields, deadlineUpdateValues, parseReminders } from "../copilot-context.js";
 import { useApp } from "../context.js";
@@ -204,7 +205,7 @@ export function AddDeadline({ docId, onClose, onSaved }) {
 export function DocRow({ d, snippet }) {
   const { t, lang } = useApp();
   return (
-    <a href={`#/documentos/${d.id}${snippet?.page ? `?p=${snippet.page}` : ""}`} className="panel panel-tight flex flex-wrap items-center gap-x-3 gap-y-1 no-underline" style={{ color: "inherit" }}>
+    <a onClick={() => rememberMatch(d.id, snippet)} href={`#/documentos/${d.id}${snippet?.page ? `?p=${snippet.page}` : ""}`} className="panel panel-tight flex flex-wrap items-center gap-x-3 gap-y-1 no-underline" style={{ color: "inherit" }}>
       <div className="min-w-0 flex-1 basis-60">
         <div className="trunc font-semibold">{d.title}</div>
         <div className="help flex flex-wrap items-center gap-x-2">
