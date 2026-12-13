@@ -23,9 +23,11 @@ TICK_S = 20.0
 REMINDERS_S = 600.0
 HOUSEKEEPING_S = 3600.0
 PHILEAS_S = 3600.0
+LAW_S = 86400.0
 LANES = ("ingest", "reminders")
-JOB_LANE = {"folders": "ingest", "mail": "ingest", "llm": "ingest", "phileas": "ingest", "reminders": "reminders", "housekeeping": "reminders"}
-LAST_KINDS = ("folders", "mail", "reminders", "housekeeping", "phileas")
+JOB_LANE = {"folders": "ingest", "mail": "ingest", "llm": "ingest", "phileas": "ingest", "law": "ingest", "reminders": "reminders",
+            "housekeeping": "reminders"}
+LAST_KINDS = ("folders", "mail", "reminders", "housekeeping", "phileas", "law")
 
 
 def lane_of(kind: str) -> str:
@@ -36,16 +38,19 @@ class Scheduler:
     def __init__(self, engine: Any, store: Any, *, clock: Callable[[], float] = time.time, enabled: bool = True,
                  paused: Callable[[], bool] = lambda: False, folders_interval_min: Callable[[], float] = lambda: 5.0,
                  mail_interval_min: Callable[[], float] = lambda: 15.0, mail_enabled: Callable[[], bool] = lambda: True,
-                 phileas_enabled: Callable[[], bool] = lambda: True, state_path: Union[str, Path, None] = None):
+                 phileas_enabled: Callable[[], bool] = lambda: True, state_path: Union[str, Path, None] = None,
+                 law_sync: Optional[Callable[[], Any]] = None, law_enabled: Callable[[], bool] = lambda: False):
         self.engine = engine
         self.store = store
+        self.law_sync = law_sync
         self.clock = clock
         self.paused = paused
         self.lanes = LaneScheduler({lane: 1 for lane in LANES}, state_path=state_path, enabled=enabled, paused=paused, on_error=self._failed,
                                    clock=clock, tick_s=TICK_S, name="kafka")
         every = {"folders": lambda: max(1.0, folders_interval_min()) * 60, "mail": lambda: max(5.0, mail_interval_min()) * 60,
-                 "phileas": lambda: PHILEAS_S, "reminders": lambda: REMINDERS_S, "housekeeping": lambda: HOUSEKEEPING_S}
-        enabled_when = {"mail": mail_enabled, "phileas": phileas_enabled}
+                 "phileas": lambda: PHILEAS_S, "reminders": lambda: REMINDERS_S, "housekeeping": lambda: HOUSEKEEPING_S, "law": lambda: LAW_S}
+        enabled_when = {"mail": mail_enabled, "phileas": phileas_enabled,
+                        "law": lambda: law_sync is not None and law_enabled()}
         for kind in LAST_KINDS:
             job = self._job(kind, "", "schedule")
             job.every_s, job.enabled = every[kind], enabled_when.get(kind)
@@ -65,6 +70,8 @@ class Scheduler:
             return self.engine.run_reminders()
         if kind == "housekeeping":
             return self.engine.housekeeping()
+        if kind == "law":
+            return self.law_sync() if self.law_sync else None
         raise ValueError(f"unknown job kind {kind}")
 
     def _job(self, kind: str, ref: str, reason: str) -> Job:
@@ -128,5 +135,5 @@ class Scheduler:
         return {"enabled": self.lanes.enabled, "running": view["running"], "paused": bool(self.paused()),
                 "lanes": {lane: {"queue": view["lanes"][lane]["queue"], "current": current(lane)} for lane in LANES},
                 "last_tick_ts": view["last_tick_ts"], "last_folders_ts": last.get("folders"), "last_mail_ts": last.get("mail"),
-                "last_reminders_ts": last.get("reminders"), "last_housekeeping_ts": last.get("housekeeping"), "last_phileas_ts": last.get("phileas"),
+                "last_reminders_ts": last.get("reminders"), "last_housekeeping_ts": last.get("housekeeping"), "last_phileas_ts": last.get("phileas"), "last_law_ts": last.get("law"),
                 "jobs_done": view["jobs_done"]}

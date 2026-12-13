@@ -21,6 +21,7 @@ from .engine import Engine
 from .errors import KafkaError
 from .extract.llm import LlmPass
 from .files import FileStore
+from .law import LawCorpus
 from .mail.source import SOURCES as MAIL_SOURCES
 from .mail.source import MailSource
 from .notify import CHANNELS, EMAIL_BACKENDS, VIA_MODES, Notifier
@@ -64,6 +65,7 @@ UI_SETTINGS: dict[str, Optional[tuple[str, ...]]] = {
     "prices.bills": ("0", "1"),
     "links.phileas": ("1", "0"),
     "links.ledger": ("1", "0"),
+    "law.auto_sync": ("1", "0"),
     "knowledge.backend": KNOWLEDGE_BACKENDS,
     MATCH_SETTING: KNOWLEDGE_MATCHES,
     "minutes.me": None,
@@ -82,7 +84,7 @@ UI_SETTINGS: dict[str, Optional[tuple[str, ...]]] = {
 DEFAULTS = {"ui.language": "es", "scheduler.paused": "0", "folders.interval_min": "5", "mail.enabled": "1", "mail.interval_min": "15",
             "mail.window_days": "14", "mail.first_days": "180", "extract.llm": "auto", "ocr.engine": "auto", "ocr.device": "cpu", "ocr.workers": "4",
             "warranty.years": "3", "calendar.region": "ES-MD",
-            "prices.alert_pct": "5", "prices.bills": "0", "links.phileas": "1", "links.ledger": "1", "knowledge.backend": "local", MATCH_SETTING: "strict", "mail.source": "auto", "notify.via": "auto",
+            "prices.alert_pct": "5", "prices.bills": "0", "links.phileas": "1", "links.ledger": "1", "law.auto_sync": "1", "knowledge.backend": "local", MATCH_SETTING: "strict", "mail.source": "auto", "notify.via": "auto",
             "notify.night_from": "23", "notify.night_to": "7",
             "notify.night_high": "0", "notify.ntfy.server": "https://ntfy.sh", "notify.email.backend": "auto",
             **{f"remind.{k}": ",".join(str(x) for x in v) for k, v in M.DEFAULT_LEADS.items()}}
@@ -163,6 +165,9 @@ class Services:
                               device=stored_device if stored_device in ("cpu", "gpu") else "",
                               workers=int(stored_workers) if stored_workers.isdigit() else None)
         self.docsvc = DocService(self.ocr, config.data_dir)
+        law_repo = os.environ.get("KAFKA_LAW_REPO", "").strip()
+        self.law = LawCorpus(Path(law_repo) if law_repo else config.data_dir / "legal" / "legalize-es", self.db,
+                             settings_get=self.db.get_setting, settings_set=self.db.set_setting, offline=config.offline)
         self.llm = llm if llm is not None else LlmPass(config.backend_json_path)
         self.engine = Engine(self.store, self.files, self.notifier, self.ocr, settings_get=self.db.get_setting, settings_set=self.db.set_setting,
                              emit=self._emit, clock=clock_fn, mail_source=self.mail, data_dir=config.data_dir, mail_cache_dir=config.mail_cache_dir,
@@ -177,7 +182,13 @@ class Services:
                                    mail_interval_min=lambda: float(self.setting("mail.interval_min") or 15),
                                    mail_enabled=lambda: self.setting("mail.enabled") == "1" and not config.offline,
                                    phileas_enabled=lambda: self.setting("links.phileas") == "1" and not config.offline,
+                                   law_sync=self._law_job,
+                                   law_enabled=lambda: self.setting("law.auto_sync") == "1" and not config.offline and self.law.available(),
                                    state_path=config.data_dir / "scheduler.json")
+
+    def _law_job(self) -> Any:
+        from .law_tools import sync_and_check
+        return sync_and_check(self)
 
     def _submit_job(self, kind: str, ref: str) -> Any:
         if self.config.scheduler and self.scheduler._alive():

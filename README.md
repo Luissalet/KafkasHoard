@@ -48,6 +48,12 @@ It is one app of the Hoard family. It runs locally, keeps its data in `data/` by
 - Family deliveries have a filterable history and a linkable card: originals to projects, citations to the study notebook or a job application, pages to central memory. Interrupted deliveries resume from **Pending deliveries**.
 - **Search the family** filters by app and type, shows dates, sorts by relevance or recency and saves named searches with a link. Details in [docs/ENTREGAS.md](docs/ENTREGAS.md).
 
+**Law (Spanish legislation kept locally)**
+- Kafka keeps the BOE consolidated legislation in Markdown with its history in `data/legal/legalize-es` (a clone without texts, about 170 MB: each text is downloaded the first time it is read and stays local; `KAFKA_LAW_REPO` points at another copy). The first download runs from **Leyes** or `kafka_law_sync`; afterwards it checks for new reforms daily (`law.auto_sync`).
+- Find a norm by number («Ley 39/2015», «RDL 6/2015», «Orden HFP/417/2017»), alias (lpac, lau, lcs, código civil, ley de tráfico) or title words, and read an article **as it was in force on a date**, with the reform that set that wording, the BOE link and a warning when it reads differently today. **History** lists every version of the article.
+- **Legal basis** on a paper's detail: the norms its deadlines rest on (fine discounts and allegations, appeals, insurance renewal notice, warranty, tax payments, rent renewal) and the norms its text names, frozen at the paper's date. Citations can be added or removed by hand.
+- When a reform changes an article cited by a paper that is not archived, Kafka marks it and notifies once (`kafka_law_changes`). It is informative consolidated text, not legal advice.
+
 **Workshop (Taller)**
 - Merge PDFs, split by page, ranges or every N pages, extract, delete, rotate or reorder pages, compress (Ghostscript if installed, otherwise a built-in compressor, with an optional size target), set or remove a password (AES-256 when encrypting), stamp a text watermark, view and edit metadata, convert photos or Word, ODT and RTF documents to PDF, and render PDF pages as images. The workshop also compresses PNG, JPEG and WebP files to a target size and exports structured Markdown and tables (XLSX or CSV) from PDFs or images, using OCR for scans.
 - The standard workshop runs with the Python dependencies. Build Kafka's optional native PDF engine with `python scripts/build_pdf_engine.py` (requires Rust) to edit paragraphs, run sequences of PDF edits and inspect or download saved revisions. Its agent catalogue also covers bookmarks, forms, annotations, signatures, redaction and accessibility. See [docs/API.md](docs/API.md) for the available operations.
@@ -70,6 +76,7 @@ Spanish by default, English with one click, dark theme.
 - **Revisión**: documents and mails the rules were unsure about.
 - **Taller**: the workshop operations, each with a drop zone, options and a result card; plus the tax-return folder card.
 - **Dossiers (Expedientes)**. Create, refresh and delete dossiers, review cited findings and compare requirements across documents.
+- **Law (Leyes)**. Download and update the legislation, find a norm, read an article in force on a date and its history, and see which articles cited by open papers changed.
 - **Settings (Ajustes)**. Workshop and watched folders, mail source, calendar region, reminder lead days, notification route and channel tests, OCR engine, device and worker settings, model status, language, recent activity and scheduler pause.
 
 ## Run it
@@ -95,6 +102,7 @@ Run these commands from the project root. The UI is prebuilt in `kafka_hoard/sta
 | `KAFKA_OCR=0`, `KAFKA_OCR_BACKEND`, `KAFKA_OCR_LANG` | Disable OCR, choose the initial engine (default `auto`) or set the default OCR language (`es`). A saved engine setting takes precedence over the environment. |
 | `KAFKA_OCR_DEVICE`, `KAFKA_OCR_GPU`, `KAFKA_OCR_THREADS`, `KAFKA_OCR_WORKERS` | Tune Indra's device, GPU index, thread count and PDF workers. The saved device and worker settings take precedence. |
 | `KAFKA_TELEGRAM_TOKEN`, `KAFKA_TELEGRAM_CHAT_ID`, `KAFKA_NTFY_TOPIC`, `KAFKA_NTFY_TOKEN`, `KAFKA_SMTP_*`, `KAFKA_FAUSTUS_DIR` | Notification settings and optional Faustus folder. Set them in the environment, in `.env` (see `.env.example`) or in Settings. |
+| `KAFKA_LAW_REPO` | Local copy of the legal corpus (default `data/legal/legalize-es`). |
 | `KAFKA_URL`, `KAFKA_TOKEN_FILE`, `KAFKA_TOKEN`, `KAFKA_BRIDGE_AUTOSTART=0` | For the MCP bridge: use an explicit local URL, use a different file or supply the bearer token directly, or disable automatic start. |
 
 Set process and bridge variables in the environment. The `.env` file is used for notification and mail settings.
@@ -111,6 +119,7 @@ Application preferences are saved in `kafka.db` in the data folder. The family h
 | Deadlines | `deadlines_list`, `deadline_get`, `deadline_add`, `deadlines_from_minutes`, `agenda_put_milestone`, `deadline_update`, `deadline_update_by_key`, `deadline_explain`, `deadline_delete` |
 | Documents | `docs_list`, `doc_get`, `doc_search`, `doc_locate`, `doc_add_file`, `doc_add_text`, `doc_update`, `doc_reprocess`, `doc_delete`, `doc_compare`, `extract_preview`, `document_link_tx` |
 | Dossiers | `kafka_dossier`, `kafka_dossier_status`, `kafka_dossier_refresh`, `kafka_dossier_delete`, `kafka_requirements_diff` |
+| Law | `kafka_law_status`, `kafka_law_sync`, `kafka_law_find`, `kafka_law_article`, `kafka_law_history`, `kafka_law_cite`, `kafka_law_uncite`, `kafka_law_changes` |
 | Series and warranties | `series_list`, `price_history`, `warranty_check`, `phileas_sync` |
 | Mail and folders | `mail_scan`, `mail_list`, `mail_accept`, `mail_ignore`, `mail_status`, `folders_list`, `folder_add`, `folder_remove`, `folder_scan` |
 | Notifications and settings | `notifications_list`, `notify_status`, `notify_test`, `telegram_find_chat_id`, `settings_set`, `secret_set`, `scheduler_status`, `runs_list`, `housekeeping_run` |

@@ -183,6 +183,63 @@ function LedgerLink({ doc, onChanged }) {
   );
 }
 
+// The norms the paper rests on (its deadlines' rules and the norms its text names), each as it read on the paper's date.
+function LegalBasis({ doc }) {
+  const { t } = useApp();
+  const [busy, run] = useBusy();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [open, setOpen] = useState({});
+  const [norm, setNorm] = useState("");
+  const [article, setArticle] = useState("");
+  const call = (key, args) => run(key, async () => {
+    setError(null);
+    try { setData(await api.call("kafka_law_cite", { doc: doc.id, text: true, ...args })); }
+    catch (e) { setError(e); }
+  });
+  const remove = (cid) => run(`x${cid}`, async () => { await api.call("kafka_law_uncite", { citation: cid }); call("l", {}); });
+  const items = data?.citations || [];
+  return (
+    <Section id="sec-law" title={t("law_basis")} count={data ? items.length : undefined} actions={
+      <>
+        <Busy className="btn btn-sm" busy={busy.l} onClick={() => call("l", {})}>{t("law_basis_find")}</Busy>
+        {data && <Busy className="btn btn-sm" busy={busy.r} onClick={() => call("r", { refresh: true })}>{t("law_basis_refresh")}</Busy>}
+      </>
+    }>
+      <ErrorBox error={error} />
+      {data && <p className="help">{t("law_basis_as_of", { date: data.date })}</p>}
+      {data && items.length === 0 && <p className="help">{t("law_basis_none")}</p>}
+      {items.map((c) => (
+        <article key={c.id} className="panel panel-tight space-y-1" aria-label={`${c.label} ${c.norm}`}>
+          <div className="flex flex-wrap items-center gap-2">
+            <a className="font-semibold" href={`#/leyes?norm=${encodeURIComponent(c.norm)}&article=${encodeURIComponent(c.article)}&date=${c.as_of}`}>{c.label}</a>
+            <span className="min-w-0 flex-1" style={{ overflowWrap: "anywhere" }}>{c.title}</span>
+            <Chip>{t(`law_origin_${c.origin}`)}</Chip>
+            <Chip className="chip-ok">{t("law_in_force_since", { date: c.version_date })}</Chip>
+            {c.changed && <Chip className="chip-amber">{t("law_changed_since", { date: c.changed.effective })}</Chip>}
+            <Busy className="btn btn-sm" busy={busy[`x${c.id}`]} onClick={() => remove(c.id)}>{t("law_remove")}</Busy>
+          </div>
+          {c.note && <div className="help" style={{ overflowWrap: "anywhere" }}>{c.note}</div>}
+          {c.text && (
+            <details open={!!open[c.id]} onToggle={(e) => setOpen((o) => ({ ...o, [c.id]: e.target.open }))}>
+              <summary className="help">{t("law_show_text")}</summary>
+              <p className="text-[13px]" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{c.text}</p>
+            </details>
+          )}
+        </article>
+      ))}
+      {data && (
+        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_8rem_auto] sm:items-end">
+          <Field label={t("law_query")}><input className="field" value={norm} maxLength={200} placeholder="Ley 39/2015" onChange={(e) => setNorm(e.target.value)} /></Field>
+          <Field label={t("law_article")}><input className="field" value={article} maxLength={80} onChange={(e) => setArticle(e.target.value)} /></Field>
+          <Busy className="btn btn-sm" busy={busy.a} disabled={!norm.trim()} onClick={() => call("a", { norm, article })}>{t("law_add")}</Busy>
+        </div>
+      )}
+      {data && <p className="help">{t("law_disclaimer")}</p>}
+    </Section>
+  );
+}
+
 export default function Detalle({ id, query }) {
   const { t, lang, notify, confirm, changed, version } = useApp();
   const [busy, run] = useBusy();
@@ -264,6 +321,7 @@ export default function Detalle({ id, query }) {
             )}
           </Section>
           <LedgerLink doc={doc} onChanged={refresh} />
+          <LegalBasis doc={doc} />
           <Fields doc={doc} onSaved={refresh} locate={locate} amountFact={facts.find((f) => f.field === "amount" && f.page && f.evidence)} />
           {doc.notes && (
             <Section id="sec-notes" title={t("notes")}>

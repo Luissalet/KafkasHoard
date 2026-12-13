@@ -4040,6 +4040,124 @@ Sinónimos: descubrir herramientas PDF, schemas PDF
 
 Annotations: readOnlyHint, idempotentHint.
 
+## `kafka_law_status`
+
+Local Spanish legislation corpus: present, norms, newest reform, last sync. Estado de las leyes.
+
+The corpus is the consolidated BOE in Markdown with its history, kept on this computer.
+Sinónimos: leyes descargadas, BOE local, corpus legal
+
+Annotations: readOnlyHint, idempotentHint.
+
+## `kafka_law_sync`
+
+Download new reforms of Spanish law, index them and flag cited articles that changed. Actualizar leyes.
+
+The first run clones the corpus (commits only, about 170 MB); later runs fetch only what is new. Daily on its own while law.auto_sync is on.
+Sinónimos: actualizar BOE, descargar legislación, sincronizar leyes
+
+Annotations: idempotentHint, openWorldHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `full` (boolean) | no | Rebuild the whole index instead of adding the new reforms only. |
+
+## `kafka_law_find`
+
+Find a Spanish norm by number, alias or title words. Buscar una ley.
+
+«Ley 39/2015», «RDL 6/2015», «Orden HFP/417/2017», lpac, lau, lcs, código civil, ley de tráfico, or words of the title.
+Sinónimos: qué ley es, buscar ley, buscar real decreto, BOE
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `query` (string) | yes | «Ley 39/2015», «RDL 6/2015», «Orden HFP/417/2017», an alias (lpac, lau, lcs, código civil, ley de tráfico) or words of the title; a BOE id (BOE-A-2015-10565) goes straight to it. |
+| `limit` (integer) | no |  |
+
+## `kafka_law_article`
+
+A law's article as in force on a date, with the reform that set it. Artículo vigente en una fecha.
+
+Without article it lists the articles (or, with words, those that contain them). changed_since says if it reads differently today.
+Sinónimos: qué dice el artículo, artículo vigente, texto de la ley, cita legal
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `norm` (string) | yes | BOE id, number («Ley 50/1980») or alias of the norm. |
+| `article` (string) | no | «30», «22», «veintidós», «9 bis», «disposición adicional tercera». Empty: list the articles. |
+| `date` (string) | no | YYYY-MM-DD: the text in force on that day (a paper's date). Empty: today. |
+| `words` (string) | no | Without article: only the articles whose text has all these words. |
+
+## `kafka_law_history`
+
+Every version of one article of a Spanish law, oldest first. Historial de un artículo.
+
+Each version with its entry into force, the reform (BOE id and link) and its text.
+Sinónimos: cómo ha cambiado el artículo, reformas, versiones
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `norm` (string) | yes | BOE id, number or alias of the norm. |
+| `article` (string) | yes | The article whose versions you want. |
+| `limit` (integer) | no |  |
+
+## `kafka_law_cite`
+
+The norms a filed paper rests on, frozen at its date (or add one). Base legal de un papel.
+
+Rules behind its deadlines (fines, appeals, insurance, warranty, tax, rent) plus the norms its text names, each as it read on the paper's date.
+Sinónimos: base legal, qué ley aplica, citar artículo, normativa de la multa
+
+Annotations: idempotentHint, draftSafeHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `doc` (string) | yes | Document id (d_…). |
+| `refresh` (boolean) | no | Read the paper again and replace the citations found automatically (manual ones stay). |
+| `norm` (string) | no | Add this norm by hand (BOE id, number or alias) instead of searching. |
+| `article` (string) | no | With norm: the article to add. |
+| `text` (boolean) | no | Include each cited article's text as it read on the paper's date (capped). |
+
+## `kafka_law_uncite`
+
+Remove one law citation from a paper. Quitar una cita legal.
+
+Sinónimos: borrar cita, quitar norma
+
+Annotations: destructiveHint, idempotentHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `citation` (integer) | yes | Citation id from kafka_law_cite. |
+
+## `kafka_law_changes`
+
+Cited articles of open papers that read differently in force today. Normas citadas que cambiaron.
+
+notify=true also sends one notice per new change, like the daily check.
+Sinónimos: ha cambiado la ley, reforma que afecta, aviso de cambio legal
+
+Annotations: idempotentHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `notify` (boolean) | no | Also send one notice per newly changed article (what the daily check does). |
+| `all_papers` (boolean) | no | Include archived papers too. |
+
 ## `pdf_doc_open`
 
 Kafka PDF doc_open. Operación PDF doc_open.

@@ -247,6 +247,42 @@ MIGRATIONS: list[str] = [
       UNIQUE (area, name)
     );
     """,
+    # 11: the local legislation corpus: an index of its norms (from the commit metadata) and the norms each paper cites, frozen at its date
+    """
+    CREATE TABLE law_norms (
+      id TEXT PRIMARY KEY,
+      dir TEXT NOT NULL DEFAULT 'es',
+      eli TEXT NOT NULL DEFAULT '',
+      eli_type TEXT NOT NULL DEFAULT '',
+      year INTEGER,
+      number TEXT NOT NULL DEFAULT '',
+      title TEXT NOT NULL DEFAULT '',
+      title_fold TEXT NOT NULL DEFAULT '',
+      versions INTEGER NOT NULL DEFAULT 0,
+      first_date TEXT NOT NULL DEFAULT '',
+      last_date TEXT NOT NULL DEFAULT '',
+      last_commit TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX law_norms_number ON law_norms(eli_type, year, number);
+    CREATE TABLE law_citations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      doc_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+      norm_id TEXT NOT NULL,
+      article TEXT NOT NULL DEFAULT '',
+      origin TEXT NOT NULL DEFAULT 'manual',
+      note TEXT NOT NULL DEFAULT '',
+      as_of TEXT NOT NULL DEFAULT '',
+      version_commit TEXT NOT NULL DEFAULT '',
+      version_date TEXT NOT NULL DEFAULT '',
+      text_sha TEXT NOT NULL DEFAULT '',
+      heading TEXT NOT NULL DEFAULT '',
+      changed_commit TEXT NOT NULL DEFAULT '',
+      changed_date TEXT NOT NULL DEFAULT '',
+      created_ts REAL NOT NULL,
+      UNIQUE (doc_id, norm_id, article)
+    );
+    CREATE INDEX law_citations_norm ON law_citations(norm_id);
+    """,
 ]
 
 

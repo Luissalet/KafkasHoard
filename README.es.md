@@ -48,6 +48,12 @@ Es una app de la familia Hoard. Se ejecuta en local, guarda sus datos en `data/`
 - Envíos a la familia con historial filtrable y ficha enlazable: originales a proyectos, citas al cuaderno de estudio o a una candidatura y páginas a la memoria central. Los envíos interrumpidos se reanudan desde **Envíos pendientes**.
 - **Buscar en la familia** filtra por aplicación y tipo, muestra fechas, ordena por relevancia o recencia y guarda búsquedas con nombre y enlace. Detalle en [docs/ENTREGAS.md](docs/ENTREGAS.md).
 
+**Leyes (legislación española en local)**
+- Kafka guarda en `data/legal/legalize-es` la legislación consolidada del BOE en Markdown con su historial (un clon sin textos de unos 170 MB: cada texto se descarga la primera vez que se lee y se queda en local; `KAFKA_LAW_REPO` apunta a otra copia). La primera vez se descarga desde **Leyes** o con `kafka_law_sync`; después busca reformas nuevas cada día (`law.auto_sync`).
+- Busca una norma por número («Ley 39/2015», «RDL 6/2015», «Orden HFP/417/2017»), por alias (lpac, lau, lcs, código civil, ley de tráfico) o por palabras del título, y lee un artículo **tal como estaba en vigor en una fecha**, con la reforma que fijó esa redacción, el enlace al BOE y un aviso si hoy dice otra cosa. **Historial** enseña cada versión del artículo.
+- **Base legal** en el detalle de un papel: las normas en que se apoyan sus plazos (pronto pago y alegaciones de multas, recursos, oposición a la prórroga del seguro, garantía, pagos tributarios, prórroga del alquiler) y las que nombra su texto, congeladas en la fecha del papel. Se pueden añadir o quitar a mano.
+- Cuando una reforma cambia un artículo citado por un papel no archivado, Kafka lo marca y avisa una vez (`kafka_law_changes`). Es texto consolidado informativo, no asesoramiento jurídico.
+
 **Taller**
 - Une PDF, divide por página, rangos o cada N páginas, extrae, elimina, gira o reordena páginas, comprime (Ghostscript si está instalado o el compresor incluido, con un tamaño objetivo opcional), pone o quita contraseñas (AES-256 al cifrar), estampa una marca de agua de texto, consulta y edita metadatos, convierte fotos o documentos de Word, ODT y RTF a PDF y convierte páginas de PDF en imágenes. El taller también comprime PNG, JPEG y WebP hasta un tamaño objetivo y exporta Markdown estructurado y tablas (XLSX o CSV) a partir de PDF o imágenes, con OCR para los escaneos.
 - El taller básico funciona con las dependencias de Python. Compila el motor PDF nativo opcional de Kafka con `python scripts/build_pdf_engine.py` (requiere Rust) para editar párrafos, encadenar cambios en PDF y consultar o descargar revisiones guardadas. Su catálogo para agentes también incluye marcadores, formularios, anotaciones, firmas, supresión de contenido y accesibilidad. Véanse las operaciones en [docs/API.md](docs/API.md).
@@ -70,6 +76,7 @@ En español por defecto, en inglés con un clic, tema oscuro.
 - **Revisión**. Documentos y correos de los que las reglas no estaban seguras.
 - **Taller**. Las operaciones del taller, cada una con zona de arrastre, opciones y tarjeta de resultado; más la tarjeta de la carpeta de la renta.
 - **Expedientes**. Crear, actualizar y eliminar expedientes, revisar los resultados citados y comparar requisitos entre documentos.
+- **Leyes**. Descargar y actualizar la legislación, buscar una norma, leer un artículo vigente en una fecha y su historial, y ver qué artículos citados por papeles abiertos han cambiado.
 - **Ajustes**. Carpetas del taller y vigiladas, origen del correo, comunidad del calendario, días de antelación, ruta de avisos y pruebas de canales, ajustes de motor, dispositivo y procesos de OCR, estado del modelo, idioma, actividad reciente y pausa del planificador.
 
 ## Cómo se ejecuta
@@ -95,6 +102,7 @@ Ejecuta estos comandos desde la raíz del proyecto. La interfaz ya está compila
 | `KAFKA_OCR=0`, `KAFKA_OCR_BACKEND`, `KAFKA_OCR_LANG` | Desactiva el OCR, elige el motor inicial (`auto` por defecto) o fija su idioma por defecto (`es`). El ajuste guardado del motor prevalece sobre la variable. |
 | `KAFKA_OCR_DEVICE`, `KAFKA_OCR_GPU`, `KAFKA_OCR_THREADS`, `KAFKA_OCR_WORKERS` | Configura el dispositivo, el índice de GPU, los hilos y los procesos de Indra para PDF. Prevalecen los ajustes guardados de dispositivo y procesos. |
 | `KAFKA_TELEGRAM_TOKEN`, `KAFKA_TELEGRAM_CHAT_ID`, `KAFKA_NTFY_TOPIC`, `KAFKA_NTFY_TOKEN`, `KAFKA_SMTP_*`, `KAFKA_FAUSTUS_DIR` | Ajustes de avisos y carpeta opcional de Faustus. Se pueden configurar en el entorno, en `.env` (véase `.env.example`) o en Ajustes. |
+| `KAFKA_LAW_REPO` | Copia local del corpus legal (por defecto `data/legal/legalize-es`). |
 | `KAFKA_URL`, `KAFKA_TOKEN_FILE`, `KAFKA_TOKEN`, `KAFKA_BRIDGE_AUTOSTART=0` | Para el puente MCP: indicar una URL local, usar otro fichero o pasar el token de acceso directamente, o desactivar el arranque automático. |
 
 Configura las variables del proceso y del puente en el entorno. El fichero `.env` se usa para los ajustes de avisos y correo.
@@ -111,6 +119,7 @@ Las preferencias de la aplicación se guardan en `kafka.db` dentro de la carpeta
 | Plazos | `deadlines_list`, `deadline_get`, `deadline_add`, `deadlines_from_minutes`, `agenda_put_milestone`, `deadline_update`, `deadline_update_by_key`, `deadline_explain`, `deadline_delete` |
 | Documentos | `docs_list`, `doc_get`, `doc_search`, `doc_locate`, `doc_add_file`, `doc_add_text`, `doc_update`, `doc_reprocess`, `doc_delete`, `doc_compare`, `extract_preview`, `document_link_tx` |
 | Dosieres | `kafka_dossier`, `kafka_dossier_status`, `kafka_dossier_refresh`, `kafka_dossier_delete`, `kafka_requirements_diff` |
+| Leyes | `kafka_law_status`, `kafka_law_sync`, `kafka_law_find`, `kafka_law_article`, `kafka_law_history`, `kafka_law_cite`, `kafka_law_uncite`, `kafka_law_changes` |
 | Series y garantías | `series_list`, `price_history`, `warranty_check`, `phileas_sync` |
 | Correo y carpetas | `mail_scan`, `mail_list`, `mail_accept`, `mail_ignore`, `mail_status`, `folders_list`, `folder_add`, `folder_remove`, `folder_scan` |
 | Avisos y ajustes | `notifications_list`, `notify_status`, `notify_test`, `telegram_find_chat_id`, `settings_set`, `secret_set`, `scheduler_status`, `runs_list`, `housekeeping_run` |

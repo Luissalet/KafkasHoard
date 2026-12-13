@@ -11,6 +11,7 @@ import Expedientes from "./pages/Expedientes.jsx";
 import Revision from "./pages/Revision.jsx";
 import { DeadlineDetail, SeriesDetail } from "./pages/FamilyDetails.jsx";
 import Taller from "./pages/Taller.jsx";
+import Leyes from "./pages/Leyes.jsx";
 import Ajustes from "./pages/Ajustes.jsx";
 
 export { useApp } from "./context.js";
@@ -21,6 +22,7 @@ const PAGES = [
   { path: "expedientes", key: "nav_dossiers", icon: ICONS.box, component: Expedientes },
   { path: "revision", key: "nav_review", icon: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4", component: Revision, badge: "review" },
   { path: "taller", key: "nav_workshop", icon: ICONS.tools, component: Taller },
+  { path: "leyes", key: "nav_law", icon: "M12 3v18M5 7h14M7 7l-3 7a3 3 0 006 0zM17 7l-3 7a3 3 0 006 0zM8 21h8", component: Leyes },
   { path: "ajustes", key: "nav_settings", icon: "M12 15a3 3 0 100-6 3 3 0 000 6zM19 12l2-1-1-3-2 .3-1.4-1.4.3-2-3-1-1 2h-2l-1-2-3 1 .3 2L6.8 7.3 5 7 4 10l2 1v2l-2 1 1 3 2-.3 1.4 1.4-.3 2 3 1 1-2h2l1 2 3-1-.3-2 1.4-1.4 2 .3 1-3-2-1z", component: Ajustes },
 ];
 
