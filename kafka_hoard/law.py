@@ -690,13 +690,13 @@ class LawCorpus:
         return int(cur.lastrowid or 0) or None
 
     def citations(self, doc_id: str) -> list[dict[str, Any]]:
-        rows = self.db.query("SELECT c.*, n.title FROM law_citations c LEFT JOIN law_norms n ON n.id = c.norm_id WHERE c.doc_id = ? "
+        rows = self.db.query("SELECT c.*, n.title, n.eli_type, n.number, n.year FROM law_citations c LEFT JOIN law_norms n ON n.id = c.norm_id WHERE c.doc_id = ? "
                              "ORDER BY c.origin = 'rule' DESC, c.id", (doc_id,))
         return [self._citation_view(dict(r)) for r in rows]
 
     @staticmethod
     def _citation_view(r: dict[str, Any]) -> dict[str, Any]:
-        return {"id": r["id"], "doc_id": r["doc_id"], "norm": r["norm_id"], "title": r.get("title") or "", "article": r["article"],
+        return {"id": r["id"], "doc_id": r["doc_id"], "norm": r["norm_id"], "title": display_title(r) if r.get("title") else "", "article": r["article"],
                 "label": article_label(r["article"]) or "norma completa", "heading": r["heading"], "origin": r["origin"], "note": r["note"],
                 "as_of": r["as_of"], "version_date": r["version_date"],
                 "changed": {"effective": r["changed_date"], "commit": r["changed_commit"][:12]} if r["changed_commit"] else None,
@@ -708,7 +708,7 @@ class LawCorpus:
     def changes(self, open_doc_ids: Optional[set[str]] = None) -> list[dict[str, Any]]:
         """Citations (of open papers when ``open_doc_ids`` is given) whose article reads differently in force today. Marks each one."""
         out = []
-        for r in self.db.query("SELECT c.*, n.title FROM law_citations c LEFT JOIN law_norms n ON n.id = c.norm_id WHERE c.article != ''"):
+        for r in self.db.query("SELECT c.*, n.title, n.eli_type, n.number, n.year FROM law_citations c LEFT JOIN law_norms n ON n.id = c.norm_id WHERE c.article != ''"):
             r = dict(r)
             if open_doc_ids is not None and r["doc_id"] not in open_doc_ids:
                 continue
