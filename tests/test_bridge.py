@@ -18,6 +18,19 @@ from kafka_hoard.agent_tools import TOOLS
 ROOT = Path(__file__).resolve().parent.parent
 
 
+#: The server runs on a clock that starts here (1 October 2026, local time) and then advances normally. The notice
+#: below is dated 28/09/2026: on the real clock its ten working days ended long ago, and Kafka rightly files an
+#: administrative deadline that ended more than 60 days back as history, so the test failed from mid-December on.
+CLOCK_START = "2026-10-01T10:00:00"
+SERVER_BOOT = (
+    "import datetime, runpy, time\n"
+    "_real = time.time\n"
+    "_offset = datetime.datetime.fromisoformat({start!r}).timestamp() - _real()\n"
+    "time.time = lambda: _real() + _offset\n"
+    "runpy.run_module('kafka_hoard', run_name='__main__', alter_sys=True)\n"
+).format(start=CLOCK_START)
+
+
 def free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -29,7 +42,7 @@ def server(tmp_path):
     port = free_port()
     env = {**os.environ, "KAFKA_DATA_DIR": str(tmp_path / "data"), "KAFKA_PORT": str(port), "PORT_STRICT": "1", "PYTHONUNBUFFERED": "1",
            "KAFKA_SCHEDULER": "0", "KAFKA_OFFLINE": "1"}
-    proc = subprocess.Popen([sys.executable, "-m", "kafka_hoard"], cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    proc = subprocess.Popen([sys.executable, "-c", SERVER_BOOT], cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     url = f"http://127.0.0.1:{port}"
     try:
         for _ in range(100):
