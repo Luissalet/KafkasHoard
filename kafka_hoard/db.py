@@ -283,6 +283,16 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX law_citations_norm ON law_citations(norm_id);
     """,
+    # 12: a change made here to a commitment another app owns, kept until that app confirms it
+    """
+    CREATE TABLE milestone_changes (
+      deadline_id TEXT PRIMARY KEY REFERENCES deadlines(id) ON DELETE CASCADE,
+      request_id TEXT NOT NULL,
+      request TEXT NOT NULL,
+      error TEXT NOT NULL DEFAULT '',
+      updated_ts REAL NOT NULL
+    );
+    """,
 ]
 
 

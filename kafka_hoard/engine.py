@@ -73,6 +73,7 @@ SERIES_KINDS = (M.INSURANCE, M.SUBSCRIPTION, M.BILL)
 PRICE_KINDS = (M.INSURANCE, M.SUBSCRIPTION)
 LEDGER_KINDS = (M.INVOICE, M.RECEIPT)   # documents that may be a payment seen in Ledger
 LEDGER_STRONG = 0.8                      # tx_find score that counts as a match
+MINUTES_URI = "hoard://talos/minutes/"
 LEDGER_RETRY_DAYS = 45                   # keep looking for the payment of a filed invoice this long
 LEDGER_RETRY_EVERY_S = 20 * 3600.0
 EDITABLE = ("title", "kind", "issuer", "ref", "amount", "issue_date", "period_from", "period_to", "item", "state", "tags", "notes")
@@ -623,7 +624,21 @@ class Engine:
             "purpose": request.purpose,
         })
 
+    def _minutes_revision(self, asset: handoffs.Asset) -> tuple[bytes, str]:
+        """The exact version of some minutes, asked to the app that writes them and checked against the announced hash."""
+        result = self._unwrap(self._fcall("talos", "minutes_revision_get", {
+            "minutes_id": handoffs.record_id(asset.file, "talos", "minutes"), "revision": int(asset.file.revision)}, timeout=40.0))
+        text = result.get("text")
+        if not isinstance(text, str):
+            raise KafkaError("source_unavailable", "The app that keeps the minutes did not answer.")
+        data = text.encode("utf-8")
+        if len(data) != asset.size_bytes or sha256_of(data) != asset.sha256.lower():
+            raise KafkaError("revision_unavailable", "The minutes differ from the requested version.")
+        return data, str(result.get("filename") or "minutes.md")
+
     def _revision_file(self, asset: handoffs.Asset) -> tuple[bytes, str]:
+        if asset.file.uri.startswith(MINUTES_URI):
+            return self._minutes_revision(asset)
         file_id = handoffs.record_id(asset.file, "atlas", "file")
         result = self._unwrap(self._fcall("atlas", "atlas_file_download", {
             "file_id": file_id, "revision": asset.file.revision,
@@ -722,6 +737,8 @@ class Engine:
             documents = ingested["documents"]
             self._attach_dossier_sources(row, documents)
             doc = ingested["document"]
+            if ingested["created"] and request.origin.uri.startswith(MINUTES_URI):
+                doc = self.store.update_document(doc["id"], state=M.OK)     # there is nothing to check in one's own minutes
             result = handoffs.Ref(uri=self.doc_ref(doc["id"]), revision=doc["file_sha"])
             receipt = handoffs.completed(request, result, details={"dossier": payload.dossier.uri})
             receipt["outputs"] = [
@@ -968,7 +985,8 @@ class Engine:
         existing = [d for d in self.store.doc_deadlines(doc["id"]) if d["auto"]]
         pool = list(existing)
         pending = []
-        for draft in ex.deadlines:
+        # The agreements of archived minutes arrive as deadlines of their own, tied to their place in the minutes.
+        for draft in () if str(doc.get("source_ref") or "").startswith(MINUTES_URI) else ex.deadlines:
             match = next((e for e in pool if e["key"] == draft.key and e["date"] == draft.date.isoformat()), None)
             if match is not None:
                 pool.remove(match)
@@ -1262,10 +1280,18 @@ class Engine:
         fingerprint = handoffs.fingerprint(operation, request)
         payload = request.payload
         with self.store.db.transaction():
-            if replay := self._delivery_replay(request.request_id, fingerprint):
-                return replay
             source = urlsplit(request.origin.uri).netloc
+            previous = self.store.deadline_by_key(source, self.milestone_key(request.origin.uri, payload.key))
+            replay = self._delivery_replay(request.request_id, fingerprint)
+            if replay and (previous or replay["status"] != "done"):
+                return replay
             address = request.origin.uri + (f"#{request.origin.locator}" if request.origin.locator else "")
+            wanted = {"done": M.DONE, "cancelled": M.DISMISSED}.get(payload.state, M.OPEN)
+            waiting = bool(previous and self.store.milestone_changes(previous["id"]))
+            if previous and wanted == M.OPEN and previous["state"] != M.OPEN and not waiting:
+                # Closed here and confirmed by the origin, which now reopens it.
+                previous = self.store.update_deadline(previous["id"], state=M.OPEN, done_ts=None)
+            last = self.store.family_deliveries(uri=f"hoard://kafka/deadline/{previous['id']}", operation=operation, limit=1) if previous else []
             es = self.lang() == "es"
             quote = payload.quote.strip()
             basis = ((f"Acuerdo de una reunión: «{quote}»." if es else f"Agreed in a meeting: «{quote}».") if quote
@@ -1274,14 +1300,26 @@ class Engine:
                                            title=payload.caption, date_=self._local_day(payload.start), basis=basis,
                                            rule=source.capitalize(), source_ref=address)
             deadline = outcome["deadline"]
-            wanted = {"done": M.DONE, "cancelled": M.DISMISSED}.get(payload.state, M.OPEN)
-            if deadline["state"] != wanted and not (wanted == M.OPEN and deadline["edited"]):
+            title = payload.caption.strip()[:160]
+            if deadline["title"] != title and last and deadline["title"] == str(last[0]["request"]["payload"]["caption"]).strip()[:160]:
+                # Moving it here does not freeze its name: only a title the person wrote stays.
+                deadline = self.store.update_deadline(deadline["id"], title=title)
+            if deadline["state"] != wanted and not (wanted == M.OPEN and waiting):
                 deadline = self.store.update_deadline(deadline["id"], state=wanted,
                                                       done_ts=self.clock() if wanted != M.OPEN else None)
+            dossier_id = ""
+            if payload.dossier:
+                try:
+                    dossier_id = self.store.dossier(handoffs.record_id(payload.dossier, "kafka", "dossier"))["id"]
+                except KafkaError:
+                    dossier_id = ""                                         # the dossier was deleted: the deadline does not depend on it
+            if replay:                                                      # its deadline was deleted here: the receipt names one that is gone
+                self.store.db.execute("DELETE FROM family_deliveries WHERE request_id = ?", (request.request_id,))
             result = handoffs.Ref(uri=f"hoard://kafka/deadline/{deadline['id']}", revision=request.origin.revision)
             receipt = handoffs.completed(request, result, details={"key": payload.key, "action": outcome["action"],
                                                                    "due": deadline["date"], "original": address})
-            self.store.save_family_delivery(operation, fingerprint, request.model_dump(mode="json"), receipt, object_uri=result.uri)
+            self.store.save_family_delivery(operation, fingerprint, request.model_dump(mode="json"), receipt, object_uri=result.uri,
+                                            dossier_id=dossier_id)
             return receipt
 
     def _return_milestone_change(self, before: dict[str, Any], after: dict[str, Any]) -> Optional[dict[str, Any]]:
@@ -1303,13 +1341,28 @@ class Engine:
             "scope": origin_request.get("scope") or {}, "project": origin_request.get("project"),
             "payload": {"key": origin_request["payload"]["key"], "start": after["date"], "state": state, "original": origin},
         }
-        answer = self._unwrap(self._fcall(app, "agenda_apply_change", change, timeout=20.0))
+        self.store.set_milestone_change(after["id"], change)     # kept before it leaves: a lost answer is asked again
+        return self._send_milestone_change(after["id"], change)
+
+    def _send_milestone_change(self, deadline_id: str, change: dict[str, Any]) -> dict[str, Any]:
+        app = urlsplit(change["payload"]["original"]["uri"]).netloc
+        answer = self._unwrap(self._fcall(app, "agenda_apply_change", change, timeout=40.0))
         if answer.get("ok") and answer.get("status") == "done":
             # The origin now holds this date: a later send of the same date is not a new one.
-            self.store.update_deadline(after["id"], ext_date=after["date"])
+            self.store.update_deadline(deadline_id, ext_date=change["payload"]["start"])
+            self.store.clear_milestone_change(deadline_id, change["request_id"])
             return {"app": app, "status": "done", "passed_on": (answer.get("details") or {}).get("passed_on") or {}}
-        return {"app": app, "status": "failed", "error": answer.get("error") or answer.get("code") or "no answer",
-                "request_id": change["request_id"]}
+        error = str(answer.get("error") or answer.get("code") or "no answer")
+        if answer.get("status") == "failed" and answer.get("retryable") is False:      # the origin no longer has this commitment
+            self.store.clear_milestone_change(deadline_id, change["request_id"])
+            return {"app": app, "status": "refused", "error": error, "request_id": change["request_id"]}
+        self.store.set_milestone_change(deadline_id, change, error)
+        return {"app": app, "status": "pending", "error": error, "request_id": change["request_id"]}
+
+    def resume_milestone_changes(self) -> dict[str, Any]:
+        """Tell the origin apps the changes they did not confirm, such as the ones made while they were closed."""
+        results = [self._send_milestone_change(entry["deadline_id"], entry["request"]) for entry in self.store.milestone_changes()]
+        return {"sent": sum(r["status"] == "done" for r in results), "pending": sum(r["status"] == "pending" for r in results)}
 
     def upsert_external(self, *, source: str, external_key: str, title: str, date_: str, kind: str = M.CUSTOM, remind: Optional[list[int]] = None,
                         recurring: str = "none", notes: str = "", amount: Optional[float] = None, basis: str = "", rule: str = "",

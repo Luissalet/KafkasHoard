@@ -44,6 +44,10 @@ export function DeadlineCard({ d, onChanged, showDoc = true, compact = false }) 
             {d.source && (sourceUrl ? <a href={sourceUrl} target="_blank" rel="noreferrer">{t("from_source", { source: sourceName(d.source) })}</a>
               : <span>{t("from_source", { source: sourceName(d.source) })}</span>)}
           </div>
+          {d.source_ref?.startsWith("hoard://") && (
+            <FamilyLinks as="p" lang={lang} key={`origin/${d.source_ref}`} className="help wrap-anywhere">{`${t("open_origin")}: ${d.source_ref}`}</FamilyLinks>
+          )}
+          {d.origin_pending && <p className="help" role="status">{t("origin_pending", { source: sourceName(d.source) })}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Chip>{d.kind_label}</Chip>

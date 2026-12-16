@@ -73,6 +73,7 @@ class MilestonePayload(BaseModel):
     person: str = Field("", description="The other person of the commitment, when there is one.")
     direction: str = Field("", description="i_owe or owed_to_me.")
     quote: str = Field("", description="The words the commitment comes from.")
+    dossier: Ref | None = Field(None, description="Dossier that holds the document of the commitment, such as the filed minutes.")
 
 
 class MilestonePut(Delivery):

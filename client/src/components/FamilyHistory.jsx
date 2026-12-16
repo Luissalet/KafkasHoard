@@ -11,7 +11,7 @@ export const historyLabels = {
     empty: "Todavía no hay entregas.", revision: "Revisión", due: "Vencimiento de esta revisión",
     study: "Pasaje enviado a un cuaderno", application: "Documento adjuntado a una candidatura", agreements: "Acuerdo y revisiones",
     package: "Paquete guardado en un proyecto", project: "Abrir proyecto", atlas: "Original archivado desde Atlas",
-    memory: "Documento publicado en la memoria", sourceRevision: "Abrir revisión original", citedDeadline: "Plazo creado desde una cita",
+    memory: "Documento publicado en la memoria", sourceRevision: "Abrir revisión original", citedDeadline: "Plazo creado desde una cita", commitment: "Acuerdo de una reunión", commitmentStates: { planned: "Previsto", done: "Hecho", cancelled: "Cancelado" },
     deadlineSources: "Citas y revisiones", filedCitation: "Cita guardada en el expediente", compare: "Comparar con la revisión anterior",
     previousUnavailable: "El expediente aún no tiene archivada la revisión anterior.", sharedOriginal: "Original enviado a un proyecto",
     history: "Historial de entregas", operation: "Tipo de entrega", every: "Todas las operaciones", nextPage: "Entregas anteriores",
@@ -24,7 +24,7 @@ export const historyLabels = {
     empty: "There are no deliveries yet.", revision: "Revision", due: "Due date in this revision",
     study: "Passage sent to a notebook", application: "Document attached to a job application", agreements: "Agreement and revisions",
     package: "Package saved to a project", project: "Open project", atlas: "Original filed from Atlas",
-    memory: "Document published to memory", sourceRevision: "Open original revision", citedDeadline: "Deadline created from a citation",
+    memory: "Document published to memory", sourceRevision: "Open original revision", citedDeadline: "Deadline created from a citation", commitment: "Meeting agreement", commitmentStates: { planned: "Planned", done: "Done", cancelled: "Cancelled" },
     deadlineSources: "Citations and revisions", filedCitation: "Citation saved to the dossier", compare: "Compare with previous revision",
     previousUnavailable: "The previous revision is still pending in this dossier.", sharedOriginal: "Original sent to a project",
     history: "Delivery history", operation: "Delivery type", every: "All operations", nextPage: "Older deliveries",
@@ -106,7 +106,7 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
   const headings = { study_import_passages: copy.study, application_attach_record: copy.application,
     dossier_package_upload: copy.package, atlas_file_archive: copy.atlas, memory_document_publish: copy.memory,
     deadline_from_citation: copy.citedDeadline, dossier_add_citation: copy.filedCitation, document_original_upload: copy.sharedOriginal,
-    dossier_add_deadline: copy.dossierDeadline };
+    dossier_add_deadline: copy.dossierDeadline, agenda_put_milestone: copy.commitment };
   const operations = { archive_revision: copy.receivedRevision, deadline_from_agreement: copy.receivedAgreement, ...headings };
   return (
     <section className="space-y-2" ref={root} aria-label={receipt ? copy.receiptTitle : browse ? copy.history : title}>
@@ -132,7 +132,8 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
         const { origin, payload } = request;
         const dossierId = payload.dossier?.uri.split("/").pop();
         const href = deliveryHistoryHref({ dossier: browse ? dossier : dossierId, operation: filter, offset, receipt: request.request_id });
-        const quotes = payload.agreement ? [payload.agreement] : (payload.citations || payload.passages || []);
+        const agreed = operation === "agenda_put_milestone";
+        const quotes = payload.agreement ? [payload.agreement] : agreed ? [{ source: origin, excerpt: payload.quote }] : (payload.citations || payload.passages || []);
         const sourceView = operation === "atlas_file_archive" && payload.source_revision
           ? `/api/family/archive-source?${new URLSearchParams({ uri: origin.uri, revision: payload.source_revision })}`
           : null;
@@ -152,6 +153,7 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
               <button type="button" className="btn btn-sm" onClick={() => copyLink(href)}>{copy.copyReceipt}</button>
             </header>
             {operation === "archive_revision" && payload.previous && !comparison && <p className="help">{copy.previousUnavailable}</p>}
+            {agreed && <p className="wrap-anywhere">{payload.caption} · <time dateTime={payload.start}>{payload.start.slice(0, 10)}</time> · {copy.commitmentStates[payload.state] || payload.state}</p>}
             {payload.due && <p className="help">{copy.due} <time dateTime={payload.due}>{payload.due}</time></p>}
             {payload.source_revision && <p className="help wrap-anywhere">{copy.revision} {payload.source_revision}</p>}
             {["dossier_add_citation", "dossier_add_deadline"].includes(operation) && payload.title && <p className="font-medium wrap-anywhere">{payload.title}</p>}

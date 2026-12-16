@@ -24,10 +24,11 @@ REMINDERS_S = 600.0
 HOUSEKEEPING_S = 3600.0
 PHILEAS_S = 3600.0
 LAW_S = 86400.0
+MILESTONES_S = 60.0
 LANES = ("ingest", "reminders")
 JOB_LANE = {"folders": "ingest", "mail": "ingest", "llm": "ingest", "phileas": "ingest", "law": "ingest", "reminders": "reminders",
-            "housekeeping": "reminders"}
-LAST_KINDS = ("folders", "mail", "reminders", "housekeeping", "phileas", "law")
+            "housekeeping": "reminders", "milestones": "reminders"}
+LAST_KINDS = ("folders", "mail", "reminders", "housekeeping", "phileas", "law", "milestones")
 
 
 def lane_of(kind: str) -> str:
@@ -48,9 +49,10 @@ class Scheduler:
         self.lanes = LaneScheduler({lane: 1 for lane in LANES}, state_path=state_path, enabled=enabled, paused=paused, on_error=self._failed,
                                    clock=clock, tick_s=TICK_S, name="kafka")
         every = {"folders": lambda: max(1.0, folders_interval_min()) * 60, "mail": lambda: max(5.0, mail_interval_min()) * 60,
-                 "phileas": lambda: PHILEAS_S, "reminders": lambda: REMINDERS_S, "housekeeping": lambda: HOUSEKEEPING_S, "law": lambda: LAW_S}
+                 "phileas": lambda: PHILEAS_S, "reminders": lambda: REMINDERS_S, "housekeeping": lambda: HOUSEKEEPING_S, "law": lambda: LAW_S,
+                 "milestones": lambda: MILESTONES_S}
         enabled_when = {"mail": mail_enabled, "phileas": phileas_enabled,
-                        "law": lambda: law_sync is not None and law_enabled()}
+                        "law": lambda: law_sync is not None and law_enabled(), "milestones": lambda: bool(self.store.milestone_changes())}
         for kind in LAST_KINDS:
             job = self._job(kind, "", "schedule")
             job.every_s, job.enabled = every[kind], enabled_when.get(kind)
@@ -70,6 +72,8 @@ class Scheduler:
             return self.engine.run_reminders()
         if kind == "housekeeping":
             return self.engine.housekeeping()
+        if kind == "milestones":
+            return self.engine.resume_milestone_changes()
         if kind == "law":
             return self.law_sync() if self.law_sync else None
         raise ValueError(f"unknown job kind {kind}")

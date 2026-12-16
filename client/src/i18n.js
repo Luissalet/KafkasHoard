@@ -779,6 +779,8 @@ const D = {
   law_basis: ["Base legal", "Legal basis"],
   law_basis_find: ["Buscar normas del papel", "Find the paper's norms"],
   law_basis_refresh: ["Volver a leer", "Read again"],
+  open_origin: ["Abrir el acuerdo", "Open the agreement"],
+  origin_pending: ["Cambio guardado aquí; {source} aún no lo ha confirmado y se reintentará.", "Saved here; {source} has not confirmed it yet and it will be retried."],
   law_basis_none: ["Sin normas citadas todavía.", "No norms cited yet."],
   law_basis_as_of: ["Versión vigente el {date} (fecha del papel)", "Version in force on {date} (the paper's date)"],
   law_origin_rule: ["por su plazo", "by its deadline"],

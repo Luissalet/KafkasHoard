@@ -220,6 +220,23 @@ class Store:
             )
         ]
 
+    def milestone_changes(self, deadline_id: str = "") -> list[dict[str, Any]]:
+        """Changes of commitments another app owns that it has not confirmed yet, oldest first."""
+        return [{**dict(row), "request": json.loads(row["request"])} for row in self.db.query(
+            "SELECT * FROM milestone_changes WHERE (? = '' OR deadline_id = ?) ORDER BY updated_ts", (deadline_id, deadline_id))]
+
+    def set_milestone_change(self, deadline_id: str, request: dict, error: str = "") -> None:
+        """Only the last state matters to the owner, so a newer change of the same deadline takes the place of the one waiting."""
+        self.db.execute(
+            "INSERT INTO milestone_changes(deadline_id, request_id, request, error, updated_ts) VALUES (?, ?, ?, ?, ?) "
+            "ON CONFLICT(deadline_id) DO UPDATE SET request_id = excluded.request_id, request = excluded.request, "
+            "error = excluded.error, updated_ts = excluded.updated_ts",
+            (deadline_id, request["request_id"], _enc(request), error[:300], self.clock()),
+        )
+
+    def clear_milestone_change(self, deadline_id: str, request_id: str) -> None:
+        self.db.execute("DELETE FROM milestone_changes WHERE deadline_id = ? AND request_id = ?", (deadline_id, request_id))
+
     def set_family_pending(self, pending_id: str, doc_id: str, operation: str, attempt: str, arguments: dict) -> None:
         self.db.execute(
             "INSERT INTO family_pending(id, doc_id, operation, attempt, arguments, updated_ts) VALUES (?, ?, ?, ?, ?, ?) "
@@ -492,7 +509,7 @@ class Store:
     def dossier_deadline_ids(self, dossier_id: str) -> list[str]:
         rows = self.db.query(
             "SELECT DISTINCT object_uri FROM family_deliveries WHERE dossier_id = ? "
-            "AND operation IN ('deadline_from_agreement', 'dossier_add_deadline', 'deadline_from_citation')",
+            "AND operation IN ('deadline_from_agreement', 'dossier_add_deadline', 'deadline_from_citation', 'agenda_put_milestone')",
             (dossier_id,),
         )
         return [row["object_uri"].removeprefix("hoard://kafka/deadline/") for row in rows]
