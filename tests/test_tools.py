@@ -763,6 +763,33 @@ def test_the_catalogue_has_unique_names_and_valid_schemas():
         assert {"readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"} <= set(t.annotations)
 
 
+def test_link_health_avoids_the_store_mail_and_ocr(client, monkeypatch):
+    from kafka_hoard import __version__
+    from kafka_hoard.hoard_link import family, skills
+
+    class TokenOnly:
+        token = client.svc.token
+
+        def __getattr__(self, name):
+            raise AssertionError(f"Health accessed {name}")
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Health emitted an event or refreshed skills")
+
+    monkeypatch.setattr(client.app.state, "services", TokenOnly())
+    monkeypatch.setattr(family, "record_call", forbidden)
+    monkeypatch.setattr(skills.Shelf, "refresh_soon", forbidden)
+    rows = client.get("/api/agent/tools").json()["tools"]
+    probe = next(row for row in rows if row["name"] == "kafka_link_health")
+    assert probe["annotations"]["readOnlyHint"] is True
+    assert not probe["inputSchema"].get("required")
+    body = {"name": probe["name"], "arguments": {}}
+    assert client.post("/api/agent/call", json=body).status_code == 401
+    result = client.post("/api/agent/call", json=body, headers=client.bearer)
+    assert result.status_code == 200
+    assert result.json() == {"ok": True, "app": "kafka", "version": __version__}
+
+
 def test_overview_orders_what_matters(svc):
     seed(svc)
     o = tool(svc, "kafka_overview")

@@ -4,6 +4,14 @@ Every tool is served by the app at `GET /api/agent/tools` and `POST /api/agent/c
 
 Through `/api/agent/call` every tool that is not read-only needs a `reason` (3-300 characters, one sentence for the history); the UI route needs none. Agent writes are journaled (`GET /api/agent/journal`) and a whole session can be undone (`POST /api/agent/undo`): `Undo: yes` below means the tool keeps a snapshot and has an undo handler; `Undo: no` writes are reported as not undoable. `draftSafeHint` marks the tools a `drafts` token may call.
 
+## `kafka_link_health`
+
+Check the HTTP tool connection. Comprobar la conexión HTTP de herramientas.
+
+Sinónimos: sonda HTTP, salud del enlace
+
+Annotations: readOnlyHint, idempotentHint.
+
 ## `kafka_overview`
 
 Overdue and upcoming deadlines, documents to review, news. Mis papeles y plazos de un vistazo.

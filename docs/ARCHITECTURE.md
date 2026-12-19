@@ -49,6 +49,8 @@
 | `mcp_server.py` | Stdio bridge (the commons' `CatalogBridge`) to the local app, with configurable start on demand |
 | `client/` | React 19 + Vite 6 + Tailwind 4 UI; built into `kafka_hoard/static` |
 
+The passive `kafka_link_health` call is handled by Kafka before the shared agent router. It returns the app identity and version without touching documents, mail, OCR or the event bus.
+
 ## Ingestion
 
 `engine.ingest` takes bytes and a name. The bytes are stored by SHA-256, so the same file arriving by upload, folder and mail is one document. `readers` produce one text per page; a PDF page without a text layer goes to OCR when available, otherwise a note records it. The extraction runs on the pages and fills the document: kind, issuer, reference, amount, dates with roles, facts with evidence (quote and page), and deadline drafts. A document whose confidence is below 60, whose kind is unknown or that produced no date lands in state `review`; the rest are `ok`.

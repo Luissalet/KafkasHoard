@@ -168,3 +168,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## License
 
 MIT
+
+The read-only `kafka_link_health` tool takes no arguments. Its authenticated HTTP call returns the app ID and version without reading documents or mail or running OCR.
+
+| Overview | `kafka_link_health`, `kafka_overview`, `kafka_status` |

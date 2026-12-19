@@ -168,3 +168,7 @@ Véase [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## Licencia
 
 MIT
+
+La herramienta de solo lectura `kafka_link_health` acepta una llamada HTTP autenticada sin argumentos. Devuelve el ID y la versión de la app sin leer documentos o correo ni ejecutar OCR.
+
+| Resumen | `kafka_link_health`, `kafka_overview`, `kafka_status` |

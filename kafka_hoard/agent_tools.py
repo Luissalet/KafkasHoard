@@ -15,7 +15,7 @@ from typing import Any, Callable, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from . import agent_undo
+from . import __version__, agent_undo
 from . import handoffs
 from . import model as M
 from . import taxpack
@@ -1592,7 +1592,13 @@ def run_ocr_status(svc: Services, a: OcrStatusArgs) -> dict[str, Any]:
 
 
 # ================================================================================ catalogue
+LINK_HEALTH = "kafka_link_health"
+
+
 TOOLS: list[Tool] = [
+    Tool(LINK_HEALTH, "Check the HTTP tool connection. Comprobar la conexión HTTP de herramientas.\n"
+         "Sinónimos: sonda HTTP, salud del enlace", Empty, _ann(True),
+         lambda svc, args: {"ok": True, "app": "kafka", "version": __version__}),
     Tool("kafka_overview", _d("Overdue and upcoming deadlines, documents to review, news. Mis papeles y plazos de un vistazo.",
                               "Overdue, this week, next 30 days, later; documents and mails that need review; recent documents; notifications since the last visit.",
                               "plazos, vencimientos, qué tengo pendiente, papeles, qué vence, resumen, avisos"), Empty, _ann(True), run_overview),
