@@ -5,8 +5,8 @@
 Use Kafka's Python environment and a directory outside the repository:
 
 ```powershell
-./venv/Scripts/python.exe scripts/eval_document_ocr.py --directory D:/LocalAI/qa-ocr-pilot/light --backend light-ocr
-./venv/Scripts/python.exe scripts/eval_document_ocr.py --directory D:/LocalAI/qa-ocr-pilot/rapid --backend rapidocr
+./venv/Scripts/python.exe scripts/eval_document_ocr.py --directory <pilot-folder>/light --backend light-ocr
+./venv/Scripts/python.exe scripts/eval_document_ocr.py --directory <pilot-folder>/rapid --backend rapidocr
 ```
 
 The default counts are 1, 5 and 20 pages. The script generates invented Spanish
@@ -25,7 +25,7 @@ not a guarantee of correctness on other documents.
 External parsers can use the same manifest and export their verified page mapping:
 
 ```powershell
-./venv/Scripts/python.exe scripts/eval_document_ocr.py --directory D:/LocalAI/qa-ocr-pilot/external --manifest D:/LocalAI/qa-ocr-pilot/light/pages-20/manifest.json --predictions D:/LocalAI/qa-ocr-pilot/predictions.json
+./venv/Scripts/python.exe scripts/eval_document_ocr.py --directory <pilot-folder>/external --manifest <pilot-folder>/light/pages-20/manifest.json --predictions <pilot-folder>/predictions.json
 ```
 
 Predictions must contain `{"units": [{"number": 1, "text": "..."}]}` in source page
@@ -50,16 +50,6 @@ and rows remain on their original page. No backend or date rule was changed.
 | RapidOCR | 1 | 2.650 | 0% | 0 | 0 |
 | RapidOCR | 5 | 7.635 | 0% | 0 | 0 |
 | RapidOCR | 20 | 28.816 | 0.8008% | 0 | 0 |
-
-These are six independent service runs on clean synthetic print, with startup
-cost included. Larger-run errors observed in these fixtures include omitted spaces
-before currency labels. This is a baseline for detecting pipeline losses, not a
-comparison on handwriting, noise, natural scans or general Spanish accuracy.
-Reports reside at `D:/LocalAI/qa-ocr-pilot-20261005` on the development machine.
-The full Kafka test suite passed (586 tests); the API catalogue check confirmed
-the existing 59 tools without a schema change. Regression tests cover repeated
-rows in text-layer PDFs and identical OCR pages, alongside benchmark failures for
-missing, duplicated and reordered pages and altered signs.
 
 ## Faustus reasoning check
 
