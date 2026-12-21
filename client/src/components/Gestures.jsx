@@ -23,6 +23,7 @@ export function globalItems({ t, a, dialog, lang, setLang, theme, setTheme, undo
     { label: t("mail_look"), icon: "correo", words: "mail gmail leer read", run: a.scanMail },
     { label: t("scan_folders"), icon: "carpeta", words: "carpetas vigiladas folders", run: a.scanFolders },
     { label: t("nav_papers"), icon: "documento", words: "plazos pendientes deadlines", run: () => go("#/") },
+    { label: t("letters"), icon: "lapiz", words: "carta escrito alegaciones baja recurso letter", run: () => go("#/escritos") },
     { label: t("nav_dossiers"), icon: "carpeta", words: "expediente dossier", run: () => go("#/expedientes") },
     { label: t("nav_workshop"), icon: "herramienta", words: "pdf unir separar firmar merge split sign taller", run: () => go("#/taller") },
     { label: t("nav_law"), icon: "ley", words: "ley articulo boe law article", run: () => go("#/leyes") },
@@ -51,7 +52,7 @@ export default function Gestures() {
       ...globalItems(now.current).map((it) => row(it, things.length ? { quiet: true, weight: -3 } : { weight: 2 })),
     ];
     g.open = (thing) => {
-      const place = { document: "documentos", deadline: "plazos", dossier: "expedientes", series: "series" }[thing.kind];
+      const place = { document: "documentos", deadline: "plazos", dossier: "expedientes", series: "series", letter: "escritos" }[thing.kind];
       if (thing.app !== "kafka" || !place) return false;
       go(`#/${place}/${encodeURIComponent(thing.id)}`);
       return true;

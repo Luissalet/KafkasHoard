@@ -34,6 +34,11 @@ Es una app de la familia Hoard. Se ejecuta en local, guarda sus datos en `data/`
 - Otras apps de la familia (por ejemplo, mantenimiento del hogar) envían sus plazos con un origen y una clave externa; reenviar actualiza en lugar de duplicar, y lo que cambias o descartas aquí prevalece.
 - Abrir por URI: el manifiesto declara `x-family.open`, así que el hub abre `hoard://kafka/document/<id>` en la página del documento y un pasaje con el localizador `page:N` en esa página (`#/documentos/<id>?p=N`).
 
+**Escritos**
+- El plazo que se cumple escribiendo trae su escrito: no renovar una póliza, dar de baja un contrato, no renovar el alquiler, alegaciones a una multa, recurso de reposición, reclamación en garantía, devolución de una compra o una reclamación. Kafka lo compone con los datos del papel y el artículo que lo ampara, con textos fijos y sin modelo, y deja entre corchetes lo que solo sabes tú.
+- Se escribe sobre su hoja: marca los motivos, rellena los huecos, adjunta papeles. Se guarda solo y se descarga en Word, en PDF o en un único PDF con los adjuntos detrás. Tu nombre y tu dirección salen de Ajustes; la primera vez Kafka propone los que aparecen en la mayoría de tus papeles.
+- **Marcar enviado** archiva una copia, cierra el plazo con ella (o con el justificante) como prueba, descarta la renovación que ya no toca y abre un plazo para la respuesta. Se puede deshacer entero. Kafka no envía nada por su cuenta. Un asistente puede proponer cambios en el texto, palabra a palabra.
+
 **Series, garantías y búsqueda**
 - Los documentos pueden formar series por emisor y referencia estable, o por emisor y tipo cuando son documentos recurrentes compatibles sin referencia. Los seguros y las suscripciones pueden generar un aviso si el precio sube un 5 % o más (configurable). Los avisos de facturas de suministros se pueden activar en Ajustes.
 - La búsqueda de texto completo (SQLite FTS5, sin acentos) sobre el texto guardado de las páginas devuelve fragmentos con documento y página y se puede limitar a ciertos documentos. `warranty_check` lista las garantías vigentes y cuándo terminan.
@@ -78,6 +83,7 @@ Es una app de la familia Hoard. Se ejecuta en local, guarda sus datos en `data/`
 En español o en inglés, oscuro o claro.
 
 - **Papeles**. La lista de plazos y papeles con sus filtros, el detalle al lado, lo que está por revisar (papeles y correos dudosos) y las novedades desde la última visita. Con un papel abierto, la hoja ocupa el centro.
+- **Escritos**. Los borradores y los enviados, y cada uno sobre su hoja con los motivos, el encabezado y los adjuntos al lado.
 - **Taller**. Las operaciones a la izquierda, los papeles y los resultados en el centro, y a la derecha lo elegido, sus opciones y el botón que las aplica. También el editor de PDF y la carpeta de la renta.
 - **Expedientes**. Crear, actualizar y eliminar expedientes, revisar los resultados citados y comparar requisitos entre documentos.
 - **Leyes**. Descargar y actualizar la legislación, buscar una norma, leer un artículo vigente en una fecha y su historial, y ver qué artículos citados por papeles abiertos han cambiado.
@@ -122,6 +128,7 @@ Las preferencias de la aplicación se guardan en `kafka.db` dentro de la carpeta
 | Resumen | `kafka_overview`, `kafka_status` |
 | Plazos | `deadlines_list`, `deadline_get`, `deadline_add`, `deadlines_import`, `deadlines_from_minutes`, `agenda_put_milestone`, `deadline_update`, `deadline_update_by_key`, `deadline_explain`, `deadline_delete` |
 | Documentos | `docs_list`, `doc_get`, `doc_search`, `doc_locate`, `doc_add_file`, `doc_add_text`, `doc_update`, `doc_reprocess`, `doc_delete`, `doc_compare`, `extract_preview`, `document_link_tx` |
+| Escritos | `letter_options`, `letter_prepare`, `letters_list`, `letter_get`, `letter_update`, `letter_export`, `letter_sent`, `letter_reopen`, `letter_delete` |
 | Dosieres | `kafka_dossier`, `kafka_dossier_status`, `kafka_dossier_refresh`, `kafka_dossier_delete`, `kafka_requirements_diff` |
 | Leyes | `kafka_law_status`, `kafka_law_sync`, `kafka_law_find`, `kafka_law_article`, `kafka_law_history`, `kafka_law_cite`, `kafka_law_uncite`, `kafka_law_changes` |
 | Series y garantías | `series_list`, `price_history`, `warranty_check`, `phileas_sync` |

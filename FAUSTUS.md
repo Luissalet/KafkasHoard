@@ -14,8 +14,13 @@ When opened beside a Faustus chat, this page registers `kafka_open`, `kafka_filt
 | Serie | `hoard://kafka/series/<id>` | `price_history` |
 | Plazo | `hoard://kafka/deadline/<id>` | `deadline_get` |
 | Expediente | `hoard://kafka/dossier/<id>` | `kafka_dossier_status` |
+| Escrito | `hoard://kafka/letter/<id>` | `letter_get` |
 
 Los patrones de `x-family.open` en el manifiesto resuelven esas direcciones a los detalles de Kafka. Quien llega desde la familia ve el elemento enfocado y marcado durante cuatro segundos. Un localizador de página abre y marca la vista previa. Los enlaces en texto de solo lectura y en «Relacionado en la familia» usan `/api/family/open`.
+
+## Escritos
+
+`letter_prepare` compone el escrito que pide un plazo o un papel (no renovar, baja, alquiler, alegaciones, reposición, garantía, desistimiento, reclamación). `missing` dice lo que Kafka no sabe: pregúntaselo a la persona, no lo inventes. Para mejorar el texto usa una propuesta sobre `hoard://kafka/letter/<id>` (`subject`, `to_name`, `to_address`, `place`, `date`, `body`). `letter_sent` solo apunta que ha salido; enviar es cosa de la persona. Todo se deshace con `letter_reopen`.
 
 ## Relacionado en la familia
 

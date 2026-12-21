@@ -4184,6 +4184,149 @@ Undo: no.
 | `notify` (boolean) | no | Also send one notice per newly changed article (what the daily check does). |
 | `all_papers` (boolean) | no | Include archived papers too. |
 
+## `letter_options`
+
+Which letters a paper or deadline asks for, and those already begun. Qué escrito pide un papel.
+
+Not renewing a policy, cancelling a contract, ending a rent, allegations, appeal, warranty claim, withdrawal, complaint.
+Sinónimos: qué puedo contestar, cómo respondo a esto
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `doc` (string) | no | Id of the paper the letter answers. |
+| `deadline` (string) | no | Id of the deadline it is written for. |
+
+## `letter_prepare`
+
+Compose the letter a paper asks for, with its data and its article of law. Preparar un escrito.
+
+Fixed Spanish texts, no model. What Kafka cannot know stays in [brackets] and is listed in missing: ask the person, never invent it.
+Sinónimos: carta de baja, no renovar el seguro, alegaciones a la multa, recurso de reposición, reclamar garantía, desistimiento, reclamación
+
+Annotations: none.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `doc` (string) | no | Id of the paper the letter answers. |
+| `deadline` (string) | no | Id of the deadline it is written for. |
+| `kind` (string) | no | One of no_renewal, cancel, rent_end, allegations, appeal, warranty, withdraw, complaint. Empty: the likeliest for that paper. |
+| `reasons` (array/null) | no | Paragraphs to add, of those its kind offers: no_penalty, equipment, deposit, facts, evidence, not_driver, signal, late, amount, paid, replace, refund. |
+
+## `letters_list`
+
+Letters being written and sent, with the date they are due. Escritos a medias y enviados.
+
+Sinónimos: mis escritos, cartas pendientes, qué he enviado
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `state` ( \| draft \| sent) | no |  |
+| `doc` (string) | no |  |
+| `limit` (integer) | no |  |
+
+## `letter_get`
+
+One letter whole: addressee, subject, text, what is missing and what goes with it. Leer un escrito.
+
+Sinónimos: ver la carta, texto del escrito
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `letter` (string) | yes | Id of the letter. |
+
+## `letter_update`
+
+Change a letter: text, addressee, reasons, attached papers. Corregir un escrito.
+
+Sinónimos: cambiar la carta, añadir un motivo, adjuntar un papel
+
+Annotations: idempotentHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `letter` (string) | yes | Id of the letter. |
+| `subject` (string/null) | no |  |
+| `to_name` (string/null) | no |  |
+| `to_address` (string/null) | no | One line per address line. |
+| `place` (string/null) | no |  |
+| `date` (string/null) | no | YYYY-MM-DD |
+| `body` (string/null) | no | The whole text; a blank line separates paragraphs. |
+| `reasons` (array/null) | no | The paragraphs that stay: adds the new ones and removes the untouched ones left out. |
+| `attachments` (array/null) | no | Ids of the papers that go with it, in order. |
+
+## `letter_export`
+
+Save a letter as PDF or Word; the PDF can carry its papers behind. Guardar un escrito como PDF o Word.
+
+Sinónimos: imprimir la carta, descargar el escrito
+
+Annotations: idempotentHint, draftSafeHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `letter` (string) | yes | Id of the letter. |
+| `format` (pdf \| docx) | no |  |
+| `attachments` (boolean) | no | PDF only: the papers that go with it behind the letter, in one file. |
+
+## `letter_sent`
+
+Mark a letter as sent: files it, closes its deadline with proof, opens one for the answer. Escrito enviado.
+
+Kafka sends nothing itself. Refused while the letter has gaps. letter_reopen takes it all back.
+Sinónimos: ya he enviado la carta, presentado en el registro, burofax enviado
+
+Annotations: idempotentHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `letter` (string) | yes | Id of the letter. |
+| `on` (string) | no | YYYY-MM-DD. Empty: today. |
+| `channel` (string) | no | How it went: registry, burofax, mail, post, hand, web. |
+| `proof` (string) | no | Id of the filed receipt, when there is one. |
+
+## `letter_reopen`
+
+Take back «sent»: the letter is a draft again and its deadlines return. Deshacer el envío.
+
+Sinónimos: no se envió, volver a borrador
+
+Annotations: idempotentHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `letter` (string) | yes | Id of the letter. |
+
+## `letter_delete`
+
+Delete a letter (confirm=true). Eliminar un escrito.
+
+Sinónimos: borrar la carta
+
+Annotations: destructiveHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `letter` (string) | yes | Id of the letter. |
+| `confirm` (boolean) | no | Must be true. |
+
 ## `pdf_doc_open`
 
 Kafka PDF doc_open. Operación PDF doc_open.

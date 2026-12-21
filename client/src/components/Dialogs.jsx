@@ -127,6 +127,28 @@ function ToDossier({ docs, onClose }) {
   );
 }
 
+const CHANNELS = ["registry", "burofax", "mail", "post", "hand", "web"];
+
+// How and when it went; with the receipt, that is the proof of the deadline.
+function Sent({ letter, onClose }) {
+  const { t, changed, done, notify } = useApp();
+  const [form, setForm] = useState({ on: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), channel: "registry", proof: "" });
+  const { data } = useLoad(() => api.call("docs_list", { limit: 100 }), []);
+  const s = useSubmit(onClose);
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  return (
+    <Form title={t("letter_send")} onClose={onClose} label={t("letter_send")} busy={s.busy} error={s.error} submit={() => s.run(async () => {
+      await api.call("letter_sent", { letter: letter.id, ...form });
+      changed();
+      done(t("letter_sent_ok"), async () => { await api.call("letter_reopen", { letter: letter.id }); changed(); notify(t("letter_back")); });
+    })}>
+      <Field label={t("date")}><input className="h-campo" type="date" value={form.on} onChange={set("on")} required /></Field>
+      <Field label={t("letter_how")}><select className="h-sel" data-first value={form.channel} onChange={set("channel")}>{CHANNELS.map((c) => <option key={c} value={c}>{t(`way_${c}`)}</option>)}</select></Field>
+      <Field label={t("receipt")}><select className="h-sel" value={form.proof} onChange={set("proof")}><option value="">{t("no_receipt")}</option>{(data?.documents || []).map((d) => <option key={d.id} value={d.id}>{d.title.replaceAll(" · ", ", ")}</option>)}</select></Field>
+    </Form>
+  );
+}
+
 function SaveSearch({ area, parameters, onClose }) {
   const { t, changed, notify } = useApp();
   const [name, setName] = useState("");
@@ -152,6 +174,7 @@ export default function Dialogs({ request, onClose }) {
     case "minutes": return <FromMinutes onClose={onClose} />;
     case "calendar": return <Calendar onClose={onClose} />;
     case "deadline": return <AddDeadline docId={request.docId} onClose={onClose} onSaved={() => { onClose(); refreshDash(); }} />;
+    case "sent": return <Sent letter={request.letter} onClose={onClose} />;
     case "search": return <SaveSearch area={request.area} parameters={request.parameters} onClose={onClose} />;
     case "dossier": return <ToDossier docs={request.docs} onClose={onClose} />;
     case "project": return <Modal title={t("to_project")} onClose={onClose} wide><SendOriginals documents={request.docs} plain /></Modal>;

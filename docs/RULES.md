@@ -40,6 +40,23 @@ New goods have a legal guarantee of **3 years** from delivery. Kafka creates a `
 - **Renewal**: the renewal date written in a contract or subscription becomes a `renewal` deadline (yearly when the text says annual). A monthly subscription becomes a recurring monthly `payment` instead.
 - **Payments**: the due date of an invoice or bill, or the date of the next charge of a subscription.
 
+## Letters
+
+`kafka_hoard/letters.py` composes the letter a paper asks for with fixed Spanish texts. Each one quotes its norm and, once sent, opens a deadline for the answer.
+
+| Letter | Offered for | Norm quoted | Answer expected in |
+|---|---|---|---|
+| Do not renew the insurance | insurance | Ley 50/1980, art. 22 | 15 days |
+| Cancel the contract | contracts, subscriptions, bills | RDLeg 1/2007, art. 62.3 | 15 days |
+| Do not renew the rent | a contract that speaks of a rented home | Ley 29/1994, arts. 10.1 and 36.4 | 30 days |
+| Allegations | fines, official notices, tax | Ley 39/2015, arts. 53.1.e and 76.1 | 90 days |
+| Appeal for reversal | the same | Ley 39/2015, arts. 123 and 124; for taxes, Ley 58/2003, arts. 222 to 225 | 30 days |
+| Claim under warranty | invoices, receipts, warranties | RDLeg 1/2007, arts. 117 to 121 (three years; two for goods delivered before 2022) | 14 days |
+| Return the purchase | bought in the last 14 days | RDLeg 1/2007, arts. 104 and 107 | 14 days |
+| Complaint | any paper | RDLeg 1/2007, art. 21 | 30 days |
+
+Data Kafka does not know stay in brackets, and a letter with brackets cannot be marked as sent.
+
 ## Instruction manuals
 
 A document of kind `manual` (given when filing it, chosen in Detalle, or recognised by its wording) is stored and searched like the rest but never produces a deadline, and it does not need a date to be complete.

@@ -34,6 +34,11 @@ It is one app of the Hoard family. It runs locally, keeps its data in `data/` by
 - Other family apps (for example home maintenance) send their own deadlines with a source and external key; sending again updates instead of duplicating, and what you change or dismiss here wins.
 - Open by URI: the manifest declares `x-family.open`, so the hub opens `hoard://kafka/document/<id>` on its document page and a passage with the locator `page:N` on that page (`#/documentos/<id>?p=N`).
 
+**Letters**
+- A deadline that is met by writing gets its letter: not renewing a policy, cancelling a contract, ending a rent, allegations against a fine, an appeal, a claim under warranty, returning a purchase or a complaint. Kafka composes it from the paper's data and the article that supports it, with fixed texts and no model, and leaves in brackets what only you know.
+- It is written on its sheet: tick the reasons, fill the gaps, attach papers. It saves itself, and downloads as Word, as PDF or as one PDF with its papers behind. Your name and address come from Settings; the first time Kafka suggests the ones most of your papers are addressed to.
+- **Mark as sent** files a copy, closes the deadline with it (or with the receipt) as proof, dismisses the renewal that no longer applies and opens a deadline for the answer. It can be taken back whole. Kafka sends nothing itself. An assistant can propose changes to the text, word by word.
+
 **Series, warranties and search**
 - Documents can form a series by issuer and stable reference, or by issuer and kind for supported recurring documents without a reference. Insurance and subscriptions can trigger an alert when the price rises by 5% or more (configurable). Alerts for utility bills can be enabled in Settings.
 - Full-text search (SQLite FTS5, accent-insensitive) across stored page text returns snippets with document and page, optionally restricted to given documents. `warranty_check` lists active warranties with their end dates.
@@ -78,6 +83,7 @@ It is one app of the Hoard family. It runs locally, keeps its data in `data/` by
 Spanish or English, dark or light.
 
 - **Papers (Papeles)**. The list of deadlines and papers with its filters, the detail beside it, what waits for review (papers and doubtful mail) and what is new since the last visit. With a paper open, the page takes the centre.
+- **Letters (Escritos)**. Drafts and sent letters, and each one on its sheet with its reasons, heading and attachments beside it.
 - **Workshop (Taller)**. The operations on the left, papers and results in the centre, and on the right what is chosen, its options and the button that applies them. Also the PDF editor and the tax-return folder.
 - **Dossiers (Expedientes)**. Create, refresh and delete dossiers, review cited findings and compare requirements across documents.
 - **Law (Leyes)**. Download and update the legislation, find a norm, read an article in force on a date and its history, and see which articles cited by open papers changed.
@@ -122,6 +128,7 @@ Application preferences are saved in `kafka.db` in the data folder. The family h
 | Overview | `kafka_overview`, `kafka_status` |
 | Deadlines | `deadlines_list`, `deadline_get`, `deadline_add`, `deadlines_import`, `deadlines_from_minutes`, `agenda_put_milestone`, `deadline_update`, `deadline_update_by_key`, `deadline_explain`, `deadline_delete` |
 | Documents | `docs_list`, `doc_get`, `doc_search`, `doc_locate`, `doc_add_file`, `doc_add_text`, `doc_update`, `doc_reprocess`, `doc_delete`, `doc_compare`, `extract_preview`, `document_link_tx` |
+| Letters | `letter_options`, `letter_prepare`, `letters_list`, `letter_get`, `letter_update`, `letter_export`, `letter_sent`, `letter_reopen`, `letter_delete` |
 | Dossiers | `kafka_dossier`, `kafka_dossier_status`, `kafka_dossier_refresh`, `kafka_dossier_delete`, `kafka_requirements_diff` |
 | Law | `kafka_law_status`, `kafka_law_sync`, `kafka_law_find`, `kafka_law_article`, `kafka_law_history`, `kafka_law_cite`, `kafka_law_uncite`, `kafka_law_changes` |
 | Series and warranties | `series_list`, `price_history`, `warranty_check`, `phileas_sync` |

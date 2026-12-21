@@ -14,6 +14,7 @@ import FamilyHistory from "./FamilyHistory.jsx";
 import FamilyLinks, { localLink } from "./FamilyLinks.jsx";
 import FamilyRelated from "./FamilyRelated.jsx";
 import FamilySend from "./FamilySend.jsx";
+import LetterOffer from "./LetterOffer.jsx";
 import MemoryPublish from "./MemoryPublish.jsx";
 import Paper from "./Paper.jsx";
 import { ProposalAt, ProposalBar, ProposalItems } from "./ProposalMarks.jsx";
@@ -207,6 +208,7 @@ function Panel({ data, deadline, item, opened, request, onLocate, initialPage, f
               </button>
             )).filter(Boolean)}
             {current && <DeadlineForm key={current.id} d={current} doc={doc} store={store} locate={locate} report={report} />}
+            {doc && <LetterOffer doc={doc} deadline={current?.state === "open" ? current : null} />}
             <ProposalItems store={store} list="deadlines" label={(c) => t(c.op === "insert" ? "deadline_new" : "deadline_gone")} />
             {doc && <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => dialog({ kind: "deadline", docId: doc.id })}><Icon16 n="mas" />{t("add_deadline")}</button>}
             {doc && <div className="k-parte"><DocFields doc={doc} store={store} report={report} locate={locate} amountFact={facts.find((f) => f.field === "amount" && f.page && f.evidence)} /></div>}

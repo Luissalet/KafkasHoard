@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
+from . import letterdoc
 from . import model as M
 from . import readers
 from .errors import KafkaError
@@ -65,6 +66,16 @@ def page_image(svc: Any, doc: dict[str, Any], number: int = 1) -> Path:
     raise KafkaError("unsupported", "Only PDFs and images have page previews.")
 
 
+def image_pdf(svc: Any, doc: dict[str, Any]) -> Path:
+    """A photographed or scanned paper as a one-page PDF, made once."""
+    target = svc.config.cache_dir / "pages" / f"{doc['id']}.pdf"
+    if not target.is_file():
+        from PIL import Image
+        with Image.open(page_image(svc, doc, 1)) as im:
+            im.convert("RGB").save(target, "PDF", resolution=150)
+    return target
+
+
 class Materials:
     def __init__(self, services: Any):
         self._services = services
@@ -108,6 +119,10 @@ class Materials:
             if wanted("dossier"):
                 rows = [d for d in store.dossiers(500) if (not q.id or d["id"] == q.id) and d["updated_ts"] >= since]
                 out += [self._dossier_row(d) for d in rows]
+            if wanted("letter"):
+                rows = [svc.letters.get(r["id"]) for r in svc.db.query("SELECT id FROM letters WHERE updated_ts >= ? AND (? = '' OR id = ?) ORDER BY updated_ts DESC LIMIT 200",
+                                                                       (since, q.id or "", q.id or ""))]
+                out += [self._letter_row(x) for x in rows]
             if wanted("series"):
                 for s in store.all_series():
                     if q.id and s["id"] != q.id:
@@ -133,6 +148,12 @@ class Materials:
         return fm.thing("deadline", t["id"], t["title"], updated=t["updated_ts"], created=t["created_ts"],
                         revision=_digest([t.get(k) for k in ("title", "date", "state", "amount", "notes", "recurring", "basis")]),
                         summary=", ".join(x for x in (self._day(t["date"]), M.deadline_label(t["kind"], self.lang), amount) if x))
+
+    def _letter_row(self, x: dict[str, Any]) -> dict[str, Any]:
+        state = self._tr("enviado el ", "sent on ") + self._day(x["sent_on"]) if x["state"] == "sent" else self._tr("borrador", "draft")
+        return fm.thing("letter", x["id"], x["subject"], updated=x["updated_ts"], created=x["created_ts"],
+                        revision=_digest([x[k] for k in ("subject", "to_name", "to_address", "place", "date", "body", "state")], x["sender"]),
+                        summary=", ".join(p for p in (x["to_name"], state) if p))
 
     def _dossier_row(self, d: dict[str, Any]) -> dict[str, Any]:
         n = len(d["sources"])
@@ -191,6 +212,11 @@ class Materials:
             if why:
                 blocks.append(fm.text(why))
             return blocks
+        if ref.kind == "letter":
+            x = self._find_letter(ref.id)
+            return None if x is None else [fm.text(letterdoc.markdown(x), format="markdown"), fm.facts([
+                (("Para", "To"), x["to_name"]), (("Escrito", "Letter"), x["kind_label"]), (("Enviado", "Sent"), self._day(x["sent_on"] or "")),
+                (("Límite", "Due"), self._day(x["due"] or "")), (("Falta", "Missing"), ", ".join(x["missing"]))])]
         if ref.kind == "dossier":
             row = self._find_dossier(ref.id)
             return None if row is None else [fm.text(self.dossier_markdown(row), format="markdown"), fm.table(
@@ -255,7 +281,7 @@ class Materials:
                 return fm.data({**rows[0], "deadlines": rows} if rows else {"deadlines": []})
             name = Path(doc.get("file_name") or doc["title"]).stem
             if type == "document/pdf" and ext in readers.IMAGE_EXT:
-                return fm.file(self._image_pdf(doc), name=f"{name}.pdf")
+                return fm.file(image_pdf(svc, doc), name=f"{name}.pdf")
             return fm.file(path, name=f"{name}.{ext}")
         if ref.kind == "deadline":
             t = store.find_deadline(ref.id)
@@ -264,6 +290,13 @@ class Materials:
             if type == "deadline/ics":
                 return fm.content(self.calendar([t], t["title"]))
             return fm.data(self.deadline_data(t))
+        if ref.kind == "letter":
+            x = self._find_letter(ref.id)
+            if x is None:
+                return None
+            if type == "text/markdown":
+                return fm.content(letterdoc.markdown(x))
+            return fm.file(svc.letters.export(x["id"], format="docx" if type == "document/docx" else "pdf")["path"])
         if ref.kind == "dossier":
             row = self._find_dossier(ref.id)
             if row is None:
@@ -285,19 +318,18 @@ class Materials:
     def _open_of(self, did: str) -> list[dict[str, Any]]:
         return self.svc.store.deadlines(doc_id=did, states=[M.OPEN], limit=100)
 
+    def _find_letter(self, ident: str) -> Optional[dict[str, Any]]:
+        try:
+            return self.svc.letters.get(ident)
+        except KafkaError:
+            return None
+
     def _find_dossier(self, ident: str) -> Optional[dict[str, Any]]:
         try:
             return self.svc.store.dossier(ident)
         except KafkaError:
             return None
 
-    def _image_pdf(self, doc: dict[str, Any]) -> Path:
-        target = self.svc.config.cache_dir / "pages" / f"{doc['id']}.pdf"
-        if not target.is_file():
-            from PIL import Image
-            with Image.open(page_image(self.svc, doc, 1)) as im:
-                im.convert("RGB").save(target, "PDF", resolution=150)
-        return target
 
     def markdown(self, doc: dict[str, Any], head: bool = True) -> str:
         """The paper as text: its title and facts, then every page (the structured reading when there is one)."""

@@ -1,10 +1,10 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect } from "react";
 import { useApp } from "../context.js";
 import { rel } from "../format.js";
 import { Icon16 } from "./kit.jsx";
 
 export const SECTIONS = [
-  { path: "", also: ["documentos", "revision", "plazos", "series"], key: "nav_papers", icon: "documento" },
+  { path: "", also: ["documentos", "revision", "plazos", "series", "escritos"], key: "nav_papers", icon: "documento" },
   { path: "expedientes", key: "nav_dossiers", icon: "carpeta" },
   { path: "taller", key: "nav_workshop", icon: "herramienta" },
   { path: "leyes", key: "nav_law", icon: "ley" },
@@ -72,11 +72,7 @@ function StatusBar({ status }) {
 
 // The window of the app: bar, side panel, content, inspector and status. A page fills the parts it uses.
 export default function Frame({ title, side, tools, notice, inspector, inspectorLabel, status, children, className = "", flat = false }) {
-  const { t, route, pane, setPane, dash, dashError, refreshDash } = useApp();
-  const here = useRef(route);
-  useEffect(() => {
-    if (here.current !== route) { here.current = route; if (pane === "lateral") setPane(""); }
-  }, [route, pane, setPane]);
+  const { t, route, pane, dash, dashError, refreshDash } = useApp();
   // The assistant's button stands beside the inspector, never on its buttons.
   useEffect(() => {
     const root = document.documentElement;
@@ -84,7 +80,7 @@ export default function Frame({ title, side, tools, notice, inspector, inspector
       const narrow = window.innerWidth <= 760;
       const panel = narrow ? 0 : document.querySelector(".k-app > .h-inspector")?.offsetWidth || 0;
       root.style.setProperty("--hoard-copilot-right", `${panel + 12}px`);
-      const below = narrow ? document.querySelector(".k-taller:not([data-ve=lateral]) > .h-inspector")?.offsetHeight || 0 : 0;
+      const below = narrow ? document.querySelector(".k-taller:not([data-ve=lateral]) > .h-inspector")?.offsetHeight || (pane === "inspector" ? document.querySelector(".k-pie")?.offsetHeight || 0 : 0) : 0;
       root.style.setProperty("--hoard-copilot-bottom", narrow ? `${below + 64}px` : "38px");
     };
     place();

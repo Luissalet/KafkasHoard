@@ -57,6 +57,8 @@ function SettingsForm({ fields, settings, onSaved, children }) {
                   <select className="h-sel" value={draft[f.key]} onChange={(e) => set(f.key, e.target.value)}>
                     {f.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                   </select>
+                ) : f.type === "lines" ? (
+                  <textarea className="h-campo" rows={2} value={draft[f.key]} onChange={(e) => set(f.key, e.target.value)} />
                 ) : (
                   <input className="h-campo" type={f.type === "number" ? "number" : "text"} min={f.type === "number" ? 0 : undefined} value={draft[f.key]} onChange={(e) => set(f.key, e.target.value)} placeholder={f.placeholder || ""} />
                 )}
@@ -372,14 +374,14 @@ function Runs() {
   );
 }
 
-const PARTS = ["folders", "mail", "reading", "reminders", "notify", "workshop", "general", "runs"];
+const PARTS = ["me", "folders", "mail", "reading", "reminders", "notify", "workshop", "general", "runs"];
 
 export default function Ajustes({ query }) {
   const { t, lang, setLang, theme, setTheme, refreshDash } = useApp();
   const status = useLoad(() => api.call("kafka_status"), []);
   const notifyStatus = useLoad(() => api.call("notify_status"), []);
   const data = status.data;
-  const part = PARTS.includes(query.get("s")) ? query.get("s") : "folders";
+  const part = PARTS.includes(query.get("s")) ? query.get("s") : "me";
   const [channel, setChannel] = useState("hub");
   const reload = async () => { await Promise.all([status.reload(), notifyStatus.reload()]); refreshDash(); };
   const settings = data?.settings || {};
@@ -392,6 +394,7 @@ export default function Ajustes({ query }) {
         <h1>{title}</h1>
         {status.error && <ErrorBox error={status.error} />}
         {!data ? !status.error && <i className="h-esq block" aria-busy="true" style={{ width: "50%" }} /> : <>
+          {part === "me" && <SettingsForm settings={settings} onSaved={reload} fields={[["name", "your_name"], ["id", "your_id"], ["address", "address"], ["email", "email"], ["phone", "phone"]].map(([k, label]) => ({ key: `me.${k}`, type: k === "address" ? "lines" : "text", label: t(label) }))} />}
           {part === "folders" && <Folders status={data} onChanged={reload} />}
           {part === "mail" && <MailBox status={data} settings={settings} reload={reload} />}
           {part === "reading" && <Reading status={data} settings={settings} reload={reload} />}

@@ -293,6 +293,36 @@ MIGRATIONS: list[str] = [
       updated_ts REAL NOT NULL
     );
     """,
+    """
+    CREATE TABLE letters (
+      id TEXT PRIMARY KEY,
+      doc_id TEXT REFERENCES documents(id) ON DELETE SET NULL,
+      deadline_id TEXT REFERENCES deadlines(id) ON DELETE SET NULL,
+      kind TEXT NOT NULL,
+      subject TEXT NOT NULL DEFAULT '',
+      to_name TEXT NOT NULL DEFAULT '',
+      to_address TEXT NOT NULL DEFAULT '',
+      place TEXT NOT NULL DEFAULT '',
+      date TEXT NOT NULL DEFAULT '',
+      body TEXT NOT NULL DEFAULT '',
+      reasons TEXT NOT NULL DEFAULT '[]',
+      attachments TEXT NOT NULL DEFAULT '[]',
+      state TEXT NOT NULL DEFAULT 'draft',
+      sent_on TEXT,
+      channel TEXT NOT NULL DEFAULT '',
+      result TEXT NOT NULL DEFAULT '{}',
+      created_ts REAL NOT NULL,
+      updated_ts REAL NOT NULL
+    );
+    CREATE INDEX letters_state ON letters(state, updated_ts);
+    CREATE INDEX letters_doc ON letters(doc_id);
+    """,
+    # titles join their parts with commas
+    """
+    UPDATE documents SET title = REPLACE(title, ' · ', ', ') WHERE title LIKE '% · %';
+    UPDATE deadlines SET title = REPLACE(title, ' · ', ', ') WHERE title LIKE '% · %';
+    UPDATE series SET label = REPLACE(label, ' · ', ', ') WHERE label LIKE '% · %';
+    """,
 ]
 
 

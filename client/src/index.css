@@ -162,6 +162,32 @@
   .k-toasts .h-toast { justify-content: space-between; }
 }
 
+/* A letter, written on its sheet */
+.k-carta { width: 100%; max-width: 760px; margin: 0 auto; min-height: 980px; padding: 64px 72px; color: var(--hoard-papel-tinta); font: 400 15px/24px var(--hoard-serif); }
+@media (max-width: 760px) { .k-carta { padding: 28px 22px; min-height: 0; } }
+.k-carta p > span, .k-firma > span { display: block; }
+.k-carta mark { background: #f3d48a; color: inherit; }
+.k-para { margin-top: 28px; }
+.k-fecha { margin-top: 28px; }
+.k-asunto { display: flex; gap: 6px; margin-top: 24px; font-weight: 600; }
+.k-asunto > :last-child { flex: 1; min-width: 0; }
+.k-carta > .k-cuerpo { display: grid; margin-top: 18px; }
+.k-firma { margin-top: 76px; }
+.k-anexos { margin-top: 32px; font-size: 13.5px; line-height: 21px; }
+.k-anexos ol { list-style: decimal; padding-left: 20px; }
+.k-crece { display: grid; }
+.k-crece > * { grid-area: 1 / 1; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; padding: 0; margin: 0; min-width: 0; }
+.k-crece > span { color: transparent; }
+.k-crece > span mark { color: transparent; }
+.k-crece > textarea { border: 0; background: none; color: inherit; resize: none; overflow: hidden; border-radius: 2px; }
+.k-crece > textarea:focus { outline: none; }
+.k-crece:hover { box-shadow: 0 0 0 4px rgba(0,0,0,.035); background: rgba(0,0,0,.035); }
+.k-crece:focus-within { box-shadow: 0 0 0 4px rgba(214,146,14,.16); background: rgba(214,146,14,.05); }
+
+.k-editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; padding: 16px; }
+.k-editor > .k-papel { position: sticky; top: 0; }
+@media (max-width: 1100px) { .k-editor { grid-template-columns: minmax(0, 1fr); } }
+
 /* Papers to take from, as papers */
 .k-balda { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 20px 18px; padding: 10px 8px; align-items: end; }
 .k-balda .h-cosa { width: 100%; cursor: pointer; }

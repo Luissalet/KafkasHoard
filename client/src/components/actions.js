@@ -66,6 +66,7 @@ export function useActions() {
         changed();
         notify([t("scan_result", { n: r.messages ?? 0, d: r.documents_created ?? 0 }), r.maybe ? t("scan_maybe", { n: r.maybe }) : ""].filter(Boolean).join(". "));
       }),
+      letter: run(async (doc) => { const x = await api.call("letter_prepare", { doc: doc.id }); changed(); window.location.hash = `#/escritos/${x.id}`; }),
       fromFamily: fileFromFamily,
       dialog,
     };
@@ -94,6 +95,7 @@ export function docItems(a, doc, t, { viewing } = {}) {
     !viewing && { label: t("open_paper"), icon: "documento", keys: t("key_enter"), run: () => go(`#/documentos/${doc.id}`) },
     doc.has_file !== false && { label: t("open_original"), icon: "fuera", run: () => window.open(api.fileUrl(doc.id), "_blank", "noopener") },
     doc.state === "review" && { label: t("mark_ok"), icon: "ok", run: () => a.setState([doc], "ok") },
+    { label: t("write_letter"), icon: "lapiz", words: "carta escrito baja alegaciones recurso reclamar garantia letter", run: () => a.letter(doc) },
     null,
     { label: t("to_dossier"), icon: "carpeta", run: () => a.dialog({ kind: "dossier", docs: [doc] }) },
     { label: t("to_project"), icon: "enviar", run: () => a.dialog({ kind: "project", docs: [doc] }) },

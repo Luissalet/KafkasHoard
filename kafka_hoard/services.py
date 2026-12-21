@@ -19,6 +19,7 @@ from .config import Config
 from .db import Database
 from .engine import Engine
 from .errors import KafkaError
+from .letters import Letters
 from .extract.llm import LlmPass
 from .files import FileStore
 from .law import LawCorpus
@@ -69,6 +70,11 @@ UI_SETTINGS: dict[str, Optional[tuple[str, ...]]] = {
     "knowledge.backend": KNOWLEDGE_BACKENDS,
     MATCH_SETTING: KNOWLEDGE_MATCHES,
     "minutes.me": None,
+    "me.name": None,
+    "me.id": None,
+    "me.address": None,
+    "me.email": None,
+    "me.phone": None,
     "workshop.dir": None,
     "printcraft.cli": None,
     "notify.night_from": None,
@@ -176,6 +182,7 @@ class Services:
                              base_url=lambda: f"http://127.0.0.1:{config.port}", submit=self._submit_job,
                              mail_claim=None if config.offline else _hub_claim, refs_link=None if config.offline else _hub_link,
                              app_url=None if config.offline else _hub_app_url)
+        self.letters = Letters(self)
         self.scheduler = Scheduler(self.engine, self.store, clock=clock_fn, enabled=config.scheduler,
                                    paused=lambda: self.setting("scheduler.paused") == "1",
                                    folders_interval_min=lambda: float(self.setting("folders.interval_min") or 5),
@@ -394,7 +401,7 @@ class Services:
         review_mails = [{k: m.get(k) for k in ("message_id", "ts", "from_address", "subject", "snippet", "score", "reasons")}
                         for m in self.store.mails(kind=["maybe"], state=["new"], limit=10)]
         return {"now": now, "today": today.isoformat(), "overdue": overdue, "week": week, "month": month, "later": later, "recently_closed": done,
-                "recent_documents": recent, "news": news, "last_visit_ts": last_visit or None, "counts": self.store.counts(), "facets": self.store.facets(),
+                "recent_documents": recent, "news": news, "last_visit_ts": last_visit or None, "counts": {**self.store.counts(), "letters": self.letters.count_drafts()}, "facets": self.store.facets(),
                 "review_mails": review_mails, "folders": self.folders_view(),
                 "mail": {"last_scan_ts": float(self.setting("mail.last_scan_ts") or 0) or None, "last_error": self.setting("mail.last_error"),
                          "enabled": self.setting("mail.enabled") == "1"},

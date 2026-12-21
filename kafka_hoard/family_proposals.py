@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Optional
 
+from .errors import KafkaError
 from .hoard_link import fam_proposals
 
 DOC_FIELDS = {"title": ("Título", "Title"), "kind": ("Tipo", "Kind"), "issuer": ("Emisor", "Issuer"), "ref": ("Referencia", "Reference"),
@@ -18,8 +19,9 @@ DEADLINE_FIELDS = {"title": ("título", "title"), "date": ("fecha", "date"), "ki
                    "recurring": ("repetición", "repeats"), "remind": ("avisos", "reminders"), "notes": ("notas", "notes"), "state": ("estado", "state")}
 #: what a deleted deadline needs to come back as it was
 KEPT = ("basis", "evidence", "page", "confidence", "key", "auto", "rule", "url", "source_ref")
-REHEARSE = {"doc_update", "deadline_add", "deadline_update", "deadline_delete", "doc_get", "docs_list", "deadline_get", "deadlines_list", "deadline_explain"}
-COVERS = {"documents", "deadlines", "pages_fts", "pages_fts_*", "series"}
+REHEARSE = {"doc_update", "deadline_add", "deadline_update", "deadline_delete", "doc_get", "docs_list", "deadline_get", "deadlines_list", "deadline_explain",
+            "letter_update", "letter_get"}
+COVERS = {"documents", "deadlines", "letters", "pages_fts", "pages_fts_*", "series"}
 MISSING = fam_proposals.MISSING
 
 
@@ -69,6 +71,22 @@ def apply_deadline(svc: Any, ref: Any, value: Any) -> None:
     _apply_deadline(svc, ref.id, ref.parts, value, None)
 
 
+LETTER_FIELDS = {"subject": ("Asunto", "Subject"), "to_name": ("Para", "To"), "to_address": ("Dirección", "Address"), "place": ("Lugar", "Place"),
+                 "date": ("Fecha", "Date"), "body": ("Texto", "Text")}
+
+
+def load_letter(svc: Any, lid: str) -> Optional[dict[str, Any]]:
+    try:
+        x = svc.letters.row(lid)
+    except KafkaError:
+        return None
+    return {k: x[k] for k in LETTER_FIELDS}
+
+
+def apply_letter(svc: Any, ref: Any, value: Any) -> None:
+    svc.letters.update(ref.id, {ref.parts[0]: value or ""})
+
+
 def _label(lang: str, doc: Any, path: str) -> str:
     parts, at = path.split("/"), 1 if lang == "en" else 0
     if parts[0] != "deadlines":
@@ -79,8 +97,10 @@ def _label(lang: str, doc: Any, path: str) -> str:
 
 
 def _things(svc: Any, name: str, arguments: dict[str, Any], result: Any) -> Iterable[str]:
+    if arguments.get("letter"):
+        return [f"hoard://kafka/letter/{arguments['letter']}"]
     tid = str(arguments.get("deadline") or "")
-    if tid:
+    if tid and not name.startswith("letter_"):
         t = svc.store.find_deadline(tid)
         doc = (t or {}).get("doc_id")
         return [f"hoard://kafka/document/{doc}" if doc else f"hoard://kafka/deadline/{tid}"]
@@ -101,6 +121,8 @@ def build(app: Any, tools: Any, call: Any) -> fam_proposals.Proposals:
                    label=lambda doc, path: _label(lang(), doc, path), url=lambda i, path: f"/#/documentos/{i}")
     proposals.kind("deadline", load=load_deadline, apply=apply_deadline, title=lambda s, i: s.store.deadline(i)["title"],
                    label=lambda doc, path: _label(lang(), doc, path), url=lambda i, path: f"/#/plazos/{i}", whole=True)
+    proposals.kind("letter", load=load_letter, apply=apply_letter, title=lambda s, i: s.letters.row(i)["subject"],
+                   label=lambda doc, path: LETTER_FIELDS.get(path, (path, path))[1 if lang() == "en" else 0], url=lambda i, path: f"/#/escritos/{i}")
     proposals.tools(tools, call=lambda s, name, args: call(s, name, args), rehearse=REHEARSE, covers=COVERS,
                     things=lambda name, args, result: _things(svc(), name, args, result))
     return proposals

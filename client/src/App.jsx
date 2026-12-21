@@ -10,6 +10,7 @@ import Gestures from "./components/Gestures.jsx";
 import { ConfirmDialog } from "./components/ui.jsx";
 import Papeles from "./pages/Papeles.jsx";
 import Familia, { isFamilyRoute } from "./pages/Familia.jsx";
+import Escritos from "./pages/Escritos.jsx";
 import Expedientes from "./pages/Expedientes.jsx";
 import Taller from "./pages/Taller.jsx";
 import Leyes from "./pages/Leyes.jsx";
@@ -17,8 +18,8 @@ import Ajustes from "./pages/Ajustes.jsx";
 
 export { useApp } from "./context.js";
 
-const PAGES = { expedientes: Expedientes, taller: Taller, leyes: Leyes, ajustes: Ajustes };
-const VIEWS = ["plazos", "documentos", "expedientes", "revision", "taller", "leyes", "ajustes"];
+const PAGES = { escritos: Escritos, expedientes: Expedientes, taller: Taller, leyes: Leyes, ajustes: Ajustes };
+const VIEWS = ["plazos", "documentos", "escritos", "expedientes", "revision", "taller", "leyes", "ajustes"];
 
 function useHashRoute() {
   const read = () => {
@@ -74,6 +75,7 @@ export default function App() {
   const [pane, setPane] = useState("");
   const [undoStack, setUndoStack] = useState([]);
   const confirmResolve = useRef(null);
+  useEffect(() => setPane(""), [route]);      // another place: its content first
   const dragDepth = useRef(0);
 
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);

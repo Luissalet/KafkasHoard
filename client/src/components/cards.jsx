@@ -11,6 +11,7 @@ export function AddDeadline({ docId, onClose, onSaved }) {
   const { t, notify, changed } = useApp();
   const [busy, run] = useBusy();
   const [form, setForm] = useState(NEW_DEADLINE);
+  const [wrong, setWrong] = useState({});
   const latest = useRef(form);
   latest.current = form;
   // Creation form: the copilot sees what is typed so far (there is no object id yet).
@@ -26,8 +27,9 @@ export function AddDeadline({ docId, onClose, onSaved }) {
   const save = (e) => {
     e.preventDefault();
     const remind = form.remind.split(/[\s,;]+/).filter(Boolean).map(Number);
-    if (remind.some((n) => !Number.isInteger(n) || n < 0 || n > 365)) { notify(t("bad_reminders"), "error"); return; }
-    if (!form.title.trim() || !form.date) { notify(t("need_title_date"), "error"); return; }
+    const next = { title: form.title.trim() ? "" : t("need_title"), date: form.date ? "" : t("need_date"), remind: remind.some((n) => !Number.isInteger(n) || n < 0 || n > 365) ? t("bad_reminders") : "" };
+    setWrong(next);
+    if (Object.values(next).some(Boolean)) return;
     run("save", async () => {
       await api.call("deadline_add", { title: form.title.trim(), date: form.date, kind: form.kind, remind: remind.length ? remind : undefined, recurring: form.recurring, notes: form.notes, doc: docId || "" });
       notify(t("deadline_added"));
@@ -37,10 +39,10 @@ export function AddDeadline({ docId, onClose, onSaved }) {
   };
   return (
     <Modal title={t("add_deadline")} onClose={onClose} wide>
-      <form className="space-y-3" onSubmit={save} noValidate>
-        <Field label={t("title")}><input className="h-campo" value={form.title} onChange={(e) => set("title", e.target.value)} placeholder={t("add_title_ph")} /></Field>
+      <form onSubmit={save} noValidate>
+        <Field label={t("deadline")} error={wrong.title}><input className="h-campo" aria-invalid={!!wrong.title} value={form.title} onChange={(e) => set("title", e.target.value)} placeholder={t("add_title_ph")} /></Field>
         <div className="k-campos">
-          <Field label={t("date")}><input className="h-campo" type="date" value={form.date} onChange={(e) => set("date", e.target.value)} /></Field>
+          <Field label={t("date")} error={wrong.date}><input className="h-campo" aria-invalid={!!wrong.date} type="date" value={form.date} onChange={(e) => set("date", e.target.value)} /></Field>
           <Field label={t("kind")}>
             <select className="h-sel" value={form.kind} onChange={(e) => set("kind", e.target.value)}>
               {DEADLINE_KINDS.map((k) => <option key={k} value={k}>{t(`dk_${k}`)}</option>)}
@@ -51,7 +53,7 @@ export function AddDeadline({ docId, onClose, onSaved }) {
               {RECURRING.map((r) => <option key={r} value={r}>{t(`rec_${r}`)}</option>)}
             </select>
           </Field>
-          <Field label={t("remind_before")} ><input className="h-campo" value={form.remind} onChange={(e) => set("remind", e.target.value)} placeholder="30, 7, 0" /></Field>
+          <Field label={t("remind_before")} error={wrong.remind}><input className="h-campo" aria-invalid={!!wrong.remind} value={form.remind} onChange={(e) => set("remind", e.target.value)} placeholder="30, 7, 0" /></Field>
         </div>
         <Field label={t("notes")}><textarea className="h-campo" rows={2} value={form.notes} onChange={(e) => set("notes", e.target.value)} /></Field>
         <div className="h-pie">

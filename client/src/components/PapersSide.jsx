@@ -55,6 +55,7 @@ export default function PapersSide({ here, kind = "", tag = "" }) {
       <SideGroup title={t("nav_papers")}>
         <SideRow href="#/documentos" here={here === "docs" && !kind && !tag} n={n.documents}>{t("all")}</SideRow>
         <SideRow href="#/revision" here={here === "review"} n={dash ? (n.review || 0) + (n.mails_review || 0) : null}>{t("needs_review")}</SideRow>
+        <SideRow href="#/escritos" here={here === "letters"} n={n.letters}>{t("letters")}</SideRow>
         <SideRow href="#/documentos?state=archived" here={here === "archived"} n={n.archived}>{t("v_archived")}</SideRow>
       </SideGroup>
       {kinds.length > 1 && <SideGroup title={t("kind")}>{kinds.map((k) => <SideRow key={k.kind} href={docsHref({ kind: k.kind })} here={here === "docs" && kind === k.kind} n={k.n}>{t(`kind_${k.kind}`)}</SideRow>)}</SideGroup>}

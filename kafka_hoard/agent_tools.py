@@ -21,6 +21,7 @@ from . import model as M
 from . import taxpack
 from . import doccompare
 from . import law_tools
+from . import letter_tools
 from .errors import KafkaError
 from .hoard_link import agentkit
 from .hoard_link.agentkit import Empty, Tool, ann as _ann, cap_result, confirm as _confirm, uncapped
@@ -2054,6 +2055,7 @@ for _row in printcraft_catalog_rows():
         lambda svc, args, native=_native_name: _run_printcraft(svc, args, native), timeout_s=180))
 TOOLS.extend(_PRINTCRAFT_UTILS)
 TOOLS.extend(law_tools.TOOLS)
+TOOLS.extend(letter_tools.TOOLS)
 
 # Own operation names share the same handlers and schemas with historical aliases.
 for _tool in list(TOOLS):
