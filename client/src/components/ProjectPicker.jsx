@@ -23,17 +23,17 @@ export default function ProjectPicker({ opened, value, onChange, disabled }) {
   const listed = projects.some(({ uri }) => uri === value);
   return (
     <div className="space-y-2">
-      {opened && !data && !error && <p className="help" role="status">{copy.loading}</p>}
-      {error && <div className="flex flex-wrap items-center gap-2"><p className="help" role="alert">{copy.failed}</p><button className="btn btn-sm" type="button" onClick={reload}>{t("retry")}</button></div>}
-      {data && !projects.length && <p className="help">{copy.empty}</p>}
+      {opened && !data && !error && <p className="h-sub" role="status">{copy.loading}</p>}
+      {error && <div className="flex flex-wrap items-center gap-2"><p className="h-sub" role="alert">{copy.failed}</p><button className="h-btn" type="button" onClick={reload}>{t("retry")}</button></div>}
+      {data && !projects.length && <p className="h-sub">{copy.empty}</p>}
       {!!projects.length && <Field label={copy.project}>
-        <select className="field max-w-full" value={listed ? value : ""} onChange={(event) => onChange(event.target.value)} disabled={disabled}>
+        <select className="h-sel max-w-full" value={listed ? value : ""} onChange={(event) => onChange(event.target.value)} disabled={disabled}>
           <option value="">{copy.choose}</option>
           {projects.map(({ name, uri }) => <option key={uri} value={uri}>{name}</option>)}
         </select>
       </Field>}
       <Field label={copy.address}>
-        <input className="field" value={value} onChange={(event) => onChange(event.target.value)} required disabled={disabled} />
+        <input className="h-campo" value={value} onChange={(event) => onChange(event.target.value)} required disabled={disabled} />
       </Field>
     </div>
   );

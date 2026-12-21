@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { DEADLINE_KINDS, DOC_KINDS } from "../meta.js";
 import { dayLabel, money } from "../format.js";
 import { useApp } from "../context.js";
+import React from "react";
 
 // How a proposed value reads: «312,40 €», «mié 20 ene 2027», «Factura».
 export function describeValue(value, change, t, lang) {
   const field = (change?.path || "").split("/").pop();
   if (value === null || value === undefined || value === "") return null;
-  if (typeof value === "object" && !Array.isArray(value) && value.title) return [value.title, dayLabel(value.date, lang, { year: true }), value.amount ? money(value.amount, "EUR", lang) : ""].filter(Boolean).join(" · ");
+  if (typeof value === "object" && !Array.isArray(value) && value.title) return [value.title, dayLabel(value.date, lang, { year: true }), value.amount ? money(value.amount, "EUR", lang) : ""].filter(Boolean).join(", ");
   if (Array.isArray(value)) return value.join(", ");
   if (field === "amount") return money(value, "EUR", lang);
   if (/date|period_/.test(field) && /^\d{4}-\d{2}-\d{2}/.test(value)) return dayLabel(value, lang, { year: true });
@@ -36,7 +37,7 @@ export function useProposals(uri, onApplied) {
       const mine = lib.store(uri);
       setStore(mine);
       off = mine.subscribe(() => repaint((n) => n + 1));
-      if (root.current) lib.watch(root.current, { uri, lang });
+
       repaint((n) => n + 1);
     };
     start();

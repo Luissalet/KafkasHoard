@@ -394,7 +394,7 @@ class Services:
         review_mails = [{k: m.get(k) for k in ("message_id", "ts", "from_address", "subject", "snippet", "score", "reasons")}
                         for m in self.store.mails(kind=["maybe"], state=["new"], limit=10)]
         return {"now": now, "today": today.isoformat(), "overdue": overdue, "week": week, "month": month, "later": later, "recently_closed": done,
-                "recent_documents": recent, "news": news, "last_visit_ts": last_visit or None, "counts": self.store.counts(),
+                "recent_documents": recent, "news": news, "last_visit_ts": last_visit or None, "counts": self.store.counts(), "facets": self.store.facets(),
                 "review_mails": review_mails, "folders": self.folders_view(),
                 "mail": {"last_scan_ts": float(self.setting("mail.last_scan_ts") or 0) or None, "last_error": self.setting("mail.last_error"),
                          "enabled": self.setting("mail.enabled") == "1"},

@@ -1,14 +1,14 @@
 # Entregas de la familia
 
-En **Documentos → Entregas de la familia** puedes consultar las revisiones recibidas, abrir el expediente al que pertenecen y volver a las páginas citadas. Una revisión archivada se añade como fuente al expediente. El expediente conserva las fuentes anteriores y reúne los anexos que se archiven en él.
+En **Papeles → Entregas** puedes consultar las revisiones recibidas, abrir el expediente al que pertenecen y volver a las páginas citadas. Una revisión archivada se añade como fuente al expediente. El expediente conserva las fuentes anteriores y reúne los anexos que se archiven en él.
 
 Usa **Preparar expediente** para dar de alta un expediente antes de tener el primer documento. Su dirección permite enviarlo desde otra aplicación. El selector mantiene el expediente elegido en la dirección de la pantalla.
 
-También puedes seleccionar documentos ya archivados en **Documentos** y añadirlos a un expediente existente sin duplicar sus fuentes.
+También puedes seleccionar documentos ya archivados en **Papeles** y añadirlos a un expediente existente sin duplicar sus fuentes.
 
-**Archivar desde Atlas** trae a Documentos el original que corresponde a una dirección de archivo. Deja la revisión vacía para traer la versión actual. La ficha archivada conserva el origen y permite abrir la revisión que recibió.
+**Traer de Atlas** trae a Documentos el original que corresponde a una dirección de archivo. Deja la revisión vacía para traer la versión actual. La ficha archivada conserva el origen y permite abrir la revisión que recibió.
 
-**Buscar en la familia** consulta la memoria desde Documentos. Cada resultado muestra su fragmento y abre el localizador que devuelve la memoria. Los archivos de Atlas se pueden archivar directamente desde el resultado.
+**Buscar en la memoria** consulta la memoria desde Documentos. Cada resultado muestra su fragmento y abre el localizador que devuelve la memoria. Los archivos de Atlas se pueden archivar directamente desde el resultado.
 
 **Publicar en la memoria**, en la ficha de un documento, indexa sus páginas y sus datos de búsqueda bajo la dirección del propio documento. Vuelve a publicar tras editar el documento para actualizar la misma entrada. La ficha conserva el resultado del envío y permite buscar el título en la memoria.
 
@@ -16,17 +16,17 @@ También puedes seleccionar documentos ya archivados en **Documentos** y añadir
 
 **Guardar en un proyecto** envía ese mismo ZIP a Atlas. Indica la dirección del proyecto. Si se interrumpe el envío, vuelve a pulsar **Reintentar**. El historial conserva el archivo confirmado y permite abrirlo desde el expediente.
 
-Desde la ficha de un documento, **Enviar a otra aplicación** permite seleccionar pasajes con sus páginas para un cuaderno de estudio, o adjuntar la referencia del documento a una candidatura. Añade varios pasajes para enviarlos en el orden de selección. Indica el destino y el proyecto mediante sus direcciones de familia. El resultado que confirma el destino queda enlazado desde la ficha.
+Desde la ficha de un documento, **Enviar a un cuaderno o candidatura** permite seleccionar pasajes con sus páginas para un cuaderno de estudio, o adjuntar la referencia del documento a una candidatura. Añade varios pasajes para enviarlos en el orden de selección. Indica el destino y el proyecto mediante sus direcciones de familia. El resultado que confirma el destino queda enlazado desde la ficha.
 
-Desde **Plazos → Buscar plazos**, abre un plazo recibido de un acta para ver el acuerdo y sus revisiones. Cada entrega conserva la fecha y la cita correspondientes. Si el acta corrige la fecha y mantiene la clave del acuerdo, el plazo conserva su dirección. La cita abre la página del documento o el localizador que admite la aplicación de origen.
+Desde **Papeles → Plazos**, abre un plazo recibido de un acta para ver el acuerdo y sus revisiones. Cada entrega conserva la fecha y la cita correspondientes. Si el acta corrige la fecha y mantiene la clave del acuerdo, el plazo conserva su dirección. La cita abre la página del documento o el localizador que admite la aplicación de origen.
 
-En un resultado de **Buscar en la familia**, **Crear plazo** permite elegir la fecha y cambiar el título. El plazo se abre desde el resultado y conserva el fragmento y el enlace a la cita en su ficha. Si abriste la búsqueda o la comparación desde un expediente, el plazo se añade a ese expediente.
+En un resultado de **Buscar en la memoria**, **Crear plazo** permite elegir la fecha y cambiar el título. El plazo se abre desde el resultado y conserva el fragmento y el enlace a la cita en su ficha. Si abriste la búsqueda o la comparación desde un expediente, el plazo se añade a ese expediente.
 
 **Guardar cita en un expediente** conserva el fragmento y su dirección en el historial del expediente elegido. El fragmento, la revisión disponible y el localizador también figuran en el paquete descargable. Al abrir el buscador familiar desde un expediente, el resultado se puede guardar directamente en ese expediente.
 
-En **Documentos**, **Añadir documento** reúne la subida de archivos, el pegado de texto y el archivado desde Atlas. La búsqueda y el listado quedan visibles al abrir la pantalla.
+En **Papeles**, el menú de **Añadir papel** reúne el plazo a mano, el texto pegado, los plazos de un acta o de un calendario y el original de Atlas. La búsqueda y el listado quedan visibles al abrir la pantalla.
 
-Selecciona dos documentos y pulsa **Comparar documentos** para ver el texto añadido, eliminado o modificado. Cada fragmento abre la página de su versión. **Elegir páginas** permite acotar cada lado a páginas o intervalos distintos. La dirección conserva el par, las páginas elegidas y la posición en los resultados.
+Elige dos papeles y pulsa **Comparar los dos** para ver el texto añadido, eliminado o modificado. Cada fragmento abre la página de su versión. **Elegir páginas** permite acotar cada lado a páginas o intervalos distintos. La dirección conserva el par, las páginas elegidas y la posición en los resultados.
 
 En las entregas del expediente, **Comparar con la revisión anterior** abre el par archivado que identificó la aplicación de origen. El enlace aparece cuando las dos revisiones exactas están disponibles en ese expediente.
 
@@ -36,17 +36,17 @@ Al seleccionar documentos, **Enviar originales a un proyecto** guarda los archiv
 
 El envío de originales, paquetes, citas de estudio y documentos para candidaturas permite elegir un proyecto del catálogo por su nombre o escribir su dirección. En la ficha se mantiene el proyecto al alternar entre el cuaderno y la candidatura.
 
-**Publicar selección en la memoria** envía los documentos seleccionados con sus páginas. Puedes abrir el resultado de cada publicación en el buscador familiar y reintentar los documentos pendientes.
+**Publicar en la memoria**, con varios papeles elegidos, envía los documentos seleccionados con sus páginas. Puedes abrir el resultado de cada publicación en el buscador familiar y reintentar los documentos pendientes.
 
-La selección se mantiene en la pestaña al abrir una ficha o volver de una búsqueda. **Vaciar selección** desmarca todos sus documentos.
+La selección se mantiene en la pestaña al abrir una ficha o volver de una búsqueda. **Quitar la selección** desmarca todos sus documentos.
 
-En **Entregas de la familia**, **Envíos pendientes** guarda las publicaciones y subidas de originales que han quedado a medias. Tras recargar o volver a arrancar Kafka, puedes abrir el documento y continuar hacia el mismo destino. **Reintentar todos** retoma el conjunto pendiente. Cada resultado pasa al historial al completarse.
+En **Entregas**, **Envíos pendientes** guarda las publicaciones y subidas de originales que han quedado a medias. Tras recargar o volver a arrancar Kafka, puedes abrir el documento y continuar hacia el mismo destino. **Reintentar todos** retoma el conjunto pendiente. Cada resultado pasa al historial al completarse.
 
 El historial se puede filtrar por tipo de entrega y avanzar hacia los resultados más antiguos. La dirección conserva el filtro y la página.
 
 **Ver entrega** abre su ficha con los enlaces al origen y al resultado. **Copiar enlace de la entrega** permite volver directamente a esa ficha. Desde ahí se puede regresar al filtro y a la página del historial.
 
-Al elegir un expediente en **Entregas de la familia**, **Plazos del expediente** reúne los vencimientos de sus documentos y de los acuerdos recibidos. Cada fila usa la fecha vigente y enlaza con el plazo y la página del documento cuando está disponible.
+Al elegir un expediente en **Entregas**, **Plazos del expediente** reúne los vencimientos de sus documentos y de los acuerdos recibidos. Cada fila usa la fecha vigente y enlaza con el plazo y la página del documento cuando está disponible.
 
 **Crear plazo en el expediente** añade un seguimiento aunque aún no tenga documentos. El plazo se incorpora a la agenda y su historial permite volver al expediente.
 
@@ -56,7 +56,7 @@ En **Plazos**, **Justificantes** permite guardar el documento que acredita un ve
 
 **Guardar y completar** registra el justificante y cierra el vencimiento elegido. Cuando el plazo es recurrente, el justificante conserva la fecha atendida y el plazo pasa a la siguiente ocurrencia.
 
-Desde **Justificantes**, **Buscar en la familia** permite usar un documento de Kafka o traer un original de Atlas para ese vencimiento. Kafka conserva la revisión archivada y vuelve al plazo tras guardar el justificante.
+Desde **Justificantes**, **Buscar en la memoria** permite usar un documento de Kafka o traer un original de Atlas para ese vencimiento. Kafka conserva la revisión archivada y vuelve al plazo tras guardar el justificante.
 
 La ficha de un justificante indica qué plazos y fechas acredita. Cada enlace lleva a los justificantes del plazo.
 
@@ -66,9 +66,9 @@ El ZIP del expediente conserva el justificante, el vencimiento y la página corr
 
 **Enviar justificantes a un proyecto** guarda los originales en Atlas como archivos individuales. Cada documento se envía una sola vez aunque acredite varios vencimientos.
 
-En **Documentos**, **Búsquedas guardadas** permite dar un nombre al texto y a los filtros actuales. Al abrir una búsqueda se aplican de nuevo al archivo. Guardarla con el mismo nombre actualiza sus filtros.
+En **Papeles**, **Guardar esta búsqueda** permite dar un nombre al texto y a los filtros actuales. Al abrir una búsqueda se aplican de nuevo al archivo. Guardarla con el mismo nombre actualiza sus filtros.
 
-En **Buscar en la familia**, puedes acotar los resultados por aplicación y tipo. Los enlaces y las búsquedas guardadas conservan estos filtros y el ámbito de la memoria. Al abrir una búsqueda guardada desde un expediente o un plazo, los resultados conservan el destino con el que entraste.
+En **Buscar en la memoria**, puedes acotar los resultados por aplicación y tipo. Los enlaces y las búsquedas guardadas conservan estos filtros y el ámbito de la memoria. Al abrir una búsqueda guardada desde un expediente o un plazo, los resultados conservan el destino con el que entraste.
 
 Los resultados muestran la fecha de origen cuando la memoria la devuelve. Puedes ordenar por fecha reciente o por relevancia. El orden se conserva al pasar de página, guardar la búsqueda o copiar su enlace.
 
@@ -76,7 +76,7 @@ En **Buscar plazos**, las búsquedas guardadas recuperan el texto y el estado. A
 
 **Copiar enlace** permite abrir una búsqueda guardada con los mismos filtros desde otra pestaña. En una consulta de familia, el enlace lleva el texto y el ámbito.
 
-El catálogo de **Documentos** se recorre por páginas. Al volver a una página se conservan el tipo, año y estado elegidos.
+El catálogo de **Papeles** se recorre por páginas. Al volver a una página se conservan el tipo, año y estado elegidos.
 
 - `archive_revision` recibe un original por referencia de archivo, con su huella, y añade el documento al expediente indicado.
 - `archive_family_file` archiva directamente la revisión elegida de un archivo registrado en Atlas.

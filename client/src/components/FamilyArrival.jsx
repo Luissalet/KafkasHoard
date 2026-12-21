@@ -24,7 +24,7 @@ export function ArrivalNotice({ active, title }) {
     const timer = setTimeout(() => setMessage(active ? t("family_arrived", { title }) : ""), 0);
     return () => clearTimeout(timer);
   }, [active, title, t]);
-  return <span className="sr-only" role="status">{message}</span>;
+  return <span className="k-sr" role="status">{message}</span>;
 }
 
 export function FamilyAddress({ kind, id }) {
@@ -37,7 +37,7 @@ export function FamilyAddress({ kind, id }) {
       toastError(error);
     }
   };
-  return <button type="button" className="btn btn-sm" onClick={copy}>{t("family_copy")}</button>;
+  return <button type="button" className="h-btn" onClick={copy}>{t("family_copy")}</button>;
 }
 
 export function ItemError({ error, back, label, retry }) {
@@ -48,8 +48,8 @@ export function ItemError({ error, back, label, retry }) {
   return (
     <div className="space-y-3">
       {missing ? <h1 ref={ref} tabIndex={-1}>{t("family_missing")}</h1> : <ErrorBox error={error} />}
-      <a href={back} className="btn btn-sm">{label}</a>
-      {!missing && <button className="btn btn-sm ml-2" onClick={retry}>{t("retry")}</button>}
+      <a href={back} className="h-btn">{label}</a>
+      {!missing && <button className="h-btn ml-2" onClick={retry}>{t("retry")}</button>}
     </div>
   );
 }

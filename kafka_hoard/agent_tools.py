@@ -236,6 +236,7 @@ class DocsListArgs(BaseModel):
     year: str = Field("", max_length=4)
     state: str = Field("", max_length=12, description="review, ok or archived. Empty: everything but archived.")
     text: str = Field("", max_length=80, description="Matches title, issuer, reference, item, file name or mail subject.")
+    tag: str = Field("", max_length=60, description="Only documents with this tag.")
     doc_ids: Optional[list[str]] = Field(None, max_length=100, description="Only these document ids (d_…), archived included; unknown ids are listed in missing.")
     include_archived: bool = Field(False, description="Include archived documents in the selection.")
     limit: int = Field(50, ge=1, le=300)
@@ -633,7 +634,7 @@ def _doc_cite(doc_id: Optional[str], page: Optional[int]) -> str:
 
 def _slim_doc(c: dict[str, Any]) -> dict[str, Any]:
     return {k: c.get(k) for k in ("id", "title", "kind", "kind_label", "issuer", "ref", "amount", "currency", "issue_date", "period_from", "period_to",
-                                  "item", "state", "confidence", "source", "pages", "series_id", "tags", "next_deadline", "order_ref", "ledger_tx")}
+                                  "item", "state", "confidence", "source", "pages", "series_id", "tags", "next_deadline", "order_ref", "ledger_tx", "mime")}
 
 
 def _slim_deadline(c: dict[str, Any]) -> dict[str, Any]:
@@ -817,7 +818,7 @@ def run_deadline_delete(svc: Services, a: DeleteDeadlineArgs) -> dict[str, Any]:
 
 def run_docs_list(svc: Services, a: DocsListArgs) -> dict[str, Any]:
     ids = _clean_ids(a.doc_ids)
-    filters = {"kind": a.kind, "issuer": a.issuer, "year": a.year, "state": a.state, "text": a.text, "doc_ids": ids,
+    filters = {"kind": a.kind, "issuer": a.issuer, "year": a.year, "state": a.state, "text": a.text, "tag": a.tag, "doc_ids": ids,
                "exclude_archived": not a.state and ids is None and not a.include_archived}
     offset = a.offset or 0
     page_size = a.limit + int(a.offset is not None)

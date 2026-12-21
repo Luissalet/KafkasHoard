@@ -33,7 +33,7 @@ function ProofPicker({ deadline, copy }) {
   );
   const documents = data?.documents || [];
   return (
-    <details className="panel panel-tight space-y-3" onToggle={(event) => {
+    <details className="k-bloque k-junto space-y-3" onToggle={(event) => {
       if (event.currentTarget.open) setOpened(true);
     }}>
       <summary className="cursor-pointer font-semibold">{copy.add}</summary>
@@ -45,12 +45,12 @@ function ProofPicker({ deadline, copy }) {
         else setQuery(value);
       }}>
         <Field label={copy.search} className="min-w-0 flex-1">
-          <input type="search" className="field" value={term} onChange={(event) => setTerm(event.target.value)} />
+          <input type="search" className="h-campo" value={term} onChange={(event) => setTerm(event.target.value)} />
         </Field>
-        <button type="submit" className="btn btn-sm">{t("search")}</button>
+        <button type="submit" className="h-btn">{t("search")}</button>
       </form>
-      {opened && !data && !error && <p className="help" role="status">{copy.searching}</p>}
-      {error && <div className="space-y-2"><ErrorBox error={error} /><button type="button" className="btn btn-sm" onClick={reload}>{t("retry")}</button></div>}
+      {opened && !data && !error && <p className="h-sub" role="status">{copy.searching}</p>}
+      {error && <div className="space-y-2"><ErrorBox error={error} /><button type="button" className="h-btn" onClick={reload}>{t("retry")}</button></div>}
       {!error && data && !documents.length && <Empty>{copy.noDocs}</Empty>}
       {!error && documents.length > 0 && (
         <form className="space-y-2" onSubmit={(event) => {
@@ -69,19 +69,19 @@ function ProofPicker({ deadline, copy }) {
           });
         }}>
           <Field label={copy.choose}>
-            <select className="field max-w-full" value={doc} onChange={(event) => setDoc(event.target.value)} required>
+            <select className="h-sel max-w-full" value={doc} onChange={(event) => setDoc(event.target.value)} required>
               <option value="">{copy.option}</option>
               {documents.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
             </select>
           </Field>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Field label={copy.page}><input className="field" type="number" min="1" value={page} onChange={(event) => setPage(event.target.value)} /></Field>
-            <Field label={copy.occurrence}><input className="field" type="date" value={occurrence} onChange={(event) => setOccurrence(event.target.value)} required /></Field>
+          <div className="k-campos">
+            <Field label={copy.page}><input className="h-campo" type="number" min="1" value={page} onChange={(event) => setPage(event.target.value)} /></Field>
+            <Field label={copy.occurrence}><input className="h-campo" type="date" value={occurrence} onChange={(event) => setOccurrence(event.target.value)} required /></Field>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Busy className="btn btn-sm" type="submit" busy={busy.save}>{t("save")}</Busy>
+            <Busy className="h-btn" type="submit" busy={busy.save}>{t("save")}</Busy>
             {deadline.state === "open" && occurrence === deadline.date && (
-              <Busy className="btn btn-sm" type="submit" value="complete" busy={busy.save}>{copy.complete}</Busy>
+              <Busy className="h-btn" type="submit" value="complete" busy={busy.save}>{copy.complete}</Busy>
             )}
           </div>
         </form>
@@ -104,11 +104,11 @@ export default function DeadlineProofs({ deadline, focus }) {
     <section className="space-y-2" aria-label={copy.title} ref={root} tabIndex={-1}>
       <header className="flex flex-wrap items-baseline gap-2">
         <h2>{copy.title}</h2>
-        <a className="btn btn-sm" href={familySearchHref("", { deadline: deadline.id, occurrence: deadline.date })}>{familySearchLabel(lang)}</a>
+        <a className="h-btn" href={familySearchHref("", { deadline: deadline.id, occurrence: deadline.date })}>{familySearchLabel(lang)}</a>
       </header>
       <ProofPicker key={`${deadline.id}:${deadline.date}`} deadline={deadline} copy={copy} />
-      {loading && <p role="status" className="help">{copy.loading}</p>}
-      {error && <div className="space-y-2"><ErrorBox error={error} /><button type="button" className="btn btn-sm" onClick={reload}>{t("retry")}</button></div>}
+      {loading && <p role="status" className="h-sub">{copy.loading}</p>}
+      {error && <div className="space-y-2"><ErrorBox error={error} /><button type="button" className="h-btn" onClick={reload}>{t("retry")}</button></div>}
       {!loading && !error && data && (data.proofs.length === 0 ? <Empty>{copy.empty}</Empty> : (
         <ul className="m-0 list-none space-y-2 p-0">
           {data.proofs.map(({ document, occurrence, title }) => {
@@ -117,10 +117,10 @@ export default function DeadlineProofs({ deadline, focus }) {
             const query = new URLSearchParams({ plazo: deadline.id });
             if (page) query.set("p", page);
             return (
-              <li key={JSON.stringify([document.uri, document.locator, occurrence])} className="panel panel-tight flex flex-wrap items-baseline gap-2">
+              <li key={JSON.stringify([document.uri, document.locator, occurrence])} className="k-bloque k-junto flex flex-wrap items-baseline gap-2">
                 <a className="min-w-0 flex-1 wrap-anywhere" href={`#/documentos/${encodeURIComponent(id)}?${query}`}>{title}</a>
-                {page && <span className="help">{copy.pageLabel} {page}</span>}
-                <time className="help" dateTime={occurrence}>{dayLabel(occurrence, lang, { year: true })}</time>
+                {page && <span className="h-sub">{copy.pageLabel} {page}</span>}
+                <time className="h-sub" dateTime={occurrence}>{dayLabel(occurrence, lang, { year: true })}</time>
               </li>
             );
           })}

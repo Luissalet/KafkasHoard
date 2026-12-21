@@ -230,7 +230,7 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
         label = ""                                      # «Informe itv · ITV» says it twice
     if ex.kind == M.OTHER and named and who:
         label = named if fold(who) not in fold(named) else ""
-    ex.title = " · ".join(x for x in (who or named, label if ex.kind != M.OTHER or who else "", suffix) if x)[:160]
+    ex.title = ", ".join(x for x in (who or named, label if ex.kind != M.OTHER or who else "", suffix) if x)[:160]
 
     # ---- deadlines
     ex.deadlines = build_deadlines(ex, ctx, meta)

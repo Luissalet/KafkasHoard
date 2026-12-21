@@ -120,7 +120,7 @@ class Materials:
     def _doc_row(self, doc: dict[str, Any], *, matched: bool = False) -> dict[str, Any]:
         nxt = next(iter(self.svc.store.deadlines(doc_id=doc["id"], states=[M.OPEN], limit=1)), None)
         amount = format_money(doc["amount"], doc.get("currency") or "EUR", self.lang) if doc.get("amount") is not None else ""
-        summary = " · ".join(x for x in (
+        summary = ", ".join(x for x in (
             M.kind_label(doc["kind"], self.lang), amount, self._day(doc.get("issue_date") or ""),
             (self._tr("plazo ", "due ") + self._day(nxt["date"])) if nxt else "") if x)
         return fm.thing("document", doc["id"], doc["title"], updated=doc["updated_ts"], created=doc["created_ts"], summary=summary,
@@ -132,7 +132,7 @@ class Materials:
         amount = format_money(t["amount"], "EUR", self.lang) if t.get("amount") is not None else ""
         return fm.thing("deadline", t["id"], t["title"], updated=t["updated_ts"], created=t["created_ts"],
                         revision=_digest([t.get(k) for k in ("title", "date", "state", "amount", "notes", "recurring", "basis")]),
-                        summary=" · ".join(x for x in (self._day(t["date"]), M.deadline_label(t["kind"], self.lang), amount) if x))
+                        summary=", ".join(x for x in (self._day(t["date"]), M.deadline_label(t["kind"], self.lang), amount) if x))
 
     def _dossier_row(self, d: dict[str, Any]) -> dict[str, Any]:
         n = len(d["sources"])
@@ -144,7 +144,7 @@ class Materials:
         last = next((d for d in reversed(docs) if d.get("amount") is not None), None)
         summary = self._tr(f"{len(docs)} documentos", f"{len(docs)} documents")
         if last:
-            summary += self._tr(" · último ", " · latest ") + format_money(last["amount"], last.get("currency") or "EUR", self.lang)
+            summary += self._tr(", último ", ", latest ") + format_money(last["amount"], last.get("currency") or "EUR", self.lang)
         return fm.thing("series", s["id"], s["label"], updated=max(d["updated_ts"] for d in docs), created=s["created_ts"],
                         revision=_digest([(d["id"], d.get("amount")) for d in docs]), summary=summary)
 
@@ -183,13 +183,13 @@ class Materials:
                                 (("Importe", "Amount"), format_money(t["amount"], (doc or {}).get("currency") or "EUR", self.lang) if t.get("amount") is not None else ""),
                                 (("Tipo", "Kind"), M.deadline_label(t["kind"], self.lang)), (("Papel", "Paper"), (doc or {}).get("title") or "")])]
             why = "\n\n".join(x for x in (t.get("basis"), f"«{t['evidence']}»" if t.get("evidence") else "", t.get("notes")) if x)
-            if why:
-                blocks.append(fm.text(why))
-            if doc and doc.get("file_sha"):
+            if doc and doc.get("file_sha"):                       # the paper first: it is what a person recognises
                 try:
                     blocks.append(fm.image(page_image(svc, doc, int(t.get("page") or 1)), alt=doc["title"]))
                 except KafkaError:
                     pass
+            if why:
+                blocks.append(fm.text(why))
             return blocks
         if ref.kind == "dossier":
             row = self._find_dossier(ref.id)
@@ -223,7 +223,7 @@ class Materials:
         nxt = next(iter(svc.store.deadlines(doc_id=doc["id"], states=[M.OPEN], limit=1)), None)
         money = format_money(doc["amount"], doc.get("currency") or "EUR", self.lang) if doc.get("amount") is not None else ""
         facts = fm.facts([(("Emisor", "Issuer"), doc.get("issuer")), (("Importe", "Amount"), money), (("Fecha", "Date"), self._day(doc.get("issue_date") or "")),
-                          (("Referencia", "Reference"), doc.get("ref")), (("Próximo plazo", "Next deadline"), f"{self._day(nxt['date'])} · {nxt['title']}" if nxt else ""),
+                          (("Referencia", "Reference"), doc.get("ref")), (("Próximo plazo", "Next deadline"), f"{self._day(nxt['date'])}, {nxt['title']}" if nxt else ""),
                           (("Tipo", "Kind"), M.kind_label(doc["kind"], self.lang))])
         text = self.markdown(doc, head=False)
         if text.strip():
@@ -306,7 +306,7 @@ class Materials:
         pages = [((structures.get(p["page"]) or {}).get("markdown") or p["text"]).strip() for p in store.pages(doc["id"])]
         parts = []
         if head:
-            line = " · ".join(x for x in (doc.get("issuer"), doc.get("ref"), self._day(doc.get("issue_date") or ""),
+            line = ", ".join(x for x in (doc.get("issuer"), doc.get("ref"), self._day(doc.get("issue_date") or ""),
                                           format_money(doc["amount"], doc.get("currency") or "EUR", self.lang) if doc.get("amount") is not None else "") if x)
             parts = [f"# {doc['title']}", line]
         for number, text in enumerate(pages, start=1):

@@ -1037,7 +1037,7 @@ class Engine:
         es = self.lang() == "es"
         kind = M.kind_label(doc["kind"], self.lang())
         title = (f"Nuevo documento: {doc['title']}" if es else f"New document: {doc['title']}")
-        body = " · ".join(x for x in (kind, doc.get("issuer"), format_money(doc.get("amount"), doc.get("currency") or "EUR", "es" if es else "en")) if x)
+        body = ", ".join(x for x in (kind, doc.get("issuer"), format_money(doc.get("amount"), doc.get("currency") or "EUR", "es" if es else "en")) if x)
         event = {"id": f"doc:{doc['id']}", "type": M.N_DOC, "severity": "low", "title": title, "summary": body, "url": self.link_to(doc["id"]),
                  "bus": "kafka.document.added", "data": {"doc_id": doc["id"], "title": doc["title"], "kind": doc["kind"], "issuer": doc["issuer"]}}
         self._send(event, ["hub"], doc_id=doc["id"], deadline_id=None, dedupe=f"doc:{doc['id']}")
@@ -1052,7 +1052,7 @@ class Engine:
             if ref or doc["kind"] in SERIES_KINDS:
                 found = self.store.find_series(key, ref, "" if ref else doc["kind"])
                 if found is None:
-                    label = " · ".join(x for x in (doc["issuer"] or key, ref or M.kind_label(doc["kind"], self.lang())) if x)
+                    label = ", ".join(x for x in (doc["issuer"] or key, ref or M.kind_label(doc["kind"], self.lang())) if x)
                     found = self.store.create_series(doc["kind"], key, ref, label)
                 series_id = found["id"]
         if (doc.get("series_id") or None) != series_id:
@@ -2231,7 +2231,7 @@ class Engine:
         data = {"deadline_id": d["id"], "title": d["title"], "due": d["date"], "date": d["date"], "days_left": days_left, "kind": d["kind"],
                 "severity": severity, "doc_id": doc["id"] if doc else None, "source": d.get("source") or None,
                 "external_key": d.get("external_key") or None}
-        event = {"id": dedupe, "type": type_, "severity": severity, "title": title[:200], "summary": " · ".join(p for p in parts if p),
+        event = {"id": dedupe, "type": type_, "severity": severity, "title": title[:200], "summary": ", ".join(p for p in parts if p),
                  "url": self.link_to(doc["id"]) if doc else (d.get("url") or ""), "bus": bus, "data": data}
         delivered = self._send(event, list(DEADLINE_CHANNELS), doc_id=doc["id"] if doc else None, deadline_id=d["id"], dedupe=dedupe) \
             or self.store.notified(dedupe)

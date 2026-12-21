@@ -298,7 +298,7 @@ class Store:
         return int(row[0]) if row else 0
 
     def documents(self, *, kind: str = "", issuer: str = "", year: str = "", state: str = "", text: str = "", series_id: str = "",
-                  source: str = "", exclude_archived: bool = False, doc_ids: Optional[list[str]] = None, limit: int = 100,
+                  source: str = "", tag: str = "", exclude_archived: bool = False, doc_ids: Optional[list[str]] = None, limit: int = 100,
                   offset: int = 0) -> list[dict[str, Any]]:
         sql, params = "SELECT * FROM documents WHERE 1=1", []
         if doc_ids is not None:
@@ -326,6 +326,9 @@ class Store:
         if source:
             sql += " AND source = ?"
             params.append(source)
+        if tag:
+            sql += " AND EXISTS (SELECT 1 FROM json_each(documents.tags) WHERE lower(value) = lower(?))"
+            params.append(tag)
         if text:
             like = f"%{text}%"
             sql += " AND (title LIKE ? OR issuer LIKE ? OR ref LIKE ? OR item LIKE ? OR file_name LIKE ? OR mail_subject LIKE ?)"
@@ -697,6 +700,13 @@ class Store:
         return [dict(r) for r in rows]
 
     # ------------------------------------------------------------------ counts
+    def facets(self) -> dict[str, Any]:
+        """What the papers that are not archived divide into: how many of each kind and of each tag."""
+        kinds = self.db.query("SELECT kind, COUNT(*) FROM documents WHERE state != 'archived' GROUP BY kind ORDER BY 2 DESC, 1")
+        tags = self.db.query("SELECT MIN(value), COUNT(DISTINCT documents.id) FROM documents, json_each(documents.tags) "
+                             "WHERE state != 'archived' AND value != '' GROUP BY lower(value) ORDER BY 2 DESC, 1 LIMIT 40")
+        return {"kinds": [{"kind": r[0], "n": r[1]} for r in kinds], "tags": [{"tag": r[0], "n": r[1]} for r in tags]}
+
     def counts(self) -> dict[str, int]:
         one = lambda sql, p=(): int((self.db.one(sql, p) or [0])[0] or 0)  # noqa: E731
         today = self.today().isoformat()

@@ -38,10 +38,10 @@ function DownloadDossier({ id, copy }) {
   });
   return (
     <>
-      <Busy className="btn btn-sm" busy={busy.download} onClick={download}>{copy.download}</Busy>
-      {artifact && <a className="btn-link" href={artifact.download_url}>{copy.ready}</a>}
-      {artifact?.calendar_events > 0 && <span className="chip">{copy.calendar}</span>}
-      {artifact?.proofs > 0 && <span className="chip">{copy.proofs}</span>}
+      <Busy className="h-btn" busy={busy.download} onClick={download}>{copy.download}</Busy>
+      {artifact && <a className="k-link" href={artifact.download_url}>{copy.ready}</a>}
+      {artifact?.calendar_events > 0 && <span className="h-ins">{copy.calendar}</span>}
+      {artifact?.proofs > 0 && <span className="h-ins">{copy.proofs}</span>}
     </>
   );
 }
@@ -69,7 +69,7 @@ function SendDossier({ id, copy }) {
       <summary className="font-semibold">{copy.send}</summary>
       <form className="space-y-2" onSubmit={send}>
         <ProjectPicker opened={opened} value={project} onChange={(value) => { setProject(value); setResult(null); }} disabled={busy.send} />
-        <Busy className="btn btn-primary" type="submit" busy={busy.send}>{result?.status === "failed" ? t("retry") : copy.send}</Busy>
+        <Busy className="h-btn h-btn-1" type="submit" busy={busy.send}>{result?.status === "failed" ? t("retry") : copy.send}</Busy>
       </form>
       {result && <div ref={resultNode} role="status" className="flex flex-wrap gap-2">
         {result.status === "done"
@@ -112,35 +112,35 @@ export default function DossierWorkspace({ dossier, query }) {
 
   return (
     <div className="space-y-4">
-      <a className="btn btn-sm" href="#/documentos">{t("nav_documents")}</a>
+      <a className="h-btn" href="#/documentos">{t("nav_documents")}</a>
       <h1>{(historyLabels[lang] || historyLabels.es).title}</h1>
-      <div className="grid gap-3 sm:grid-cols-2 sm:items-start">
+      <div className="k-campos">
         <Field label={copy.choose}>
-          <select className="field" aria-label={copy.choose} value={dossier} onChange={(event) => choose(event.target.value)}>
+          <select className="h-sel" aria-label={copy.choose} value={dossier} onChange={(event) => choose(event.target.value)}>
             <option value="">{copy.all}</option>
             {dossier && !selected && <option value={dossier}>{dossier}</option>}
             {dossiers.map((item) => <option key={item.id} value={item.id}>{item.question}</option>)}
           </select>
         </Field>
-        <details className="panel panel-tight">
+        <details className="k-bloque k-junto">
           <summary className="font-semibold">{copy.prepare}</summary>
           <form className="mt-3 space-y-3" onSubmit={prepare}>
-            <Field label={copy.question}><input className="field" value={question} onChange={(event) => setQuestion(event.target.value)} required /></Field>
-            <Busy className="btn btn-primary" type="submit" busy={busy.prepare}>{t("save")}</Busy>
+            <Field label={copy.question}><input className="h-campo" value={question} onChange={(event) => setQuestion(event.target.value)} required /></Field>
+            <Busy className="h-btn h-btn-1" type="submit" busy={busy.prepare}>{t("save")}</Busy>
           </form>
         </details>
       </div>
-      {!data && !error && <p className="help" role="status">{copy.loading}</p>}
-      {error && <><ErrorBox error={error} /><button type="button" className="btn btn-sm" onClick={reload}>{t("retry")}</button></>}
+      {!data && !error && <p className="h-sub" role="status">{copy.loading}</p>}
+      {error && <><ErrorBox error={error} /><button type="button" className="h-btn" onClick={reload}>{t("retry")}</button></>}
       {selected && (
-        <section className="panel space-y-2" aria-label={copy.choose}>
+        <section className="k-bloque space-y-2" aria-label={copy.choose}>
           <h2 className="wrap-anywhere">{selected.question}</h2>
-          {selected.source_count === 0 && !selected.citation_count && <p className="help">{copy.empty}</p>}
-          <Field label={copy.address}><input className="field" value={uri} readOnly /></Field>
+          {selected.source_count === 0 && !selected.citation_count && <p className="h-sub">{copy.empty}</p>}
+          <Field label={copy.address}><input className="h-campo" value={uri} readOnly /></Field>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn btn-sm" onClick={copyAddress}>{t("copy")}</button>
-            <a className="btn btn-sm" href={`#/expedientes/${encodeURIComponent(selected.id)}`}>{copy.open}</a>
-            <a className="btn btn-sm" href={familySearchHref("", { dossier: selected.id })}>{familySearchLabel(lang)}</a>
+            <button type="button" className="h-btn" onClick={copyAddress}>{t("copy")}</button>
+            <a className="h-btn" href={`#/expedientes/${encodeURIComponent(selected.id)}`}>{copy.open}</a>
+            <a className="h-btn" href={familySearchHref("", { dossier: selected.id })}>{familySearchLabel(lang)}</a>
             <DownloadDossier key={selected.id} id={selected.id} copy={copy} />
           </div>
           <SendDossier key={`send:${selected.id}`} id={selected.id} copy={copy} />

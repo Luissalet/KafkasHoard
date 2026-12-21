@@ -20,10 +20,17 @@ export function rebaseForm(previousBase, nextBase, form) {
   return out;
 }
 
+// «1.284,50», «1284.5» and «1.284» as the number each one means.
+export function parseAmount(text) {
+  const s = String(text).replace(/[\s€$£]/g, "");
+  if (s.includes(",")) return Number(s.replace(/\./g, "").replace(",", "."));
+  return Number(/^-?\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, "") : s);
+}
+
 // The doc_update arguments for the fields the user changed; fields that cannot be sent (an emptied amount) are left out.
 export function docUpdateValues(changed) {
   const values = {};
-  const number = (v) => Number(String(v).replace(",", "."));
+  const number = parseAmount;
   for (const [key, value] of Object.entries(changed)) {
     if (["title", "kind", "issuer", "ref", "issue_date", "period_from", "period_to", "item", "notes"].includes(key)) values[key] = value;
     else if (key === "amount" && value !== "") values.amount = number(value);

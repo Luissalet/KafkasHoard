@@ -4,27 +4,21 @@ import { installAppDock } from "./app-dock.js";
 import { initialLang, makeT, saveLang } from "./i18n.js";
 import { AppContext } from "./context.js";
 import { setRefreshHandler } from "./copilot-context.js";
-import { ConfirmDialog, Icon, ICONS } from "./components/ui.jsx";
-import Plazos from "./pages/Plazos.jsx";
-import Documentos from "./pages/Documentos.jsx";
+import { currentTheme, saveTheme } from "./theme.js";
+import Dialogs from "./components/Dialogs.jsx";
+import Gestures from "./components/Gestures.jsx";
+import { ConfirmDialog } from "./components/ui.jsx";
+import Papeles from "./pages/Papeles.jsx";
+import Familia, { isFamilyRoute } from "./pages/Familia.jsx";
 import Expedientes from "./pages/Expedientes.jsx";
-import Revision from "./pages/Revision.jsx";
-import { DeadlineDetail, SeriesDetail } from "./pages/FamilyDetails.jsx";
 import Taller from "./pages/Taller.jsx";
 import Leyes from "./pages/Leyes.jsx";
 import Ajustes from "./pages/Ajustes.jsx";
 
 export { useApp } from "./context.js";
 
-const PAGES = [
-  { path: "", key: "nav_deadlines", icon: ICONS.clock, component: Plazos, badge: "overdue" },
-  { path: "documentos", key: "nav_documents", icon: ICONS.doc, component: Documentos },
-  { path: "expedientes", key: "nav_dossiers", icon: ICONS.box, component: Expedientes },
-  { path: "revision", key: "nav_review", icon: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4", component: Revision, badge: "review" },
-  { path: "taller", key: "nav_workshop", icon: ICONS.tools, component: Taller },
-  { path: "leyes", key: "nav_law", icon: "M12 3v18M5 7h14M7 7l-3 7a3 3 0 006 0zM17 7l-3 7a3 3 0 006 0zM8 21h8", component: Leyes },
-  { path: "ajustes", key: "nav_settings", icon: "M12 15a3 3 0 100-6 3 3 0 000 6zM19 12l2-1-1-3-2 .3-1.4-1.4.3-2-3-1-1 2h-2l-1-2-3 1 .3 2L6.8 7.3 5 7 4 10l2 1v2l-2 1 1 3 2-.3 1.4 1.4-.3 2 3 1 1-2h2l1 2 3-1-.3-2 1.4-1.4 2 .3 1-3-2-1z", component: Ajustes },
-];
+const PAGES = { expedientes: Expedientes, taller: Taller, leyes: Leyes, ajustes: Ajustes };
+const VIEWS = ["plazos", "documentos", "expedientes", "revision", "taller", "leyes", "ajustes"];
 
 function useHashRoute() {
   const read = () => {
@@ -37,57 +31,48 @@ function useHashRoute() {
   };
   const [route, setRoute] = useState(read);
   useEffect(() => {
-    const onChange = () => { setRoute(read()); window.scrollTo(0, 0); };
+    const onChange = () => { setRoute(read()); };
     window.addEventListener("hashchange", onChange);
     return () => window.removeEventListener("hashchange", onChange);
   }, []);
   return route;
 }
 
-export function Toast({ toast, onClose }) {
+function Toast({ toast, onClose, onUndo }) {
+  const { t } = { t: toast?.t };
   useEffect(() => {
     if (!toast) return undefined;
-    const timer = setTimeout(onClose, toast.kind === "error" ? 9000 : 4500);
+    const timer = setTimeout(onClose, toast.kind === "error" ? 9000 : 5000);
     return () => clearTimeout(timer);
   }, [toast, onClose]);
   if (!toast) return null;
   return (
-    <div className={`toast ${toast.kind === "error" ? "toast-error" : "toast-ok"}`} role={toast.kind === "error" ? "alert" : "status"} onClick={onClose}>
-      {toast.message}
+    <div className={`k-toasts h-toast h-suelto ${toast.kind === "error" ? "k-toast-x" : ""}`} role={toast.kind === "error" ? "alert" : "status"}>
+      <span className="wrap-anywhere">{toast.message}</span>
+      {toast.undo && <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={onUndo}>{t("undo")}</button>}
+      <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={onClose}>{t("close")}</button>
     </div>
   );
 }
 
-function SchedulerLight({ scheduler, t }) {
-  if (!scheduler) return null;
-  const lanes = Object.values(scheduler.lanes || {});
-  const busy = lanes.some((l) => l.current);
-  const queue = lanes.reduce((n, l) => n + (l.queue || 0), 0);
-  const state = !scheduler.enabled || !scheduler.running ? "off" : scheduler.paused ? "paused" : busy ? "busy" : "idle";
-  const color = { off: "var(--muted)", paused: "var(--warn)", busy: "var(--accent)", idle: "var(--ok)" }[state];
-  return (
-    <div className="space-y-0.5" aria-live="polite">
-      <div className="flex items-center gap-2 font-semibold text-[12px]" style={{ color: "var(--ink)" }}>
-        <span className="dot" style={{ background: color }} />
-        {t(`sched_${state}`)}
-      </div>
-      <div className="help">{t("sched_queue", { n: queue })} · {t("sched_done", { n: scheduler.jobs_done ?? 0 })}</div>
-    </div>
-  );
-}
+const typing = (node) => node instanceof Element && !!node.closest("input, textarea, select, [contenteditable=true]");
 
 export default function App() {
   const route = useHashRoute();
   const [lang, setLang] = useState(initialLang);
   const t = useMemo(() => makeT(lang), [lang]);
+  const [theme, setThemeState] = useState(currentTheme);
   const [health, setHealth] = useState(null);
   const [dash, setDash] = useState(null);
   const [dashError, setDashError] = useState(null);
   const [toast, setToast] = useState(null);
   const [confirmReq, setConfirmReq] = useState(null);
+  const [request, dialog] = useState(null);
   const [version, setVersion] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [pane, setPane] = useState("");
+  const [undoStack, setUndoStack] = useState([]);
   const confirmResolve = useRef(null);
   const dragDepth = useRef(0);
 
@@ -120,19 +105,47 @@ export default function App() {
 
   // The assistant finished a turn: reload the dashboard and whatever page is open (forms being edited keep their fields).
   useEffect(() => setRefreshHandler(changed), [changed]);
-  useEffect(() => installAppDock({ api, changed, pages: ["plazos", ...PAGES.filter((p) => p.path).map((p) => p.path)] }), [changed]);
+  useEffect(() => installAppDock({ api, changed, pages: VIEWS }), [changed]);
 
-  const notify = useCallback((message, kind = "ok") => setToast({ message, kind, id: Math.random() }), []);
-  const toastError = useCallback((error) => setToast({ message: errorText(error), kind: "error", id: Math.random() }), []);
-  const confirm = useCallback((request) => new Promise((resolve) => {
+  const notify = useCallback((message, kind = "ok") => setToast({ message, kind, t }), [t]);
+  const toastError = useCallback((error) => setToast({ message: errorText(error), kind: "error", t }), [t]);
+  // Done, with its way back: the notice offers it for five seconds, the bar and Ctrl Z keep it.
+  const done = useCallback((label, undo) => {
+    setUndoStack((stack) => [...stack.slice(-19), { label, undo }]);
+    setToast({ message: label, kind: "ok", undo: true, t });
+  }, [t]);
+  const undoing = useRef(false);
+  const undoLast = useCallback(async () => {
+    const last = undoStack[undoStack.length - 1];
+    if (!last || undoing.current) return;
+    undoing.current = true;
+    try {
+      await last.undo();
+      setUndoStack((stack) => stack.filter((x) => x !== last));
+      setToast({ message: t("undone"), kind: "ok", t });
+    } catch (error) { toastError(error); } finally { undoing.current = false; }
+  }, [undoStack, t, toastError]);
+  useEffect(() => {
+    const onKey = (event) => {
+      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase() !== "z" || typing(event.target)) return;
+      event.preventDefault();
+      undoLast();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undoLast]);
+
+  const confirm = useCallback((question) => new Promise((resolve) => {
     confirmResolve.current = resolve;
-    setConfirmReq(request);
+    setConfirmReq(question);
   }), []);
   const closeConfirm = useCallback((answer) => {
     setConfirmReq(null);
     if (confirmResolve.current) confirmResolve.current(answer);
     confirmResolve.current = null;
   }, []);
+  const setTheme = useCallback((next) => { saveTheme(next); setThemeState(next); }, []);
+  const openPalette = useCallback(() => window.hoardGestures?.palette?.(), []);
 
   const changeLang = useCallback((next) => {
     saveLang(next);
@@ -150,7 +163,7 @@ export default function App() {
       if (r.created) parts.push(t("upload_created", { n: r.created }));
       if (r.duplicates) parts.push(t("upload_duplicates", { n: r.duplicates }));
       if (failed.length) parts.push(t("upload_failed", { n: failed.length, why: failed[0].error || "" }));
-      setToast({ message: parts.join(" · ") || t("upload_nothing"), kind: failed.length && !r.created ? "error" : "ok", id: Math.random() });
+      notify(parts.join(". ") || t("upload_nothing"), failed.length && !r.created ? "error" : "ok");
       changed();
       const first = (r.results || []).find((x) => x.ok && x.created && x.documents?.length);
       if (first && files.length === 1 && first.documents.length === 1) window.location.hash = `#/documentos/${first.documents[0].id}`;
@@ -161,7 +174,7 @@ export default function App() {
     } finally {
       setUploading(false);
     }
-  }, [t, changed, toastError]);
+  }, [t, changed, notify, toastError]);
 
   // Dropping files anywhere on the window files them.
   useEffect(() => {
@@ -193,71 +206,19 @@ export default function App() {
 
   const value = useMemo(() => ({
     t, lang, setLang: changeLang, health, dash, dashError, refreshDash, changed, version, notify, toastError, confirm, upload, uploading, route,
-  }), [t, lang, changeLang, health, dash, dashError, refreshDash, changed, version, notify, toastError, confirm, upload, uploading, route]);
+    done, undoStack, undoLast, dialog, theme, setTheme, pane, setPane, openPalette,
+  }), [t, lang, changeLang, health, dash, dashError, refreshDash, changed, version, notify, toastError, confirm, upload, uploading, route,
+    done, undoStack, undoLast, theme, setTheme, pane, openPalette]);
 
-  const pagePath = route.page === "series" ? "documentos" : route.page;
-  const page = PAGES.find((p) => p.path === pagePath) || PAGES[0];
-  const Component = route.page === "series" ? SeriesDetail : route.page === "plazos" ? DeadlineDetail : page.component;
-  const badges = { overdue: dash?.counts?.overdue || 0, review: (dash?.counts?.review || 0) + (dash?.counts?.mails_review || 0) };
-
+  const Page = PAGES[route.page] || (isFamilyRoute(route) ? Familia : Papeles);
   return (
     <AppContext.Provider value={value}>
-      <a href="#main" onClick={(event) => {
-        event.preventDefault();
-        document.getElementById("main").focus();
-      }} className="sr-only focus:not-sr-only focus:absolute focus:z-50 skip-link focus:p-2">{t("skip")}</a>
-      <div className="min-h-dvh md:grid md:grid-cols-[210px_minmax(0,1fr)]">
-        <aside className="sticky top-0 z-10 border-b md:flex md:h-dvh md:flex-col md:self-start md:border-b-0 md:border-r" style={{ background: "var(--sidebar)", borderColor: "var(--line)" }}>
-          <div className="flex items-center gap-3 px-4 py-3 md:py-4">
-            <img src="/icon-192.png" alt="" width="30" height="30" className="rounded-lg" />
-            <div className="text-[14px] font-semibold leading-tight">Kafka's Hoard</div>
-          </div>
-          <nav aria-label={t("sections")} className="flex gap-1 overflow-x-auto px-3 pb-2 md:flex-col">
-            {PAGES.map((p) => {
-              const n = p.badge ? badges[p.badge] : 0;
-              return (
-                <a key={p.path} href={`#/${p.path}`} className="nav-link shrink-0 text-[13px]" aria-current={p.path === page.path ? "page" : undefined}>
-                  <Icon d={p.icon} />
-                  {t(p.key)}
-                  {n > 0 && <span className="nav-badge" aria-label={t("badge_n", { n })}>{n > 99 ? "99+" : n}</span>}
-                </a>
-              );
-            })}
-          </nav>
-          <div className="hidden flex-1 md:block" />
-          <div className="hidden space-y-3 border-t px-4 py-3 md:block" style={{ borderColor: "var(--line)" }}>
-            <SchedulerLight scheduler={dash?.scheduler} t={t} />
-            {health?.offline && <span className="chip chip-amber">{t("offline_on")}</span>}
-            <button type="button" className="btn btn-sm" onClick={() => changeLang(lang === "es" ? "en" : "es")}>{t("language")}</button>
-          </div>
-        </aside>
-        <main id="main" tabIndex={-1} className="min-w-0 px-4 py-4 md:px-7 md:py-6">
-          {dashError && !dash && (
-            <div className="banner banner-danger mb-4" role="alert">
-              {t("unreachable")}: {dashError.message}. <button type="button" className="btn-link" onClick={refreshDash}>{t("retry")}</button>
-            </div>
-          )}
-          {dashError && dash && (
-            <div className="banner banner-warn mb-4" role="status">
-              {t("stale")}: {dashError.message}. <button type="button" className="btn-link" onClick={refreshDash}>{t("retry")}</button>
-            </div>
-          )}
-          <Component key={`${route.page}/${route.param || ""}`} param={route.param} query={route.query} />
-          <div className="mt-8 flex flex-wrap items-center gap-3 border-t pt-3 md:hidden" style={{ borderColor: "var(--line)" }}>
-            <SchedulerLight scheduler={dash?.scheduler} t={t} />
-            <button type="button" className="btn btn-sm" onClick={() => changeLang(lang === "es" ? "en" : "es")}>{t("language")}</button>
-          </div>
-        </main>
-      </div>
-      {dragging && (
-        <div className="modal-backdrop" style={{ pointerEvents: "none", background: "#000c" }} aria-hidden="true">
-          <div className="panel flex items-center gap-3" style={{ borderStyle: "dashed", borderColor: "var(--accent)", padding: "28px 36px" }}>
-            <Icon d={ICONS.upload} size={30} color="var(--accent)" />
-            <span className="font-semibold" style={{ fontSize: 16 }}>{t("drop_overlay")}</span>
-          </div>
-        </div>
-      )}
-      <Toast toast={toast} onClose={() => setToast(null)} />
+      <button type="button" className="h-btn k-saltar" onClick={() => document.getElementById("main")?.focus()}>{t("skip")}</button>
+      <Page param={route.param} query={route.query} />
+      {dragging && <div className="k-soltar" aria-hidden="true"><div className="h-suelto">{t("drop_overlay")}</div></div>}
+      <Gestures />
+      <Dialogs request={request} onClose={() => dialog(null)} />
+      <Toast toast={toast} onClose={() => setToast(null)} onUndo={undoLast} />
       <ConfirmDialog request={confirmReq} onClose={closeConfirm} />
     </AppContext.Provider>
   );

@@ -341,6 +341,7 @@ Annotations: readOnlyHint, idempotentHint.
 | `year` (string) | no |  |
 | `state` (string) | no | review, ok or archived. Empty: everything but archived. |
 | `text` (string) | no | Matches title, issuer, reference, item, file name or mail subject. |
+| `tag` (string) | no | Only documents with this tag. |
 | `doc_ids` (array/null) | no | Only these document ids (d_…), archived included; unknown ids are listed in missing. |
 | `include_archived` (boolean) | no | Include archived documents in the selection. |
 | `limit` (integer) | no |  |

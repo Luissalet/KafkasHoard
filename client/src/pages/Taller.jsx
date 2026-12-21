@@ -1,24 +1,30 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
-import { Busy, Chip, ErrorBox, Field, Icon, ICONS, Section, Switch, useBusy, useLoad } from "../components/ui.jsx";
+import { plainTitle } from "../format.js";
+import Frame, { SideGroup, SideRow } from "../components/Frame.jsx";
+import { Icon16 } from "../components/kit.jsx";
+import { Busy, Chip, ErrorBox, Field, Section, Switch, useBusy, useLoad } from "../components/ui.jsx";
 
 // What each operation takes: `accepts` is the kind of input file, `multi` lets the list hold several, `order` lets the user reorder it.
 const OPS = [
-  { id: "merge", accepts: "pdf", multi: true, order: true, icon: "M5 4h6v6H5zM13 14h6v6h-6zM8 10v4h5" },
-  { id: "split", accepts: "pdf", icon: "M12 3v18M4 7h5v10H4zM15 7h5v10h-5z" },
-  { id: "pages", accepts: "pdf", icon: "M7 3h8l4 4v14H7zM15 3v4h4M10 13h6M10 17h6" },
-  { id: "compress", accepts: "pdf", icon: "M4 4l6 6M10 5v5H5M20 4l-6 6M14 5v5h5M4 20l6-6M10 19v-5H5M20 20l-6-6M14 19v-5h5" },
-  { id: "password", accepts: "pdf", icon: "M6 11h12v9H6zM8 11V8a4 4 0 018 0v3" },
-  { id: "watermark", accepts: "pdf", icon: "M12 3c3 4 6 7 6 11a6 6 0 01-12 0c0-4 3-7 6-11z" },
-  { id: "images_pdf", accepts: "image", multi: true, order: true, folders: true, icon: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M9 9h.01" },
-  { id: "office_pdf", accepts: "office", icon: "M7 3h8l4 4v14H7zM15 3v4h4M9 12l1.5 6 1.5-4 1.5 4 1.5-6" },
-  { id: "pdf_images", accepts: "pdf", icon: "M4 5h16v14H4zM8 15l3-3 3 3 2-2 3 3" },
-  { id: "markdown", accepts: "scan", icon: "M4 6h16v12H4zM7 15V9l2.5 3L12 9v6M15 12l2 3 2-3M17 9v6" },
-  { id: "tables", accepts: "scan", icon: "M4 5h16v14H4zM4 10h16M4 15h16M10 5v14M15 5v14" },
-  { id: "images_compress", accepts: "image", multi: true, folders: true, icon: "M4 4h16v16H4zM9 9l-3 3M15 15l3-3M9 15l-3-3M15 9l3 3" },
-  { id: "info", accepts: "pdf", icon: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 11v6M12 7.5v.01" },
+  { id: "merge", accepts: "pdf", multi: true, order: true },
+  { id: "split", accepts: "pdf" },
+  { id: "pages", accepts: "pdf" },
+  { id: "compress", accepts: "pdf" },
+  { id: "password", accepts: "pdf" },
+  { id: "watermark", accepts: "pdf" },
+  { id: "images_pdf", accepts: "image", multi: true, order: true, folders: true },
+  { id: "office_pdf", accepts: "office" },
+  { id: "pdf_images", accepts: "pdf" },
+  { id: "markdown", accepts: "scan" },
+  { id: "tables", accepts: "scan" },
+  { id: "images_compress", accepts: "image", multi: true, folders: true },
+  { id: "info", accepts: "pdf" },
 ];
+
+// The workshop's side panel: what is done with pages, with the file, between formats, by reading, and the rest.
+const GROUPS = [["tl_g_pages", ["merge", "split", "pages"]], ["tl_g_file", ["compress", "watermark", "password", "info"]], ["tl_g_convert", ["images_pdf", "office_pdf", "pdf_images", "images_compress"]], ["tl_g_read", ["markdown", "tables"]]];
 
 const IMAGE_EXT = ["png", "jpg", "jpeg", "webp", "bmp", "gif", "tif", "tiff", "heic", "heif"];
 const OFFICE_EXT = ["docx", "doc", "odt", "rtf"];
@@ -94,43 +100,43 @@ function KafkaPdfEditor({ status, doc }) {
 
   return (
     <Section id="sec-printcraft" title={t("pc_title")} count={status?.tool_count}>
-      <div className="panel space-y-4">
-        <p className="help">{t("pc_intro")}</p>
+      <div className="space-y-3">
+        <p className="h-sub">{t("pc_intro")}</p>
         <div className="flex flex-wrap items-center gap-2">
-          <Chip className={available ? "chip-ok" : "chip-amber"}>{available ? `${status.engine} · ${status.tool_count} ${t("pc_tools")}` : t("pc_unavailable")}</Chip>
+          <Chip className={available ? "h-ins-ok" : "h-ins-on"}>{available ? `${status.engine}, ${status.tool_count} ${t("pc_tools")}` : t("pc_unavailable")}</Chip>
         </div>
-        {!available && <p className="help">{t("pc_setup")}</p>}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={t("pc_document")} hint={t("pc_document_hint")}><input className="field mono" value={docRef} onChange={(e) => setDocRef(e.target.value)} placeholder="d_…" /></Field>
-          <Field label={t("pc_page")}><input className="field num" type="number" min="1" value={page} onChange={(e) => setPage(e.target.value)} /></Field>
-          <Field label={t("pc_paragraph")}><input className="field num" type="number" min="1" value={paragraph} onChange={(e) => setParagraph(e.target.value)} /></Field>
-          <Field label={t("pc_replacement")} hint={t("pc_replacement_hint")}><input className="field" value={replacement} onChange={(e) => setReplacement(e.target.value)} /></Field>
-          <Field label={t("pc_insert_path")} hint={t("pc_insert_path_hint")}><input className="field mono" value={insertPath} onChange={(e) => setInsertPath(e.target.value)} placeholder="C:\\...\\insert.pdf" /></Field>
-          <Field label={t("pc_insert_at")}><input className="field num" type="number" min="1" value={insertAt} onChange={(e) => setInsertAt(e.target.value)} /></Field>
-          <Field label={t("pc_rotate_pages")} hint={t("pc_rotate_pages_hint")}><input className="field" value={rotatePages} onChange={(e) => setRotatePages(e.target.value)} placeholder="1,2" /></Field>
-          <Field label={t("pc_degrees")}><select className="field" value={degrees} onChange={(e) => setDegrees(e.target.value)}><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></Field>
+        {!available && <p className="h-sub">{t("pc_setup")}</p>}
+        <div className="k-campos">
+          <Field label={t("pc_document")} hint={t("pc_document_hint")}><input className="h-campo k-mono" value={docRef} onChange={(e) => setDocRef(e.target.value)} placeholder="d_…" /></Field>
+          <Field label={t("pc_page")}><input className="h-campo num" type="number" min="1" value={page} onChange={(e) => setPage(e.target.value)} /></Field>
+          <Field label={t("pc_paragraph")}><input className="h-campo num" type="number" min="1" value={paragraph} onChange={(e) => setParagraph(e.target.value)} /></Field>
+          <Field label={t("pc_replacement")} hint={t("pc_replacement_hint")}><input className="h-campo" value={replacement} onChange={(e) => setReplacement(e.target.value)} /></Field>
+          <Field label={t("pc_insert_path")} hint={t("pc_insert_path_hint")}><input className="h-campo k-mono" value={insertPath} onChange={(e) => setInsertPath(e.target.value)} placeholder="C:\\...\\insert.pdf" /></Field>
+          <Field label={t("pc_insert_at")}><input className="h-campo num" type="number" min="1" value={insertAt} onChange={(e) => setInsertAt(e.target.value)} /></Field>
+          <Field label={t("pc_rotate_pages")} hint={t("pc_rotate_pages_hint")}><input className="h-campo" value={rotatePages} onChange={(e) => setRotatePages(e.target.value)} placeholder="1,2" /></Field>
+          <Field label={t("pc_degrees")}><select className="h-sel" value={degrees} onChange={(e) => setDegrees(e.target.value)}><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></Field>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Busy type="button" className="btn btn-sm" busy={busy.inspect} onClick={inspect} disabled={!available || !docRef.trim()}>{t("pc_inspect")}</Busy>
-          <Busy type="button" className="btn btn-sm btn-primary" busy={busy.edit} onClick={edit} disabled={!available || !docRef.trim()}>{t("pc_run")}</Busy>
-          <Busy type="button" className="btn btn-sm" busy={busy.revisions} onClick={loadRevisions} disabled={!docRef.trim()}>{t("pc_revisions")}</Busy>
-          <Busy type="button" className="btn btn-sm" busy={busy.catalog} onClick={inspectCatalog}>{t("pc_catalog")}</Busy>
+          <Busy type="button" className="h-btn" busy={busy.inspect} onClick={inspect} disabled={!available || !docRef.trim()}>{t("pc_inspect")}</Busy>
+          <Busy type="button" className="h-btn h-btn-1" busy={busy.edit} onClick={edit} disabled={!available || !docRef.trim()}>{t("pc_run")}</Busy>
+          <Busy type="button" className="h-btn" busy={busy.revisions} onClick={loadRevisions} disabled={!docRef.trim()}>{t("pc_revisions")}</Busy>
+          <Busy type="button" className="h-btn" busy={busy.catalog} onClick={inspectCatalog}>{t("pc_catalog")}</Busy>
         </div>
         <ErrorBox error={error} />
-        {paragraphs && <pre className="panel panel-tight mono" style={{ maxHeight: 220, overflow: "auto", whiteSpace: "pre-wrap" }}>{JSON.stringify(paragraphs, null, 2)}</pre>}
-        {result?.artifacts?.map((item) => <div className="panel panel-tight flex flex-wrap items-center gap-2" key={item.artifact_id}>
-          <Chip>{item.artifact_id}</Chip><span className="help mono" style={{ overflowWrap: "anywhere" }}>{item.path}</span>
-          <a className="btn btn-sm" href={api.workshopFileUrl(item.path)}>{t("pc_download")}</a>
+        {paragraphs && <pre className="k-bloque k-junto k-mono" style={{ maxHeight: 220, overflow: "auto", whiteSpace: "pre-wrap" }}>{JSON.stringify(paragraphs, null, 2)}</pre>}
+        {result?.artifacts?.map((item) => <div className="k-bloque k-junto flex flex-wrap items-center gap-2" key={item.artifact_id}>
+          <Chip>{item.artifact_id}</Chip><span className="h-sub k-mono" style={{ overflowWrap: "anywhere" }}>{item.path}</span>
+          <a className="h-btn" href={api.workshopFileUrl(item.path)}>{t("pc_download")}</a>
         </div>)}
-        {revisions?.artifacts?.length > 0 && <ul className="space-y-2">{revisions.artifacts.map((item) => <li className="panel panel-tight flex flex-wrap items-center gap-2" key={item.artifact_id}>
-          <Chip>{item.artifact_id}</Chip><span className="help">{item.operation} · {item.created_ts ? new Date(item.created_ts * 1000).toLocaleString() : ""}</span>
-          <span className="help mono">{item.output_sha.slice(0, 16)}…</span><a className="btn btn-sm" href={api.workshopFileUrl(item.path)}>{t("pc_download")}</a>
+        {revisions?.artifacts?.length > 0 && <ul className="space-y-2">{revisions.artifacts.map((item) => <li className="k-bloque k-junto flex flex-wrap items-center gap-2" key={item.artifact_id}>
+          <Chip>{item.artifact_id}</Chip><span className="h-sub">{item.operation}, {item.created_ts ? new Date(item.created_ts * 1000).toLocaleString() : ""}</span>
+          <span className="h-sub k-mono">{item.output_sha.slice(0, 16)}…</span><a className="h-btn" href={api.workshopFileUrl(item.path)}>{t("pc_download")}</a>
         </li>)}</ul>}
         {catalog && <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2"><Chip>{catalog.count} {t("pc_tools")}</Chip><Field label={t("pc_filter")}><input className="field" value={filter} onChange={(e) => setFilter(e.target.value)} /></Field></div>
-          <div className="max-h-80 space-y-1 overflow-auto">{filtered.map((item) => <details className="panel panel-tight" key={item.name}>
-            <summary className="cursor-pointer font-semibold">{item.name}</summary><p className="help mt-1">{item.description}</p>
-            <pre className="mono mt-2 overflow-auto text-xs">{JSON.stringify(item.input_schema, null, 2)}</pre>
+          <div className="flex flex-wrap items-center justify-between gap-2"><Chip>{catalog.count} {t("pc_tools")}</Chip><Field label={t("pc_filter")}><input className="h-campo" value={filter} onChange={(e) => setFilter(e.target.value)} /></Field></div>
+          <div className="max-h-80 space-y-1 overflow-auto">{filtered.map((item) => <details className="k-bloque k-junto" key={item.name}>
+            <summary className="cursor-pointer font-semibold">{item.name}</summary><p className="h-sub mt-1">{item.description}</p>
+            <pre className="k-mono mt-2 overflow-auto text-xs">{JSON.stringify(item.input_schema, null, 2)}</pre>
           </details>)}</div>
         </div>}
       </div>
@@ -169,27 +175,35 @@ function TaxPack() {
     });
   };
   return (
-    <form className="panel space-y-3" onSubmit={go} noValidate aria-label={t("tx_pack_title")}>
-      <p className="help">{t("tx_pack_help")}</p>
+    <form className="space-y-3" onSubmit={go} noValidate aria-label={t("tx_pack_title")}>
+      <p className="h-sub">{t("tx_pack_help")}</p>
       <div className="flex flex-wrap items-end gap-3">
-        <Field label={t("tx_pack_year")} className="w-32"><input className="field num" type="number" min="2000" max="2100" value={year} onChange={(e) => setYear(e.target.value)} /></Field>
-        <label className="inline-flex items-center gap-2 help"><input type="checkbox" checked={zip} onChange={(e) => setZip(e.target.checked)} />{t("tx_pack_zip")}</label>
-        <Busy type="submit" className="btn btn-primary btn-sm" busy={busy.pack} disabled={!year}>{t("tx_pack_go")}</Busy>
+        <Field label={t("tx_pack_year")} className="w-32"><input className="h-campo num" type="number" min="2000" max="2100" value={year} onChange={(e) => setYear(e.target.value)} /></Field>
+        <label className="inline-flex items-center gap-2 h-sub"><input type="checkbox" className="h-cas" checked={zip} onChange={(e) => setZip(e.target.checked)} />{t("tx_pack_zip")}</label>
+        <Busy type="submit" className="h-btn h-btn-1" busy={busy.pack} disabled={!year}>{t("tx_pack_go")}</Busy>
       </div>
       <ErrorBox error={error} />
       {out && (
         <div className="space-y-1">
-          <div className="mono" style={{ overflowWrap: "anywhere" }}>{out.path}</div>
-          <div className="help">{t("tx_pack_docs", { n: out.documents ?? 0 })}{out.zip ? ` · ${out.zip}` : ""}</div>
-          {out.missing?.length > 0 && <div className="help">{t("tx_pack_missing")}: {out.missing.map((m) => m.label).join(", ")}</div>}
+          <div className="k-mono" style={{ overflowWrap: "anywhere" }}>{out.path}</div>
+          <div className="h-sub">{t("tx_pack_docs", { n: out.documents ?? 0 })}{out.zip ? `, ${out.zip}` : ""}</div>
+          {out.missing?.length > 0 && <div className="h-sub">{t("tx_pack_missing")}: {out.missing.map((m) => m.label).join(", ")}</div>}
         </div>
       )}
     </form>
   );
 }
 
+// The first page of a paper, or the picture itself, small.
+function FileThumb({ f }) {
+  const [failed, setFailed] = useState(false);
+  const src = f.kind === "doc" ? api.pageUrl(f.ref, 1) : f.kind === "upload" && IMAGE_EXT.includes(extOf(f.name)) ? api.workshopFileUrl(f.ref, true) : "";
+  if (!src || failed) return <Icon16 n="documento" />;
+  return <img className="k-papel" src={src} alt="" style={{ width: 34, height: 44, objectFit: "cover", objectPosition: "top" }} onError={() => setFailed(true)} />;
+}
+
 // ------------------------------------------------------------------ the file list
-function FilePicker({ op, files, setFiles, job, setJob, status, doc }) {
+function FilePicker({ op, setFiles, job, setJob, status }) {
   const { t, notify, toastError } = useApp();
   const [over, setOver] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -229,6 +243,35 @@ function FilePicker({ op, files, setFiles, job, setJob, status, doc }) {
     setPath("");
   };
 
+  return (
+    <div className="space-y-3">
+      <div
+        className={`tl-drop ${over ? " tl-drop-over" : ""}`}
+        data-own-drop="1"
+        onDragEnter={(e) => { e.preventDefault(); setOver(true); }}
+        onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => { e.preventDefault(); setOver(false); addFiles(e.dataTransfer.files); }}
+      >
+                <span className="h-crece">{t("tl_drop_hint")}</span>
+        <input ref={input} type="file" hidden multiple={!!op.multi} accept={accept} onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+        <Busy className="h-btn" busy={uploading} onClick={() => input.current?.click()}>{uploading ? t("tl_uploading") : t("tl_choose")}</Busy>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <input className="h-campo" value={path} aria-label={t("tl_path")} title={t("tl_path_hint")} placeholder={op.accepts === "image" ? t("tl_path_ph_images") : t("tl_path_ph")}
+          onChange={(e) => setPath(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addPath(); } }} />
+        <button type="button" className="h-btn" onClick={addPath} disabled={!path.trim()}><Icon16 n="mas" size={14} />{t("tl_add")}</button>
+      </div>
+
+
+    </div>
+  );
+}
+
+// What goes into the operation, in its order.
+function FileList({ op, files, setFiles }) {
+  const { t } = useApp();
   const move = (i, d) => setFiles((list) => {
     const next = list.slice();
     const j = i + d;
@@ -239,70 +282,75 @@ function FilePicker({ op, files, setFiles, job, setJob, status, doc }) {
   const remove = (i) => setFiles((list) => list.filter((_, k) => k !== i));
   const patch = (i, values) => setFiles((list) => list.map((f, k) => (k === i ? { ...f, ...values } : f)));
 
+  if (!files.length) return <p className="k-t3">{t(op.id === "merge" ? "tl_need_two" : "tl_need_file")}</p>;
   return (
-    <div className="space-y-3">
-      <div
-        className={`tl-drop${over ? " tl-drop-over" : ""}`}
-        data-own-drop="1"
-        onDragEnter={(e) => { e.preventDefault(); setOver(true); }}
-        onDragOver={(e) => { e.preventDefault(); setOver(true); }}
-        onDragLeave={() => setOver(false)}
-        onDrop={(e) => { e.preventDefault(); setOver(false); addFiles(e.dataTransfer.files); }}
-      >
-        <Icon d={ICONS.upload} size={22} />
-        <p className="help" style={{ margin: 0, maxWidth: 480 }}>{t("tl_drop_hint")}</p>
-        <input ref={input} type="file" hidden multiple={!!op.multi} accept={accept} onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
-        <Busy className="btn btn-sm btn-primary" busy={uploading} onClick={() => input.current?.click()}>{uploading ? t("tl_uploading") : t("tl_choose")}</Busy>
-      </div>
 
-      <div className="flex flex-wrap items-end gap-2">
-        <Field label={t("tl_path")} className="min-w-0 flex-1" hint={t("tl_path_hint")}>
-          <input className="field mono" value={path} placeholder={op.accepts === "image" ? t("tl_path_ph_images") : t("tl_path_ph")}
-            onChange={(e) => setPath(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addPath(); } }} />
-        </Field>
-        <button type="button" className="btn btn-sm" onClick={addPath} disabled={!path.trim()}><Icon d={ICONS.plus} size={13} />{t("tl_add")}</button>
-      </div>
-
-      {doc && !files.some((f) => f.ref === doc.id) && (op.accepts === "pdf" || op.accepts === "scan") && (
-        <button type="button" className="btn btn-sm" onClick={() => put([{ ref: doc.id, name: doc.title || doc.id, kind: "doc", ranges: "" }])}><Icon d={ICONS.doc} size={13} />{t("tl_pre_doc", { name: doc.title || doc.id })}</button>
-      )}
-
-      {files.length === 0 ? <p className="help">{t("tl_no_files")}</p> : (
-        <ul className="space-y-1.5" aria-label={t("tl_files")}>
+    <ul className="space-y-1.5" aria-label={t("tl_files")}>
           {files.map((f, i) => (
-            <li key={f.ref} className="panel panel-tight tl-file">
-              <div className="flex flex-wrap items-center gap-2">
-                <Icon d={f.kind === "doc" ? ICONS.doc : ICONS.folder} size={14} />
-                <span className="trunc font-semibold" style={{ flex: "1 1 160px" }} title={f.ref}>{f.name}</span>
+            <li key={f.ref} className="k-junto tl-file">
+              <div className="flex items-center gap-2">
+                <FileThumb f={f} />
+                <span className="h-crece k-corta" title={f.ref}>{f.name}</span>
                 {f.kind === "doc" && <Chip>{t("tl_doc")}</Chip>}
-                {f.size_text && <span className="help num">{f.size_text}</span>}
-                {f.pages ? <span className="help num">{t("tl_pages_n", { n: f.pages })}</span> : null}
-                {f.encrypted && <Chip className="chip-amber">{t("tl_encrypted")}</Chip>}
-                {f.damaged && <Chip className="chip-danger">{t("tl_damaged")}</Chip>}
+                {f.size_text && <span className="h-sub num">{f.size_text}</span>}
+                {f.pages ? <span className="h-sub num">{t("tl_pages_n", { n: f.pages })}</span> : null}
+                {f.encrypted && <Chip className="h-ins-on">{t("tl_encrypted")}</Chip>}
+                {f.damaged && <Chip className="h-ins-x">{t("tl_damaged")}</Chip>}
                 {op.order && files.length > 1 && (
                   <>
-                    <button type="button" className="btn btn-sm" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t("tl_move_up")} title={t("tl_move_up")}><Icon d={ICONS.up} size={13} /></button>
-                    <button type="button" className="btn btn-sm" disabled={i === files.length - 1} onClick={() => move(i, 1)} aria-label={t("tl_move_down")} title={t("tl_move_down")}><Icon d={ICONS.down} size={13} /></button>
+                    <button type="button" className="h-btn" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t("tl_move_up")} title={t("tl_move_up")}><Icon16 n="subir" size={14} /></button>
+                    <button type="button" className="h-btn" disabled={i === files.length - 1} onClick={() => move(i, 1)} aria-label={t("tl_move_down")} title={t("tl_move_down")}><Icon16 n="abajo" size={14} /></button>
                   </>
                 )}
-                <button type="button" className="btn btn-sm" onClick={() => remove(i)} aria-label={t("delete")} title={t("delete")}><Icon d={ICONS.x} size={13} /></button>
+                <button type="button" className="h-btn" onClick={() => remove(i)} aria-label={t("delete")} title={t("delete")}><Icon16 n="x" size={14} /></button>
               </div>
               {op.id === "merge" && (
-                <input className="field mono mt-1.5" value={f.ranges} placeholder={t("tl_file_pages")} aria-label={`${t("tl_file_pages")}: ${f.name}`} onChange={(e) => patch(i, { ranges: e.target.value })} />
+                <input className="h-campo k-mono mt-1.5" value={f.ranges} placeholder={t("tl_file_pages")} aria-label={`${t("tl_file_pages")}: ${f.name}`} onChange={(e) => patch(i, { ranges: e.target.value })} />
               )}
             </li>
           ))}
         </ul>
-      )}
-    </div>
   );
+}
+
+// The papers already filed that this operation can take, to pick with one click.
+function Shelf({ op, files, setFiles, title }) {
+  const { t, version } = useApp();
+  const [text, setText] = useState("");
+  const { data } = useLoad(() => api.call("docs_list", { text: text.trim(), limit: 60 }), [text, version]);
+  if (op.accepts !== "pdf" && op.accepts !== "scan") return null;
+  const docs = (data?.documents || []).filter((d) => d.mime === "application/pdf" || (op.accepts === "scan" && /^image\//.test(d.mime || "")));
+  if (!docs.length && !text) return null;
+  const pick = (d) => setFiles((list) => {
+    if (list.some((f) => f.ref === d.id)) return list.filter((f) => f.ref !== d.id);
+    const one = { ref: d.id, name: plainTitle(d.title), kind: "doc", ranges: "" };
+    return op.multi ? [...list, one] : [one];
+  });
+  return (
+    <section className="k-parte" aria-label={title}>
+      <header><h3>{title}</h3><input className="h-campo" style={{ maxWidth: 220 }} type="search" value={text} placeholder={t("search_paper")} aria-label={t("search_paper")} onChange={(e) => setText(e.target.value)} /></header>
+      <div className="k-balda">
+        {docs.map((d) => (
+          <button key={d.id} type="button" className="h-cosa" aria-selected={files.some((f) => f.ref === d.id)} aria-pressed={files.some((f) => f.ref === d.id)} title={plainTitle(d.title)} onClick={() => pick(d)}
+            data-hoard-thing={`hoard://kafka/document/${d.id}`} data-hoard-type="document" data-hoard-title={plainTitle(d.title)}>
+            <span className="k-papel block"><ShelfPage id={d.id} /></span><b>{plainTitle(d.title)}</b>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ShelfPage({ id }) {
+  const [failed, setFailed] = useState(false);
+  return failed ? <span className="k-sin-hoja"><Icon16 n="documento" size={22} /></span> : <img src={api.pageUrl(id, 1)} alt="" loading="lazy" onError={() => setFailed(true)} />;
 }
 
 // ------------------------------------------------------------------ options of each operation
 function Select({ value, onChange, options, label, hint }) {
   return (
     <Field label={label} hint={hint}>
-      <select className="field" value={value} onChange={(e) => onChange(e.target.value)}>
+      <select className="h-sel" value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
     </Field>
@@ -312,17 +360,14 @@ function Select({ value, onChange, options, label, hint }) {
 function Text({ value, onChange, label, hint, type = "text", ...rest }) {
   return (
     <Field label={label} hint={hint}>
-      <input className="field" type={type} value={value} onChange={(e) => onChange(e.target.value)} {...rest} />
+      <input className="h-campo" type={type} value={value} onChange={(e) => onChange(e.target.value)} {...rest} />
     </Field>
   );
 }
 
 function Check({ checked, onChange, label, hint }) {
   return (
-    <div className="flex items-start gap-3">
-      <Switch checked={checked} onChange={onChange} label={label} />
-      <div><div className="font-semibold">{label}</div>{hint && <div className="help">{hint}</div>}</div>
-    </div>
+    <Field label={label} hint={hint}><Switch checked={checked} onChange={onChange} label={label} /></Field>
   );
 }
 
@@ -331,16 +376,16 @@ function Options({ op, o, set, status }) {
   switch (op.id) {
     case "split":
       return (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="k-campos">
           <Select label={t("tl_split_mode")} value={o.split_mode} onChange={(v) => set("split_mode", v)}
             options={[["pages", t("tl_split_pages")], ["ranges", t("tl_split_ranges")], ["every", t("tl_split_every")]]} />
-          {o.split_mode === "ranges" && <Text label={t("tl_ranges")} hint={t("tl_ranges_hint")} className="mono" value={o.split_ranges} placeholder="1-3,4-6,7-" onChange={(v) => set("split_ranges", v)} />}
+          {o.split_mode === "ranges" && <Text label={t("tl_ranges")} hint={t("tl_ranges_hint")} className="k-mono" value={o.split_ranges} placeholder="1-3,4-6,7-" onChange={(v) => set("split_ranges", v)} />}
           {o.split_mode === "every" && <Text label={t("tl_every_n")} type="number" min="1" value={o.split_every} onChange={(v) => set("split_every", v)} />}
         </div>
       );
     case "pages":
       return (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="k-campos">
           <Select label={t("tl_action")} value={o.pg_action} onChange={(v) => set("pg_action", v)}
             options={[["extract", t("tl_act_extract")], ["delete", t("tl_act_delete")], ["rotate", t("tl_act_rotate")], ["reorder", t("tl_act_reorder")]]} />
           {o.pg_action === "rotate" && (
@@ -356,12 +401,12 @@ function Options({ op, o, set, status }) {
     case "compress":
       return (
         <div className="space-y-2">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="k-campos">
             <Select label={t("tl_preset")} value={o.preset} onChange={(v) => set("preset", v)}
               options={[["screen", t("tl_preset_screen")], ["ebook", t("tl_preset_ebook")], ["printer", t("tl_preset_printer")], ["prepress", t("tl_preset_prepress")]]} />
             <Text label={t("tl_target")} hint={t("tl_target_hint")} type="number" min="0" step="0.1" value={o.target} onChange={(v) => set("target", v)} />
           </div>
-          {status && <p className="help">{status.ghostscript ? t("tl_engine_gs") : t("tl_engine_builtin")}</p>}
+          {status && <p className="h-sub">{status.ghostscript ? t("tl_engine_gs") : t("tl_engine_builtin")}</p>}
         </div>
       );
     case "password":
@@ -370,13 +415,13 @@ function Options({ op, o, set, status }) {
           <Select label={t("tl_action")} value={o.pw_mode} onChange={(v) => set("pw_mode", v)} options={[["protect", t("tl_mode_protect")], ["unprotect", t("tl_mode_unprotect")]]} />
           {o.pw_mode === "protect" ? (
             <>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="k-campos">
                 <Text label={t("tl_password")} hint={t("tl_password_set_hint")} type="password" autoComplete="new-password" value={o.pw_new} onChange={(v) => set("pw_new", v)} />
                 <Text label={t("tl_owner_password")} type="password" autoComplete="new-password" value={o.pw_owner} onChange={(v) => set("pw_owner", v)} />
               </div>
               <div className="space-y-1.5">
-                <span className="label">{t("tl_allow")}</span>
-                <div className="flex flex-wrap gap-x-6 gap-y-2">
+                <span className="k-et">{t("tl_allow")}</span>
+                <div >
                   <Check checked={o.allow_print} onChange={(v) => set("allow_print", v)} label={t("tl_allow_print")} />
                   <Check checked={o.allow_copy} onChange={(v) => set("allow_copy", v)} label={t("tl_allow_copy")} />
                   <Check checked={o.allow_modify} onChange={(v) => set("allow_modify", v)} label={t("tl_allow_modify")} />
@@ -390,10 +435,10 @@ function Options({ op, o, set, status }) {
       );
     case "watermark":
       return (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="k-campos">
           <Text label={t("tl_wm_text")} className="sm:col-span-2" value={o.wm_text} placeholder="CONFIDENCIAL" maxLength={200} onChange={(v) => set("wm_text", v)} />
           <Field label={t("tl_wm_opacity", { n: o.wm_opacity })}>
-            <input className="field" type="range" min="2" max="100" value={o.wm_opacity} onChange={(e) => set("wm_opacity", Number(e.target.value))} />
+            <input className="h-campo" type="range" min="2" max="100" value={o.wm_opacity} onChange={(e) => set("wm_opacity", Number(e.target.value))} />
           </Field>
           <Text label={t("tl_wm_angle")} type="number" min="-360" max="360" value={o.wm_angle} onChange={(v) => set("wm_angle", v)} />
           <Text label={t("tl_wm_size")} type="number" min="6" max="400" value={o.wm_size} onChange={(v) => set("wm_size", v)} />
@@ -403,7 +448,7 @@ function Options({ op, o, set, status }) {
       );
     case "images_pdf":
       return (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="k-campos">
           <Select label={t("tl_page_size")} value={o.page_size} onChange={(v) => set("page_size", v)} options={[["A4", t("tl_size_a4")], ["Letter", t("tl_size_letter")], ["fit", t("tl_size_fit")]]} />
           <Text label={t("tl_margin")} type="number" min="0" max="100" value={o.margin} onChange={(v) => set("margin", v)} />
           <Select label={t("tl_orientation")} value={o.orientation} onChange={(v) => set("orientation", v)} options={[["auto", t("tl_or_auto")], ["portrait", t("tl_or_portrait")], ["landscape", t("tl_or_landscape")]]} />
@@ -412,17 +457,17 @@ function Options({ op, o, set, status }) {
     case "office_pdf":
       return (
         <div className="space-y-2">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="k-campos">
             <Select label={t("tl_engine")} value={o.engine} onChange={(v) => set("engine", v)} options={[["auto", t("tl_eng_auto")], ["word", t("tl_eng_word")], ["libreoffice", t("tl_eng_lo")]]} />
           </div>
           {status && (status.word || status.libreoffice
-            ? <p className="help">{t("tl_office_found", { name: status.word ? t("tl_eng_word") : t("tl_eng_lo") })}</p>
-            : <div className="banner banner-warn">{t("tl_no_office")}</div>)}
+            ? <p className="h-sub">{t("tl_office_found", { name: status.word ? t("tl_eng_word") : t("tl_eng_lo") })}</p>
+            : <div className="h-aviso">{t("tl_no_office")}</div>)}
         </div>
       );
     case "pdf_images":
       return (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="k-campos">
           <Select label={t("tl_format")} value={o.fmt} onChange={(v) => set("fmt", v)} options={[["png", "PNG"], ["jpg", "JPG"]]} />
           <Text label={t("tl_dpi")} type="number" min="36" max="600" value={o.dpi} onChange={(v) => set("dpi", v)} />
           {o.fmt === "jpg" && <Text label="JPEG %" type="number" min="10" max="100" value={o.quality} onChange={(v) => set("quality", v)} />}
@@ -432,7 +477,7 @@ function Options({ op, o, set, status }) {
     case "markdown":
       return (
         <div className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="k-campos">
             <Select label={t("tl_read_mode")} value={o.md_mode} onChange={(v) => set("md_mode", v)} options={[["auto", t("tl_mode_auto")], ["ocr", t("tl_mode_ocr")]]} />
             <Select label={t("tl_tables_as")} value={o.md_tables} onChange={(v) => set("md_tables", v)} options={[["markdown", t("tl_tables_md")], ["html", t("tl_tables_html")]]} />
             <Text label={t("tl_file_pages")} hint={t("tl_pages_hint")} value={o.md_pages} onChange={(v) => set("md_pages", v)} />
@@ -445,7 +490,7 @@ function Options({ op, o, set, status }) {
       );
     case "tables":
       return (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="k-campos">
           <Select label={t("tl_table_format")} value={o.tb_format} onChange={(v) => set("tb_format", v)} options={[["xlsx", t("tl_fmt_xlsx")], ["csv", t("tl_fmt_csv")]]} />
           <Select label={t("tl_read_mode")} value={o.tb_mode} onChange={(v) => set("tb_mode", v)} options={[["auto", t("tl_mode_auto")], ["ocr", t("tl_mode_ocr")]]} />
           <Text label={t("tl_file_pages")} hint={t("tl_pages_hint")} value={o.tb_pages} onChange={(v) => set("tb_pages", v)} />
@@ -454,7 +499,7 @@ function Options({ op, o, set, status }) {
     case "images_compress":
       return (
         <div className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="k-campos">
             <Text label={t("tl_limit")} type="number" min="0" step="any" value={o.limit} onChange={(v) => set("limit", v)} />
             <Select label={t("tl_unit")} value={o.unit} onChange={(v) => set("unit", v)} options={[["MB", "MB"], ["KB", "KB"]]} />
           </div>
@@ -543,15 +588,15 @@ function Output({ out }) {
     changed();
   });
   return (
-    <li className="panel panel-tight">
+    <li className="k-bloque k-junto">
       <div className="flex flex-wrap items-center gap-2">
-        <Icon d={ICONS.doc} size={14} />
-        <span className="trunc font-semibold" style={{ flex: "1 1 160px" }} title={out.path}>{out.name}</span>
-        <span className="help num">{out.size_text}</span>
-        {out.pages ? <span className="help num">{t("tl_pages_n", { n: out.pages })}</span> : null}
-        <a className="btn btn-sm btn-primary" href={api.workshopFileUrl(out.path)} download={out.name}><Icon d={ICONS.down} size={13} />{t("tl_download")}</a>
-        {isPdf && !filed && <Busy className="btn btn-sm" busy={busy.file} onClick={file}>{t("tl_file_it")}</Busy>}
-        {filed && <a className="btn btn-sm" href={`#/documentos/${filed.id}`}><Chip className="chip-ok">{filed.duplicate ? t("tl_filed_dup") : t("tl_filed")}</Chip>{t("tl_open_doc")}</a>}
+        <Icon16 n="documento" size={14} />
+        <span className="h-crece k-corta" title={out.path}>{out.name}</span>
+        <span className="h-sub num">{out.size_text}</span>
+        {out.pages ? <span className="h-sub num">{t("tl_pages_n", { n: out.pages })}</span> : null}
+        <a className="h-btn h-btn-1" href={api.workshopFileUrl(out.path)} download={out.name}>{t("tl_download")}</a>
+        {isPdf && !filed && <Busy className="h-btn" busy={busy.file} onClick={file}>{t("tl_file_it")}</Busy>}
+        {filed && <a className="h-btn" href={`#/documentos/${filed.id}`}><Chip className="h-ins-ok">{filed.duplicate ? t("tl_filed_dup") : t("tl_filed")}</Chip>{t("tl_open_doc")}</a>}
       </div>
     </li>
   );
@@ -568,27 +613,27 @@ function Result({ result }) {
   const imgs = result.operation === "images_compress";
   const failedItems = (result.items || []).filter((i) => i.status === "failed");
   return (
-    <section className="panel space-y-3" aria-label={t("tl_result")} aria-live="polite">
+    <section className="space-y-3" aria-label={t("tl_result")} aria-live="polite">
       <div className="flex flex-wrap items-center gap-2">
         <h2>{t("tl_result")}</h2>
         {result.pages ? <Chip>{t("tl_pages_result", { n: result.pages })}</Chip> : null}
         {before !== undefined && after !== undefined && (
-          <span className="help num">{t("tl_before")}: {result.size_before_text} → {t("tl_after")}: {result.size_after_text}</span>
+          <span className="h-sub num">{t("tl_before")}: {result.size_before_text} → {t("tl_after")}: {result.size_after_text}</span>
         )}
-        {pct !== null && <Chip className="chip-ok">{t("tl_saved_pct", { pct })}</Chip>}
+        {pct !== null && <Chip className="h-ins-ok">{t("tl_saved_pct", { pct })}</Chip>}
       </div>
       {imgs && <p>{t("tl_img_summary", { ok: result.compressed, skipped: result.skipped, failed: result.failed, saved: result.saved_text })}</p>}
-      {imgs && result.partial && <div className="banner banner-warn">{t("tl_partial", { n: result.pending })}</div>}
+      {imgs && result.partial && <div className="h-aviso">{t("tl_partial", { n: result.pending })}</div>}
       {shown.length > 0 && <ul className="space-y-1.5">{shown.map((o) => <Output key={o.path} out={o} />)}</ul>}
-      {outs.length > shown.length && <p className="help">{t("tl_outputs_more", { n: outs.length - shown.length })}</p>}
-      {folder && <p className="help">{t("tl_saved_in")}: <span className="mono">{folder}</span></p>}
+      {outs.length > shown.length && <p className="h-sub">{t("tl_outputs_more", { n: outs.length - shown.length })}</p>}
+      {folder && <p className="h-sub">{t("tl_saved_in")}: <span className="k-mono">{folder}</span></p>}
       {failedItems.length > 0 && (
         <details>
           <summary className="font-semibold">{t("tl_item_failed")} <Chip>{failedItems.length}</Chip></summary>
-          <ul className="help mt-2 space-y-1 pl-4">{failedItems.slice(0, 40).map((i, k) => <li key={k} style={{ overflowWrap: "anywhere" }}>{i.source}: {i.reason}</li>)}</ul>
+          <ul className="h-sub mt-2 space-y-1 pl-4">{failedItems.slice(0, 40).map((i, k) => <li key={k} style={{ overflowWrap: "anywhere" }}>{i.source}: {i.reason}</li>)}</ul>
         </details>
       )}
-      {(result.notes || []).map((n, i) => <p key={i} className="help">{n}</p>)}
+      {(result.notes || []).map((n, i) => <p key={i} className="h-sub">{n}</p>)}
     </section>
   );
 }
@@ -600,25 +645,25 @@ function Info({ info, onSave, busy }) {
   const [draft, setDraft] = useState({ title: meta.title || "", author: meta.author || "", subject: meta.subject || "", keywords: meta.keywords || "" });
   const changedKeys = ["title", "author", "subject", "keywords"].filter((k) => draft[k] !== (meta[k] || ""));
   return (
-    <section className="panel space-y-3" aria-label={t("op_info")}>
-      {info.locked ? <div className="banner banner-warn">{t("tl_locked")}</div> : (
+    <section className="space-y-3" aria-label={t("op_info")}>
+      {info.locked ? <div className="h-aviso">{t("tl_locked")}</div> : (
         <>
           <dl className="tl-facts">
             <div><dt>{t("tl_info_pages")}</dt><dd className="num">{info.pages}</dd></div>
             <div><dt>{t("tl_info_size")}</dt><dd className="num">{info.size_text}</dd></div>
             <div><dt>{t("tl_info_text")}</dt><dd>{info.scanned ? t("tl_scanned") : t("tl_has_text")}</dd></div>
             {info.encrypted && <div><dt>{t("tl_encrypted")}</dt><dd>AES</dd></div>}
-            <div className="tl-facts-wide"><dt>{t("tl_info_sizes")}</dt><dd>{(info.page_sizes || []).map((s) => `${s.pages}: ${s.name || ""} ${s.width_mm}×${s.height_mm} mm`.replace("  ", " ")).join(" · ")}</dd></div>
+            <div className="tl-facts-wide"><dt>{t("tl_info_sizes")}</dt><dd>{(info.page_sizes || []).map((s) => `${s.pages}: ${s.name || ""} ${s.width_mm}×${s.height_mm} mm`.replace("  ", " ")).join(", ")}</dd></div>
           </dl>
-          {(info.notes || []).map((n, i) => <p key={i} className="help">{n}</p>)}
-          <div className="grid gap-3 sm:grid-cols-2">
+          {(info.notes || []).map((n, i) => <p key={i} className="h-sub">{n}</p>)}
+          <div className="k-campos">
             <Text label={t("tl_meta_title")} value={draft.title} onChange={(v) => setDraft({ ...draft, title: v })} />
             <Text label={t("tl_meta_author")} value={draft.author} onChange={(v) => setDraft({ ...draft, author: v })} />
             <Text label={t("tl_meta_subject")} value={draft.subject} onChange={(v) => setDraft({ ...draft, subject: v })} />
             <Text label={t("tl_meta_keywords")} value={draft.keywords} onChange={(v) => setDraft({ ...draft, keywords: v })} />
           </div>
-          <p className="help">{t("tl_meta_hint")}</p>
-          <Busy className="btn btn-sm btn-primary" busy={busy} disabled={!changedKeys.length} onClick={() => onSave(Object.fromEntries(changedKeys.map((k) => [k, draft[k]])))}>{t("tl_meta_save")}</Busy>
+          <p className="h-sub">{t("tl_meta_hint")}</p>
+          <Busy className="h-btn h-btn-1" busy={busy} disabled={!changedKeys.length} onClick={() => onSave(Object.fromEntries(changedKeys.map((k) => [k, draft[k]])))}>{t("tl_meta_save")}</Busy>
         </>
       )}
     </section>
@@ -630,7 +675,7 @@ export default function Taller({ query }) {
   const { t, notify } = useApp();
   const [busy, run] = useBusy();
   const status = useLoad(() => api.workshopStatus(), []);
-  const [opId, setOpId] = useState(query?.get("op") || null);
+  const [opId, setOpId] = useState("");
   const [files, setFiles] = useState([]);
   const [job, setJob] = useState("");
   const [o, setO] = useState(DEFAULTS);
@@ -643,7 +688,9 @@ export default function Taller({ query }) {
   const [progress, setProgress] = useState(null);
   const docId = query?.get("doc") || "";
 
-  const op = OPS.find((x) => x.id === opId) || null;
+  const op = OPS.find((x) => x.id === opId) || OPS[0];
+  const asked = query?.get("op") || (docId ? "pages" : "merge");
+  const askedDocs = query?.get("docs") || "";
   const set = (key, value) => setO((v) => ({ ...v, [key]: value }));
 
   // A document opened from its detail page: offered as the first file of any PDF operation.
@@ -669,6 +716,17 @@ export default function Taller({ query }) {
       return next.multi ? withDoc : withDoc.slice(0, 1);
     });
   };
+
+  useEffect(() => { if (asked === "edit" || asked === "tax") setOpId(asked); else choose(OPS.find((x) => x.id === asked) || OPS[0]); }, [asked, doc?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Several papers chosen in the list arrive together.
+  useEffect(() => {
+    const ids = askedDocs.split(",").filter(Boolean);
+    if (!ids.length) return;
+    api.call("docs_list", { doc_ids: ids }).then((r) => {
+      const name = new Map(r.documents.map((d) => [d.id, d.title]));
+      setFiles(ids.map((id) => ({ ref: id, name: name.get(id) || id, kind: "doc", ranges: "" })));
+    }).catch(() => {});
+  }, [askedDocs]);
 
   const call = async (tool, args) => {
     try {
@@ -714,63 +772,45 @@ export default function Taller({ query }) {
 
   const showPassword = needPw || files.some((f) => f.encrypted);
 
-  if (!op) {
-    return (
-      <div className="space-y-5">
-        <header>
-          <h1>{t("nav_workshop")}</h1>
-          <p className="help">{t("workshop_intro")}</p>
-        </header>
-        {doc && <div className="banner banner-info">{t("tl_pre_doc", { name: doc.title })}</div>}
-        <KafkaPdfEditor status={status.data?.printcraft} doc={doc} />
-        <Section id="sec-tools" title={t("tl_all_tools")}>
-          <div className="tl-grid">
-            {OPS.map((x) => (
-              <button type="button" key={x.id} className="tl-tile" onClick={() => choose(x)}>
-                <span className="tl-tile-icon"><Icon d={x.icon} size={22} /></span>
-                <span className="font-semibold">{t(`op_${x.id}`)}</span>
-                <span className="help">{t(`op_${x.id}_d`)}</span>
-              </button>
-            ))}
-          </div>
-        </Section>
-        <Section id="sec-taxpack" title={t("tx_pack_title")}><TaxPack /></Section>
-      </div>
-    );
-  }
-
+  const opened = opId === "edit" || opId === "tax" ? opId : "";
+  const go = (id) => { window.location.hash = `#/taller?${new URLSearchParams({ op: id, ...(docId ? { doc: docId } : {}) })}`; };
+  const side = (
+    <>
+      {GROUPS.map(([name, ids]) => <SideGroup key={name} title={t(name)}>{ids.map((id) => <SideRow key={id} onClick={() => go(id)} here={opId === id}>{t(`op_${id}`)}</SideRow>)}</SideGroup>)}
+      <SideGroup title={t("tl_g_more")}><SideRow onClick={() => go("edit")} here={opId === "edit"}>{t("pc_title")}</SideRow><SideRow onClick={() => go("tax")} here={opId === "tax"}>{t("tx_pack_title")}</SideRow></SideGroup>
+    </>
+  );
+  if (opened) return (
+    <Frame title={t(opened === "tax" ? "tx_pack_title" : "pc_title")} side={side}>
+      <div className="k-hoja"><h1>{t(opened === "tax" ? "tx_pack_title" : "pc_title")}</h1>{opened === "tax" ? <TaxPack /> : <KafkaPdfEditor status={status.data?.printcraft} doc={doc} />}</div>
+    </Frame>
+  );
   const isInfo = op.id === "info";
+  const options = !isInfo && op.id !== "merge";
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="btn btn-sm" onClick={() => { setOpId(null); setResult(null); setInfo(null); setError(null); }}><Icon d={ICONS.back} size={13} />{t("nav_workshop")}</button>
-      </div>
-      <header>
-        <h1>{t(`op_${op.id}`)}</h1>
-        <p className="help">{t(`op_${op.id}_d`)}</p>
-      </header>
-      <form className="space-y-5" onSubmit={submit} noValidate>
-        <Section id="sec-files" title={t("tl_files")} count={files.length}>
-          <FilePicker op={op} files={files} setFiles={setFiles} job={job} setJob={setJob} status={status.data} doc={doc} />
-        </Section>
-        {(showPassword && op.accepts === "pdf") && (
-          <div className="panel">
-            <Text label={t("tl_src_password")} hint={t("tl_src_password_hint")} type="password" autoComplete="off" value={password} onChange={setPassword} />
-          </div>
-        )}
-        {!isInfo && op.id !== "merge" && (
-          <Section id="sec-options" title={t("tl_options")}>
-            <div className="panel"><Options op={op} o={o} set={set} status={status.data} /></div>
-          </Section>
-        )}
-        <ErrorBox error={error} />
-        <div className="flex flex-wrap items-center gap-2">
-          <Busy type="submit" className="btn btn-primary" busy={busy.go}>{isInfo ? t("tl_show_info") : t("tl_run")}</Busy>
-          {progress !== null && <span className="help num" aria-live="polite">{t("tl_running", { pct: progress })}</span>}
+    <Frame title={t(`op_${op.id}`)} side={side} className="k-taller" inspectorLabel={t("tl_options")} inspector={
+      <form className="contents" onSubmit={submit} noValidate>
+        <div className="k-insp-cab"><h2>{t(`op_${op.id}`)}</h2></div>
+        <div className="h-rueda"><div className="k-insp">
+          <FileList op={op} files={files} setFiles={setFiles} />
+          {options && <Options op={op} o={o} set={set} status={status.data} />}
+          {showPassword && op.accepts === "pdf" && <Text label={t("tl_src_password")} hint={t("tl_src_password_hint")} type="password" autoComplete="off" value={password} onChange={setPassword} />}
+        </div></div>
+        <div className="k-pie">
+          <span className="h-crece k-t2" aria-live="polite">{progress !== null ? t("tl_running", { pct: progress }) : ""}</span>
+          <Busy type="submit" className="h-btn h-btn-1" busy={busy.go} disabled={files.length < (op.id === "merge" ? 2 : 1)}>{t(busy.go ? "tl_working" : isInfo ? "tl_show_info" : `tl_do_${op.id}`)}</Busy>
         </div>
+        {progress !== null && <div className="h-prog" style={{ "--v": progress / 100 }} />}
       </form>
-      {info && <Info key={`${info.file}-${info.size}`} info={info} onSave={saveMeta} busy={busy.meta} />}
-      {result && <Result result={result} />}
-    </div>
+    }>
+      <h1 className="k-sr">{t(`op_${op.id}`)}</h1>
+      <div className="k-hoja">
+        <FilePicker op={op} setFiles={setFiles} job={job} setJob={setJob} status={status.data} />
+        <ErrorBox error={error} />
+        {info && <Info key={`${info.file}-${info.size}`} info={info} onSave={saveMeta} busy={busy.meta} />}
+        {result && <Result result={result} />}
+        <Shelf op={op} files={files} setFiles={setFiles} title={t("nav_papers")} />
+      </div>
+    </Frame>
   );
 }

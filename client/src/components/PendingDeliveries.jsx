@@ -38,21 +38,21 @@ export default function PendingDeliveries() {
     <section className="space-y-2" aria-label={copy.title} ref={root}>
       <header className="flex flex-wrap items-baseline gap-2">
         <h2>{copy.title}</h2>
-        {!error && data?.items.length > 1 && <Busy className="btn btn-sm" busy={busy.all}
+        {!error && data?.items.length > 1 && <Busy className="h-btn" busy={busy.all}
           disabled={Object.values(busy).some(Boolean)} onClick={retryAll}>{copy.retryAll}</Busy>}
       </header>
-      {!data && !error && <p className="help" role="status">{copy.loading}</p>}
-      {error && <div className="space-y-2"><ErrorBox error={error} /><button className="btn btn-sm" type="button" onClick={reload}>{t("retry")}</button></div>}
+      {!data && !error && <p className="h-sub" role="status">{copy.loading}</p>}
+      {error && <div className="space-y-2"><ErrorBox error={error} /><button className="h-btn" type="button" onClick={reload}>{t("retry")}</button></div>}
       {!error && data && !data.items.length && <Empty>{copy.empty}</Empty>}
       {!error && data?.items.map((item) => (
-        <article className="panel panel-tight space-y-2" key={item.id}>
+        <article className="k-bloque k-junto space-y-2" key={item.id}>
           <div className="flex flex-wrap items-baseline gap-2">
             <h3 className="min-w-0 wrap-anywhere"><RefLink reference={item.document}>{item.title}</RefLink></h3>
-            <span className="chip">{item.project ? copy.original : copy.memory}</span>
+            <span className="h-ins">{item.project ? copy.original : copy.memory}</span>
           </div>
-          {copy[item.phase] && <p className="help">{copy[item.phase]}</p>}
+          {copy[item.phase] && <p className="h-sub">{copy[item.phase]}</p>}
           <div className="flex flex-wrap items-center gap-2">
-            <Busy className="btn btn-sm" busy={busy[item.id]} disabled={busy.all} onClick={() => run(item.id, async () => {
+            <Busy className="h-btn" busy={busy[item.id]} disabled={busy.all} onClick={() => run(item.id, async () => {
               const result = await api.call("family_pending_retry", { id: item.id });
               notify(result.status === "no_original" ? copy.noOriginal : copy[result.status]);
               changed();

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../context.js";
-import { KIND_ICON, SEVERITY_CLASS } from "../meta.js";
-import { clock, daysText, dayLabel, rel } from "../format.js";
+import { clock, daysText, rel } from "../format.js";
+import { layer, useLayer } from "./kit.jsx";
 
 export function Icon({ d, size = 17, color }) {
   return (
@@ -38,139 +38,95 @@ export const ICONS = {
 };
 
 export function Spinner() {
-  return <span className="spinner" role="status" aria-label="…" />;
+  return <span className="h-carga" role="status" aria-label="…" />;
 }
 
-export function Empty({ children }) {
-  return <div className="panel help text-center">{children}</div>;
+export function Empty({ children, action }) {
+  return <div className="h-vacio"><b>{children}</b>{action}</div>;
 }
 
-export function Field({ label, hint, children, className = "", path }) {
+// Label on the left, control on the right; what is wrong goes underneath and says how to fix it.
+export function Field({ label, hint, error, children, className = "", tall, as: Tag = "label" }) {
   return (
-    <label className={`block ${className}`} data-proposal-path={path}>
-      <span className="label">{label}</span>
-      {children}
-      {hint && <span className="help mt-1 block">{hint}</span>}
-    </label>
+    <>
+      <Tag className={`h-dato ${tall ? "k-alto" : ""} ${className}`}><span>{label}</span>{children}</Tag>
+      {error ? <div className="h-error" role="alert">{error}</div> : hint ? <span className="k-ayuda">{hint}</span> : null}
+    </>
   );
 }
 
 export function Switch({ checked, onChange, disabled, label }) {
-  return (
-    <label className="switch" title={label}>
-      <input type="checkbox" role="switch" checked={!!checked} disabled={disabled} aria-label={label} onChange={(e) => onChange(e.target.checked)} />
-      <span />
-    </label>
-  );
+  return <input type="checkbox" role="switch" className="h-int" checked={!!checked} disabled={disabled} aria-label={label} title={label} onChange={(e) => onChange(e.target.checked)} />;
 }
 
 export function Chip({ children, className = "", title }) {
-  return <span className={`chip ${className}`} title={title}>{children}</span>;
+  return <span className={`h-ins ${className}`} title={title}>{children}</span>;
 }
 
+// One part of a panel or of a working screen: a quiet heading, its actions, a rule above.
 export function Section({ title, count, actions, children, id }) {
   return (
-    <section className="space-y-2" aria-labelledby={id}>
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 id={id}>{title}</h2>
-        {count !== undefined && count !== null && <span className="chip">{count}</span>}
-        <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>
-      </div>
+    <section className="k-parte" aria-labelledby={id}>
+      <header><h3 id={id}>{title}{count ? ` (${count})` : ""}</h3>{actions}</header>
       {children}
     </section>
   );
 }
 
 export function Busy({ busy, children, ...props }) {
-  return (
-    <button type="button" {...props} disabled={busy || props.disabled}>
-      {busy && <span className="spinner" aria-hidden="true" />}
-      {children}
-    </button>
-  );
+  return <button type="button" {...props} aria-busy={busy || undefined} disabled={busy || props.disabled}>{children}</button>;
 }
 
 export function ErrorBox({ error }) {
-  const { t } = useApp();
   if (!error) return null;
   return (
-    <div className="banner banner-danger" role="alert">
-      {error.message || String(error)}
-      {error.hint ? <span className="help block">{t("hint")}: {error.hint}</span> : null}
+    <div className="h-aviso k-aviso-x" role="alert">
+      <span className="h-crece wrap-anywhere">{error.message || String(error)}{error.hint ? <span className="block k-t2">{error.hint}</span> : null}</span>
     </div>
   );
 }
 
 export function Rel({ ts }) {
   const { lang } = useApp();
-  if (!ts) return <span className="help">—</span>;
+  if (!ts) return null;
   return <time dateTime={new Date(ts * 1000).toISOString()} title={clock(ts, lang)}>{rel(ts, lang)}</time>;
 }
 
-export function KindChip({ kind, label }) {
+// "en 5 días", red when it is late or about to be. Closed deadlines show their state instead.
+export const urgent = (d) => d.state === "open" && d.days_left !== null && d.days_left <= 3;
+export function Days({ d }) {
   const { t } = useApp();
-  return (
-    <span className="chip">
-      <Icon d={KIND_ICON[kind] || KIND_ICON.other} size={12} />
-      {label || t(`kind_${kind}`)}
-    </span>
-  );
-}
-
-// "en 5 días" coloured by how urgent it is. Closed deadlines show their state instead.
-export function DaysChip({ deadline }) {
-  const { t, lang } = useApp();
-  if (deadline.state === "done") return <span className="chip chip-ok">{t("st_done")}</span>;
-  if (deadline.state === "dismissed") return <span className="chip">{t("st_dismissed")}</span>;
-  const cls = deadline.days_left < 0 ? "chip-danger" : SEVERITY_CLASS[deadline.severity] || "";
-  return <span className={`chip ${cls}`} title={dayLabel(deadline.date, lang, { year: true })}>{daysText(deadline.days_left, t)}</span>;
+  if (d.state === "done") return <span className="h-ins h-ins-ok">{t("st_done")}</span>;
+  if (d.state === "dismissed") return <span className="h-ins">{t("st_dismissed")}</span>;
+  return <span className={urgent(d) ? "k-urge" : "k-t3"}>{daysText(d.days_left, t)}</span>;
 }
 
 // ------------------------------------------------------------------ dialogs
-export function Modal({ title, onClose, children, wide }) {
+export function Modal({ title, onClose, children, wide, role = "dialog" }) {
   const ref = useRef(null);
-  // onClose is read through a ref: a refresh re-renders the parent with a new function and must not move the focus again.
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === "Escape") closeRef.current(); };
-    window.addEventListener("keydown", onKey);
-    const first = ref.current?.querySelector("input, select, textarea, button");
-    first?.focus();
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-  return (
-    <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal space-y-3" ref={ref} role="dialog" aria-modal="true" aria-label={title} style={wide ? { width: "min(560px, 100%)" } : undefined} onMouseDown={(e) => e.stopPropagation()}>
+  useLayer(ref, onClose, { first: "input, select, textarea, button" });
+  return layer(
+    <>
+      <div className="h-velo" onPointerDown={onClose} />
+      <div className={`h-dialogo h-suelto ${wide ? "k-dialogo-a" : ""}`} ref={ref} role={role} aria-modal="true" aria-label={title}>
         <h2>{title}</h2>
         {children}
       </div>
-    </div>
+    </>,
   );
 }
 
 export function ConfirmDialog({ request, onClose }) {
   const { t } = useApp();
-  const cancelRef = useRef(null);
-  useEffect(() => {
-    if (!request) return undefined;
-    cancelRef.current?.focus();
-    const onKey = (e) => { if (e.key === "Escape") onClose(false); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [request, onClose]);
   if (!request) return null;
   return (
-    <div className="modal-backdrop" onClick={() => onClose(false)}>
-      <div className="modal space-y-3" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" onClick={(e) => e.stopPropagation()}>
-        <h2 id="confirm-title">{request.title || t("confirm")}</h2>
-        <p>{request.message}</p>
-        <div className="flex justify-end gap-2">
-          <button type="button" ref={cancelRef} className="btn" onClick={() => onClose(false)}>{t("cancel")}</button>
-          <button type="button" className={`btn ${request.danger === false ? "btn-primary" : "btn-danger"}`} onClick={() => onClose(true)}>{request.confirmLabel || t("delete")}</button>
-        </div>
+    <Modal title={request.title || t("confirm")} onClose={() => onClose(false)} role="alertdialog">
+      <p>{request.message}</p>
+      <div className="h-pie">
+        <button type="button" data-first className="h-btn" onClick={() => onClose(false)}>{t("cancel")}</button>
+        <button type="button" className={`h-btn ${request.danger === false ? "h-btn-1" : "h-btn-x h-lleno"}`} onClick={() => onClose(true)}>{request.confirmLabel || t("delete")}</button>
       </div>
-    </div>
+    </Modal>
   );
 }
 

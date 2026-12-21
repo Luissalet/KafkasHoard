@@ -23,14 +23,14 @@ export default function MemoryPublish({ doc }) {
   });
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Busy className="btn btn-sm" busy={busy.publish} onClick={publish}>{receipt?.status === "failed" ? t("retry") : copy.publish}</Busy>
+      <Busy className="h-btn" busy={busy.publish} onClick={publish}>{receipt?.status === "failed" ? t("retry") : copy.publish}</Busy>
       {receipt?.status === "done" && (
         <div className="flex flex-wrap items-center gap-2" role="status">
           <span>{copy.published}</span><a href={familySearchHref(receipt.details.title)}>{copy.search}</a>
         </div>
       )}
       {receipt?.status === "failed" && (
-        <p className="help" role="alert">{receipt.phase === "metadata" ? copy.metadataPending : copy.pagesFailed}</p>
+        <p className="h-sub" role="alert">{receipt.phase === "metadata" ? copy.metadataPending : copy.pagesFailed}</p>
       )}
     </div>
   );
