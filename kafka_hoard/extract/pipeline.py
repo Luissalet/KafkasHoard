@@ -94,6 +94,24 @@ def _apply_hints(joined: _Joined, folded: str, hints: Hints, hits: list[dates.Da
                                      str(item.get("base") or ""), 0, 0, evidence))
 
 
+def file_title(name: str) -> str:
+    """«factura-luz_enero.pdf» as a person would write it: «Factura luz enero»."""
+    stem = re.sub(r"\.(?:pdf|jpe?g|png|webp|heic|tiff?|bmp|gif|docx|pptx|txt|md|html?|eml)$", "", (name or "").strip(), flags=re.I)
+    if re.search(r"\s", stem) or not re.search(r"[A-Za-zÁÉÍÓÚáéíóúñÑ]{3}", stem):
+        return stem
+    text = re.sub(r"[-_]+", " ", stem).strip()
+    return text[:1].upper() + text[1:]
+
+
+def file_title(name: str) -> str:
+    """«factura-luz_enero.pdf» as a person would write it: «Factura luz enero»."""
+    stem = re.sub(r"\.(?:pdf|jpe?g|png|webp|heic|tiff?|bmp|gif|docx|pptx|txt|md|html?|eml)$", "", (name or "").strip(), flags=re.I)
+    if re.search(r"\s", stem) or not re.search(r"[A-Za-zÁÉÍÓÚáéíóúñÑ]{3}", stem):
+        return stem
+    text = re.sub(r"[-_]+", " ", stem).strip()
+    return text[:1].upper() + text[1:]
+
+
 def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = None) -> Extraction:
     joined = _Joined([p or "" for p in pages])
     text = joined.text
@@ -102,7 +120,7 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
     if not text.strip():
         ex.notes.append("no_text")
         ex.state = M.REVIEW
-        ex.title = meta.subject or meta.file_name
+        ex.title = meta.subject or file_title(meta.file_name)
         return ex
 
     # ---- issuer and kind
@@ -193,7 +211,7 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
     # ---- document-level dates
     issue = ex.dated.first("issue", "purchase", "delivery")
     if issue is None and ex.kind in (M.INVOICE, M.RECEIPT, M.BILL, M.BANK, M.PAYSLIP, M.OTHER, M.WARRANTY):
-        issue = next((h for h in hits if not h.role), None)
+        issue = next((h for h in hits if not h.role and h.date <= ctx.today), None)     # a paper is not written tomorrow
     ex.issue_date = iso(issue.date) if issue else ""
     pf, pt = ex.dated.first("period_from", "effect_from"), ex.dated.first("period_to", "effect_to")
     ex.period_from, ex.period_to = iso(pf.date) if pf else "", iso(pt.date) if pt else ""
@@ -207,7 +225,12 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
     who = issuer.name
     label = M.kind_label(ex.kind, ctx.lang)
     suffix = ex.ref if ex.ref and ex.kind in (M.INVOICE, M.INSURANCE, M.CONTRACT, M.FINE, M.OFFICIAL, M.BILL) else (ex.issue_date[:7] if ex.issue_date else "")
-    ex.title = " · ".join(x for x in (who or (meta.subject or meta.file_name or ""), label if ex.kind != M.OTHER else "", suffix) if x)[:160]
+    named = meta.subject or file_title(meta.file_name or "")
+    if not who and named and label and fold(label).split(" ")[0][:6] in fold(named):
+        label = ""                                      # «Informe itv · ITV» says it twice
+    if ex.kind == M.OTHER and named and who:
+        label = named if fold(who) not in fold(named) else ""
+    ex.title = " · ".join(x for x in (who or named, label if ex.kind != M.OTHER or who else "", suffix) if x)[:160]
 
     # ---- deadlines
     ex.deadlines = build_deadlines(ex, ctx, meta)

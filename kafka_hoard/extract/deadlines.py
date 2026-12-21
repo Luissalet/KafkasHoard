@@ -117,7 +117,9 @@ def build_deadlines(ex: Extraction, ctx: Ctx, meta: Meta) -> list[DeadlineDraft]
 
     # ---- payments (invoice, bill, subscription, insurance receipt)
     due = dated.first("due")
-    if due and kind in (M.INVOICE, M.BILL, M.SUBSCRIPTION, M.INSURANCE, M.RECEIPT, M.CONTRACT) and _future(due.date, ctx):
+    pays = kind in (M.INVOICE, M.BILL, M.SUBSCRIPTION, M.INSURANCE, M.RECEIPT, M.CONTRACT) or (
+        kind == M.OTHER and due is not None and due.certain and re.search(r"pag|abono|ingres|payment", due.label or ""))
+    if due and pays and _future(due.date, ctx):
         recurring = "monthly" if kind == M.SUBSCRIPTION and ex.period_hint == "monthly" else "none"
         add(DeadlineDraft("payment", M.PAYMENT, tr(lang, "payment_title", who=who), due.date,
                           tr(lang, "payment_basis", label=due.label or "vencimiento", date=_fmt(due.date, ctx)), due.evidence, due.page,
@@ -251,7 +253,7 @@ def _warranty_applies(ex: Extraction) -> bool:
         return False
     if ex.kind in (M.RECEIPT, M.WARRANTY):
         return True
-    if ex.kind == M.INVOICE and ex.issuer.category == "shop":
+    if ex.kind == M.INVOICE and (ex.issuer.category == "shop" or any(p.purpose == "warranty" for p in ex.periods)):
         return True
     return bool(ex.item) and ex.kind in (M.INVOICE, M.RECEIPT, M.WARRANTY, M.OTHER)
 

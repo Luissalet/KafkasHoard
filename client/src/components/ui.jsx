@@ -45,9 +45,9 @@ export function Empty({ children }) {
   return <div className="panel help text-center">{children}</div>;
 }
 
-export function Field({ label, hint, children, className = "" }) {
+export function Field({ label, hint, children, className = "", path }) {
   return (
-    <label className={`block ${className}`}>
+    <label className={`block ${className}`} data-proposal-path={path}>
       <span className="label">{label}</span>
       {children}
       {hint && <span className="help mt-1 block">{hint}</span>}

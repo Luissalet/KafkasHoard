@@ -208,6 +208,12 @@ class DeadlineKeyArgs(BaseModel):
     notes: Optional[str] = Field(None, max_length=2000)
 
 
+class DeadlinesImportArgs(BaseModel):
+    path: str = Field("", max_length=1000, description="Absolute path of a calendar (.ics) or JSON file with the deadlines.")
+    items: Any = Field(None, description="Instead of path: one object or a list of {title, date, kind?, amount?, notes?, recurring?, uri?}.")
+    source_ref: str = Field("", max_length=300, description="hoard:// address of the record they come from.")
+
+
 class DeadlineUpdateArgs(BaseModel):
     deadline: str = Field(..., min_length=1, max_length=60)
     date: Optional[str] = Field(None, description="YYYY-MM-DD")
@@ -773,6 +779,12 @@ def run_document_link_tx(svc: Services, a: LinkTxArgs) -> dict[str, Any]:
 def run_deadline_by_key(svc: Services, a: DeadlineKeyArgs) -> dict[str, Any]:
     r = svc.engine.update_external(source=a.source, external_key=a.external_key, values=a.model_dump(exclude={"source", "external_key"}, exclude_none=True))
     return {"deadline": svc.deadline_card(r["deadline"]), "action": r["action"]}
+
+
+def run_deadlines_import(svc: Services, a: DeadlinesImportArgs) -> dict[str, Any]:
+    if not a.path.strip() and a.items in (None, "", [], {}):
+        raise KafkaError("invalid", "Pass a file path or the items.")
+    return svc.engine.import_deadlines(path=a.path.strip(), items=a.items, source_ref=a.source_ref.strip())
 
 
 def run_deadline_update(svc: Services, a: DeadlineUpdateArgs) -> dict[str, Any]:
@@ -1642,6 +1654,10 @@ TOOLS: list[Tool] = [
                                       "For the owner app: state done/dismissed closes it, a new date reschedules it. A deadline the user dismissed stays.",
                                       "cerrar plazo de otra app, mantenimiento hecho, reprogramar, mover fecha"),
          DeadlineKeyArgs, _ann(False, idempotent=True), run_deadline_by_key),
+    Tool("deadlines_import", _d("Add the deadlines of a calendar file, a task or another app's deadline. Importar plazos.",
+                                "Takes .ics or JSON; the same record again updates its deadline instead of repeating it.",
+                                "importar calendario, ics, traer tareas con fecha, añadir varios plazos"),
+         DeadlinesImportArgs, _ann(False, idempotent=True), run_deadlines_import),
     Tool("deadline_update", _d("Change a deadline: date, title, reminders, done, dismissed, snooze. Editar o cerrar un plazo.",
                                "Marking a recurring deadline done moves it to its next occurrence.",
                                "hecho, pagado, posponer, descartar, cambiar fecha, aplazar"), DeadlineUpdateArgs, _ann(False, idempotent=True), run_deadline_update),

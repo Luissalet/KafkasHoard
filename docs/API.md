@@ -210,6 +210,23 @@ Undo: yes.
 | `title` (string/null) | no |  |
 | `notes` (string/null) | no |  |
 
+## `deadlines_import`
+
+Add the deadlines of a calendar file, a task or another app's deadline. Importar plazos.
+
+Takes .ics or JSON; the same record again updates its deadline instead of repeating it.
+Sinónimos: importar calendario, ics, traer tareas con fecha, añadir varios plazos
+
+Annotations: idempotentHint.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `path` (string) | no | Absolute path of a calendar (.ics) or JSON file with the deadlines. |
+| `items` () | no | Instead of path: one object or a list of {title, date, kind?, amount?, notes?, recurring?, uri?}. |
+| `source_ref` (string) | no | hoard:// address of the record they come from. |
+
 ## `deadline_update`
 
 Change a deadline: date, title, reminders, done, dismissed, snooze. Editar o cerrar un plazo.

@@ -11,11 +11,12 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
 from . import __version__
-from . import agenda, family_related
+from . import agenda, family_materials, family_proposals, family_related
+from .agent_tools import TOOLS, call_tool
 from .api import ROUTERS
-from .api.agent import route_link_health
+from .api.agent import agent_router, route_link_health
 from .config import Config
-from .hoard_link import fam_agenda, fam_open, family
+from .hoard_link import fam_agenda, fam_open, fam_proposals, family
 from .hoard_link.agentkit import format_issues, issues_of
 from .hoard_link.guard import install_guard
 from .hoard_link.service import install_error_handlers, install_pwa, install_spa
@@ -50,6 +51,18 @@ def create_app(config: Config | None = None, services: Services | None = None) -
     family_related.install(app)
     # Family links: hoard://app/type/id written in notes and deadlines become links that open the exact place in its app.
     fam_open.install_fastapi(app)
+    # What Kafka holds, for any other app, and the changes an assistant leaves for the person to keep or discard.
+    family_materials.install(app)
+
+    app.state.proposals = family_proposals.build(app, TOOLS, call_tool)
+    fam_proposals.install_fastapi(app, app.state.proposals)
+    app.include_router(agent_router(app.state.proposals))
+    # What Kafka holds, for any other app, and the changes an assistant leaves for the person to keep or discard.
+    family_materials.install(app)
+
+    app.state.proposals = family_proposals.build(app, TOOLS, call_tool)
+    fam_proposals.install_fastapi(app, app.state.proposals)
+    app.include_router(agent_router(app.state.proposals))
 
     install_error_handlers(app)
 

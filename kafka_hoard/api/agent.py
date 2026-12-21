@@ -55,7 +55,7 @@ async def route_link_health(request: Request, call_next):
     return JSONResponse(_call(LINK_HEALTH, {}, request))
 
 
-router = make_agent_router(
+agent_router = lambda proposals=None: make_agent_router(  # noqa: E731
     tools_fn=tool_catalog,
     call_fn=_call,
     token_fn=lambda request: services(request).token,
@@ -66,4 +66,5 @@ router = make_agent_router(
     data_dir=lambda request: services(request).config.data_dir,
     tools=TOOLS,
     ctx_fn=lambda request: services(request),
+    proposals=proposals,
 )

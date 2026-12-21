@@ -79,6 +79,8 @@ KNOWN: list[tuple[str, str, tuple[str, ...], tuple[str, ...], tuple[str, ...]]] 
 AYUNTAMIENTO = re.compile(r"\b(?:Ayuntamiento|AYUNTAMIENTO)[ \t]+(?:de[ \t]+|DE[ \t]+)([A-ZÁÉÍÓÚÑ][\wáéíóúñÁÉÍÓÚÑ]+(?:[ \t]+(?:(?:de|del|la|las|los|DE|DEL|LA|LAS|LOS)[ \t]+){0,2}[A-ZÁÉÍÓÚÑ][\wáéíóúñÁÉÍÓÚÑ]+){0,3})")
 CIF = re.compile(r"\b[A-HJ-NP-SUVW]\d{7}[0-9A-J]\b")
 COMPANY = re.compile(r"^(?P<name>[A-ZÁÉÍÓÚÑ0-9][\w&.,'’ \-ÁÉÍÓÚÑáéíóúñ]{2,70}?)[,\s]+(?P<suf>S\.\s?A\.\s?U\.?|S\.\s?L\.\s?U\.?|S\.\s?A\.|S\.\s?L\.|S\.\s?C\.|SAU|SLU|SA|SL)\s*(?:$|[\s,.;:(])")
+ROLE_LABEL = re.compile(r"^(?:Arrendador[a]?|Propietari[oa]|Vendedor[a]?|Prestador[a]?|Emisor[a]?|Empresa|Proveedor[a]?|Entidad|Aseguradora|Compañía|Landlord|"
+                        r"Seller|Supplier|Company)\s*:\s*", re.I)
 GENERIC_SENDERS = re.compile(r"no[-_. ]?reply|noreply|notificaciones?|avisos?|info|facturas?|facturacion|atencion|clientes|servicio|mailer|"
                              r"newsletter|comunicaciones|contacto|support|billing|invoice|admin|sistema", re.I)
 
@@ -164,7 +166,7 @@ def _company(original: str) -> Optional[Issuer]:
     lines = original[:8000].split("\n")
     first: Optional[tuple[str, str]] = None
     for i, line in enumerate(lines):
-        m = COMPANY.match(line.strip())
+        m = COMPANY.match(ROLE_LABEL.sub("", line.strip()))
         if not m:
             continue
         name = re.sub(r"\s+", " ", m.group("name")).strip(" ,.-") + " " + re.sub(r"\s+", "", m.group("suf"))
@@ -208,6 +210,26 @@ def _header(original: str) -> Optional[Issuer]:
     return None
 
 
+ADDRESS = re.compile(r"(?i)^(?:c/|calle\b|av(?:da|enida)?\b|plaza\b|pza\b|paseo\b|p\.º|camino\b|carretera\b|ctra\b|apartado\b|\d)|\b\d{5}\b")
+WORD = re.compile(r"^[A-ZÁÉÍÓÚÜÑ][\wáéíóúüñ&.'\-]*$")
+TITLE_STOP = re.compile(r"(?i)^(?:matr[ií]cula|manual|gu[ií]a|programa|curso|garant[ií]a|acta|convocatoria|nota|seguro|p[aá]gina|cliente|titular|destinatari[oa]|"
+                        r"estimad[oa]|sr|sra|don|do[nñ]a|d|dña|asunto|para|de)\b")
+
+
+def _letterhead(original: str) -> Optional[Issuer]:
+    """The name at the top of the page («Mutua Alborada»), written as a name and not followed by an address, which would make it the addressee."""
+    lines = [x.strip() for x in original[:500].split("\n") if x.strip()][:4]
+    for i, line in enumerate(lines):
+        words = line.split()
+        if not 2 <= len(words) <= 5 or len(line) > 42 or re.search(r"[\d:€|]|[.,;]$", line) or HEADER_STOP.search(line) or TITLE_STOP.match(line):
+            continue
+        plain = [w for w in words if not WORD.match(w) and w.lower() not in CONNECTORS]
+        if len(plain) > 1 or (plain and (plain[0] in (words[0], words[-1]) or not plain[0].isalpha())) or (i + 1 < len(lines) and ADDRESS.search(lines[i + 1])):
+            continue
+        return Issuer(line, issuer_key(line), "other", "letterhead", 40)
+    return None
+
+
 def detect_issuer(original: str, folded: str, from_name: str = "", from_address: str = "") -> Issuer:
     by_domain = _by_domain(domain_of(from_address))
     if by_domain:
@@ -226,7 +248,7 @@ def detect_issuer(original: str, folded: str, from_name: str = "", from_address:
     sender = _sender(from_name, from_address)
     if sender and sender.source == "sender":
         return sender
-    return _header(original) or sender or NONE
+    return _header(original) or (_letterhead(original) if not sender else None) or sender or NONE
 
 
 def category_of_name(name: str) -> str:

@@ -33,12 +33,12 @@ export function DeadlineCard({ d, onChanged, showDoc = true, compact = false }) 
   };
   const late = d.state === "open" && d.days_left < 0;
   return (
-    <article className={`panel space-y-2 ${late ? "card-late" : ""}`} aria-label={d.title}>
+    <article className={`panel space-y-2 ${late ? "card-late" : ""}`} aria-label={d.title} data-proposal-path={`deadlines/${d.id}`}>
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
         <div className="min-w-0 flex-1 basis-60">
           <FamilyLinks lang={lang} key={d.title} className="font-semibold wrap-anywhere">{d.title}</FamilyLinks>
           <div className="help flex flex-wrap items-center gap-x-2">
-            <span className="num">{dayLabel(d.date, lang, { year: true })}</span>
+            <span className="num" data-proposal-path={`deadlines/${d.id}/date`}>{dayLabel(d.date, lang, { year: true })}</span>
             {d.amount !== null && d.amount !== undefined && <span className="num">{money(d.amount, doc?.currency, lang)}</span>}
             {showDoc && doc && <a href={`#/documentos/${doc.id}${d.page ? `?p=${d.page}` : ""}`}>{doc.title}</a>}
             {d.source && (sourceUrl ? <a href={sourceUrl} target="_blank" rel="noreferrer">{t("from_source", { source: sourceName(d.source) })}</a>

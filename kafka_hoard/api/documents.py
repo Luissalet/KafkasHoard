@@ -10,6 +10,8 @@ from fastapi.responses import FileResponse, Response
 
 from .. import readers
 from ..errors import KafkaError
+from ..family_materials import page_image
+from ..family_materials import page_image
 from .deps import services
 
 router = APIRouter(prefix="/api/documents")
@@ -86,35 +88,7 @@ def page_png(request: Request, doc_id: str, number: int):
     _same_origin(request)
     svc = services(request)
     doc = svc.store.document(doc_id)
-    if not doc.get("file_sha"):
-        raise KafkaError("not_found", "This document has no stored file.")
-    if number < 1 or number > max(1, int(doc.get("pages") or 1)):
-        raise KafkaError("not_found", f"The document has {doc.get('pages') or 1} page(s).")
-    path = svc.files.path_of(doc["file_sha"], doc["file_ext"])
-    if not path.is_file():
-        raise KafkaError("not_found", "The stored file is missing.")
-    ext = (doc.get("file_ext") or "").lower()
-    cache = svc.config.cache_dir / "pages"
-    cache.mkdir(parents=True, exist_ok=True)
-    target = cache / f"{doc['id']}-{number}.png"
-    if target.is_file():
-        return FileResponse(target, media_type="image/png", headers=SAFE_HEADERS)
-    if ext == "pdf":
-        try:
-            png = readers.render_pdf_page(path.read_bytes(), number)
-        except Exception as exc:  # noqa: BLE001
-            raise KafkaError("unsupported", f"The page could not be drawn ({type(exc).__name__}).") from exc
-        target.write_bytes(png)
-        return Response(png, media_type="image/png", headers=SAFE_HEADERS)
-    if ext in readers.IMAGE_EXT and number == 1:
-        try:
-            from PIL import Image
-            with Image.open(path) as im:
-                im.convert("RGB").save(target, "PNG")
-            return FileResponse(target, media_type="image/png", headers=SAFE_HEADERS)
-        except Exception as exc:  # noqa: BLE001
-            raise KafkaError("unsupported", f"The image could not be drawn ({type(exc).__name__}).") from exc
-    raise KafkaError("unsupported", "Only PDFs and images have page previews.")
+    return FileResponse(page_image(svc, doc, number), media_type="image/png", headers=SAFE_HEADERS)
 
 
 @router.get("/{doc_id}/structure")

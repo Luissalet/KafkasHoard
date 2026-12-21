@@ -83,7 +83,7 @@ def test_bridge_roundtrip(server):
         tools = rpc(proc, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})["result"]["tools"]
         names = {t["name"] for t in tools}
         assert {"kafka_overview", "doc_add_text", "deadlines_list", "deadline_explain", "doc_search", "warranty_check"} <= names
-        assert sorted(t["name"] for t in tools) == sorted(t.name for t in TOOLS)
+        assert sorted(t["name"] for t in tools if not t["name"].startswith("proposal_")) == sorted(t.name for t in TOOLS)
         text = "AGENCIA TRIBUTARIA\nRequerimiento\nExpediente: 2026/EXP/1\nFecha de notificación: 28/09/2026\n" \
                "Dispone de un plazo de diez (10) días hábiles contados desde el día siguiente al de la notificación para presentar alegaciones.\n"
         ok = rpc(proc, {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "doc_add_text", "arguments": {"title": "Requerimiento", "text": text}}})

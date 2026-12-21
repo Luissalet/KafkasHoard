@@ -160,5 +160,15 @@ def client(config, clock, fake_mail):
         yield c
 
 
+@pytest.fixture
+def agent(client):
+    """Call a tool as an assistant does: over the API, with the token."""
+    def run(name, arguments):
+        r = client.post("/api/agent/call", json={"name": name, "arguments": {"reason": "prueba", **arguments}}, headers=client.bearer)
+        assert r.status_code == 200, r.text
+        return r.json()
+    return run
+
+
 def tool(svc: Services, tool_name: str, /, **arguments) -> Any:
     return call_tool(svc, tool_name, arguments)

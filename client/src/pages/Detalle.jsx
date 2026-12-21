@@ -8,6 +8,7 @@ import FamilyLinks, { localLink } from "../components/FamilyLinks.jsx";
 import { ArrivalNotice, FamilyAddress, ItemError, useArrival } from "../components/FamilyArrival.jsx";
 import { SeriesBlock } from "./FamilyDetails.jsx";
 import FamilyRelated from "../components/FamilyRelated.jsx";
+import { useProposals } from "../components/Proposals.jsx";
 import { Busy, Chip, ErrorBox, Field, Icon, ICONS, KindChip, Rel, Section, useBusy, useLoad } from "../components/ui.jsx";
 import { fileSize, money } from "../format.js";
 import { DOC_KINDS, WARRANTY_KINDS } from "../meta.js";
@@ -111,29 +112,29 @@ function Fields({ doc, onSaved, amountFact, locate }) {
   };
   return (
     <form className="panel space-y-3" onSubmit={save} noValidate aria-label={t("fields")}>
-      <Field label={<>{t("title")} {mark("title")}</>}><input className="field" value={form.title} onChange={(e) => set("title", e.target.value)} /></Field>
+      <Field path="title" label={<>{t("title")} {mark("title")}</>}><input className="field" value={form.title} onChange={(e) => set("title", e.target.value)} /></Field>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={<>{t("kind")} {mark("kind")}</>}>
+        <Field path="kind" label={<>{t("kind")} {mark("kind")}</>}>
           <select className="field" value={form.kind} onChange={(e) => set("kind", e.target.value)}>
             {DOC_KINDS.map((k) => <option key={k} value={k}>{t(`kind_${k}`)}</option>)}
           </select>
         </Field>
-        <Field label={<>{t("f_issuer")} {mark("issuer")}</>}><input className="field" value={form.issuer} onChange={(e) => set("issuer", e.target.value)} /></Field>
-        <Field label={<>{t("f_ref")} {mark("ref")}</>}><input className="field" value={form.ref} onChange={(e) => set("ref", e.target.value)} /></Field>
+        <Field path="issuer" label={<>{t("f_issuer")} {mark("issuer")}</>}><input className="field" value={form.issuer} onChange={(e) => set("issuer", e.target.value)} /></Field>
+        <Field path="ref" label={<>{t("f_ref")} {mark("ref")}</>}><input className="field" value={form.ref} onChange={(e) => set("ref", e.target.value)} /></Field>
         <div>
-          <Field label={<>{t("f_amount")} {mark("amount")}</>}><input className="field num" inputMode="decimal" value={form.amount} onChange={(e) => set("amount", e.target.value)} /></Field>
+          <Field path="amount" label={<>{t("f_amount")} {mark("amount")}</>}><input className="field num" inputMode="decimal" value={form.amount} onChange={(e) => set("amount", e.target.value)} /></Field>
           {amountFact && <button className="btn btn-sm mt-1" type="button" onClick={() => locate(amountFact)}>
             {t("locate_amount", { page: amountFact.page, value: money(amountFact.value, doc.currency, lang) })}
           </button>}
         </div>
-        <Field label={<>{t("f_issue")} {mark("issue_date")}</>}><input className="field" type="date" value={form.issue_date} onChange={(e) => set("issue_date", e.target.value)} /></Field>
-        <Field label={<>{t("f_item")} {mark("item")}</>}><input className="field" value={form.item} onChange={(e) => set("item", e.target.value)} /></Field>
-        <Field label={<>{t("f_period_from")} {mark("period_from")}</>}><input className="field" type="date" value={form.period_from} onChange={(e) => set("period_from", e.target.value)} /></Field>
-        <Field label={<>{t("f_period_to")} {mark("period_to")}</>}><input className="field" type="date" value={form.period_to} onChange={(e) => set("period_to", e.target.value)} /></Field>
+        <Field path="issue_date" label={<>{t("f_issue")} {mark("issue_date")}</>}><input className="field" type="date" value={form.issue_date} onChange={(e) => set("issue_date", e.target.value)} /></Field>
+        <Field path="item" label={<>{t("f_item")} {mark("item")}</>}><input className="field" value={form.item} onChange={(e) => set("item", e.target.value)} /></Field>
+        <Field path="period_from" label={<>{t("f_period_from")} {mark("period_from")}</>}><input className="field" type="date" value={form.period_from} onChange={(e) => set("period_from", e.target.value)} /></Field>
+        <Field path="period_to" label={<>{t("f_period_to")} {mark("period_to")}</>}><input className="field" type="date" value={form.period_to} onChange={(e) => set("period_to", e.target.value)} /></Field>
         {WARRANTY_KINDS.has(form.kind) && <Field label={t("warranty_years")} hint={t("warranty_years_hint")}><input className="field num" inputMode="decimal" value={form.warranty_years} onChange={(e) => set("warranty_years", e.target.value)} placeholder="3" /></Field>}
-        <Field label={t("tags")} hint={t("tags_hint")}><input className="field" value={form.tags} onChange={(e) => set("tags", e.target.value)} /></Field>
+        <Field path="tags" label={t("tags")} hint={t("tags_hint")}><input className="field" value={form.tags} onChange={(e) => set("tags", e.target.value)} /></Field>
       </div>
-      <Field label={t("notes")}><textarea className="field" rows={2} value={form.notes} onChange={(e) => set("notes", e.target.value)} /></Field>
+      <Field path="notes" label={t("notes")}><textarea className="field" rows={2} value={form.notes} onChange={(e) => set("notes", e.target.value)} /></Field>
       <Busy type="submit" className="btn btn-primary btn-sm" busy={busy.save}>{t("save")}</Busy>
     </form>
   );
@@ -247,6 +248,8 @@ export default function Detalle({ id, query }) {
   const [evidence, setEvidence] = useState(null);
   const [useModel, setUseModel] = useState(false);
   const { data, error, reload } = useLoad(() => api.document(id), [id, version]);
+  const uri = `hoard://kafka/document/${id}`;
+  const proposals = useProposals(uri, () => { changed(); reload(); });
   const [relatedCount, setRelatedCount] = useState(null);
   const related = useRef(null);
   const family = query.has("family");
@@ -274,7 +277,7 @@ export default function Detalle({ id, query }) {
   const facts = (data.facts || []).filter((f) => !["kind", "issuer"].includes(f.field) || f.evidence);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" ref={proposals.root}>
       <div className="flex flex-wrap items-center gap-2">
         <a href="#/documentos" className="btn btn-sm"><Icon d={ICONS.back} size={13} />{t("nav_documents")}</a>
         <KindChip kind={doc.kind} label={doc.kind_label} />
@@ -297,6 +300,7 @@ export default function Detalle({ id, query }) {
         </div>
         <p className="help wrap-anywhere">{[doc.issuer, doc.ref, doc.amount !== null ? money(doc.amount, doc.currency, lang) : "", doc.order_ref ? `${t("order_ref")} ${doc.order_ref}` : ""].filter(Boolean).join(" · ")}</p>
       </header>
+      <hoard-proposal uri={uri} lang={lang} />
       <ArrivalNotice active={family} title={arrivalLabel} />
       <ErrorBox error={error} />
       {doc.state === "review" && (

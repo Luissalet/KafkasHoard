@@ -68,8 +68,26 @@ TOTAL_LABELS: list[tuple[int, re.Pattern]] = [
 IGNORE_BEFORE = re.compile(r"base\s+imponible|subtotal|sub-total|cuota\s+iva|\biva\b|\bvat\b|\btax\b|impuesto|descuento|recargo|"
                            r"bonificacion|gastos\s+de\s+envio|envio|propina|cambio|entregado|devuelto|consumo|exento|retencion|irpf|"
                            r"base\s+i\.?\s*v\.?\s*a|neto|prima\s+neta|cuota\s+neta")
+# What a policy covers or a contract would charge is not what the paper costs.
+LIMIT_BEFORE = re.compile(r"capital|continente|contenido|robo|responsabilidad\s+civil|franquicia|cobertura|suma\s+asegurada|asistencia|hasta|"
+                          r"penalizacion|penalidad|fianza|deposito|saldo|limite")
 REDUCED_LABELS = re.compile(r"(?:con\s+)?(?:la\s+)?reduccion\s+(?:del\s+)?50\s*%?|importe\s+reducido|pronto\s+pago|50\s*%\s+de\s+reduccion|"
                             r"reducida|importe\s+con\s+descuento\s+del\s+50")
+
+
+def _orphan(folded: str, original: str, plain: list[AmountHit]) -> Optional[AmountHit]:
+    """A box with its label on one side and its figure on the other: the text layer gives them as separate lines, in any order. When one
+    line of the paper is just an amount and a total-like label has no figure on its own line, they belong together."""
+    alone = [h for h in plain if folded[slice(*_line_span(folded, h.start))].strip() == folded[h.start:h.end].strip()]
+    if len({h.value for h in alone}) != 1:
+        return None
+    for priority, pattern in TOTAL_LABELS[:-1]:
+        for m in pattern.finditer(folded):
+            ls, le = _line_span(folded, m.start())
+            if not re.search(r"\d", folded[ls:le]) and le - ls <= 60:
+                hit = alone[0]
+                return AmountHit(hit.value, hit.currency, hit.start, hit.end, hit.raw, label=original[m.start():m.end()], priority=priority, labelled=True)
+    return None
 
 
 def _line_span(text: str, pos: int) -> tuple[int, int]:
@@ -159,6 +177,9 @@ def choose_amount(folded: str, original: str) -> tuple[Optional[AmountHit], Opti
         if REDUCED_LABELS.search(context):
             reduced = reduced or h
     best: Optional[AmountHit] = None
+    orphan = _orphan(folded, original, plain)
+    if orphan is not None and orphan.start not in {h.start for h in labelled}:
+        labelled.append(orphan)
     pool = [h for h in labelled if h is not reduced and not (reduced and h.start == reduced.start)]
     if pool:
         best = max(pool, key=lambda h: (h.priority, -h.start))
@@ -168,7 +189,7 @@ def choose_amount(folded: str, original: str) -> tuple[Optional[AmountHit], Opti
         keep = []
         for h in candidates:
             ls, le = _line_span(folded, h.start)
-            if IGNORE_BEFORE.search(folded[ls:h.start]):
+            if IGNORE_BEFORE.search(folded[ls:h.start]) or LIMIT_BEFORE.search(folded[ls:h.start]):
                 continue
             keep.append(h)
         if keep:

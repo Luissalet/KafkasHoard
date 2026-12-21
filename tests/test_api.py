@@ -106,8 +106,8 @@ def test_agent_needs_the_token(client):
     r = client.post("/api/agent/call", json={"name": "kafka_overview"}, headers=client.bearer)
     assert r.status_code == 200 and "overdue" in r.json()
     tools = client.get("/api/agent/tools").json()["tools"]
-    assert sorted(t["name"] for t in tools) == sorted(t.name for t in TOOLS)
-    assert all(len(t["description"].splitlines()[0]) <= 110 for t in tools)
+    assert sorted(t["name"] for t in tools if t.get("x-common") != "proposals") == sorted(t.name for t in TOOLS)
+    assert all(len(t["description"].splitlines()[0]) <= 110 for t in tools if t.get("x-common") != "proposals")
 
 
 def test_agent_unknown_tool_and_bad_arguments(client):
