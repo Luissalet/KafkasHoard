@@ -1076,21 +1076,6 @@ class Engine:
                     note = (f"Lo recoge «{first}»." if self.lang() == "es" else f"Kept on “{first}”.")
                     self.store.update_deadline(t["id"], state=M.DISMISSED, done_ts=self.clock(), notes=note)
 
-    def _fold_series_deadlines(self, doc: dict[str, Any]) -> None:
-        """The renewal notice and the policy it renews state the same date: one deadline stays, on the newest paper of the series."""
-        if not doc.get("series_id") or doc["kind"] not in (M.INSURANCE, M.SUBSCRIPTION, M.CONTRACT):
-            return
-        kept: dict[tuple[str, str], str] = {}
-        papers = sorted(self.store.series_documents(doc["series_id"]), key=lambda d: (d.get("issue_date") or "", d["created_ts"]), reverse=True)
-        for paper in papers:
-            for t in self.store.doc_deadlines(paper["id"]):
-                if t["state"] != M.OPEN or not t["auto"]:
-                    continue
-                first = kept.setdefault((t["key"], t["date"]), paper["title"])
-                if first is not paper["title"] and not t["edited"]:
-                    note = (f"Lo recoge «{first}»." if self.lang() == "es" else f"Kept on “{first}”.")
-                    self.store.update_deadline(t["id"], state=M.DISMISSED, done_ts=self.clock(), notes=note)
-
     def price_history(self, series_id: str) -> list[dict[str, Any]]:
         rows, previous = [], None
         for d in self.store.series_documents(series_id):
@@ -1449,50 +1434,6 @@ class Engine:
         elif existing["edited"]:
             action = "kept_user_edits"
         return {"deadline": self.store.update_deadline(existing["id"], **fields), "action": action}
-
-    def import_deadlines(self, *, path: str = "", items: Any = None, source_ref: str = "") -> dict[str, Any]:
-        """Deadlines written elsewhere (a calendar file, a task or a deadline of another app). The same record twice is one deadline."""
-        if path:
-            file = Path(path)
-            if not file.is_file() or file.stat().st_size > 2_000_000:
-                raise KafkaError("invalid", "There is no calendar or JSON file of up to 2 MB at that path.")
-            raw = file.read_text(encoding="utf-8-sig", errors="replace")
-            if "BEGIN:VCALENDAR" in raw[:2000].upper() or "BEGIN:VEVENT" in raw.upper():
-                items = parse_ics(raw)
-            else:
-                try:
-                    items = json.loads(raw)
-                except ValueError as exc:
-                    raise KafkaError("invalid", "The file is neither a calendar (.ics) nor JSON.") from exc
-        if isinstance(items, dict):
-            nested = next((items[k] for k in ("deadlines", "tasks", "items", "events") if isinstance(items.get(k), list)), None)
-            items = nested if nested is not None else [items]
-        made, skipped = [], []
-        for item in (items if isinstance(items, list) else [])[:200]:
-            if not isinstance(item, dict):
-                continue
-            pick = lambda *names: next((str(item[n]).strip() for n in names if item.get(n) not in (None, "")), "")  # noqa: B023, E731
-            title, when = pick("title", "summary", "name", "text", "caption"), pick("date", "due", "start", "deadline", "when")
-            day = parse_iso(when[:10]) or (parse_iso(f"{when[:4]}-{when[4:6]}-{when[6:8]}") if re.match(r"\d{8}", when) else None)
-            if not title or day is None:
-                skipped.append({"title": title, "reason": "no_date" if title else "no_title"})
-                continue
-            origin = pick("uri", "source_ref", "url") if pick("uri", "source_ref", "url").startswith("hoard://") else source_ref
-            if origin.startswith("hoard://kafka/deadline/"):
-                skipped.append({"title": title, "reason": "already_here"})
-                continue
-            kind = pick("kind") if pick("kind") in M.DEADLINE_KINDS else M.CUSTOM
-            key = sha256_of(json.dumps([origin, pick("id", "uid"), fold(title), "" if pick("id", "uid") else day.isoformat()]).encode())[:24]
-            source = origin[len("hoard://"):].split("/", 1)[0] if origin else "calendar"
-            amount = item.get("amount") if isinstance(item.get("amount"), (int, float)) and item["amount"] >= 0 else None
-            recurring = pick("recurring") if pick("recurring") in M.RECURRING else "none"
-            r = self.upsert_external(source=source, external_key=f"in:{key}", title=title[:160], date_=day.isoformat(), kind=kind,
-                                     notes=pick("notes", "description", "detail")[:2000], basis=pick("basis")[:1500], amount=amount,
-                                     recurring=recurring, source_ref=origin)
-            made.append({"id": r["deadline"]["id"], "title": r["deadline"]["title"], "date": r["deadline"]["date"], "action": r["action"]})
-        if not made and not skipped:
-            raise KafkaError("invalid", "Nothing with a title and a date to add.")
-        return {"deadlines": made, "skipped": skipped}
 
     def import_deadlines(self, *, path: str = "", items: Any = None, source_ref: str = "") -> dict[str, Any]:
         """Deadlines written elsewhere (a calendar file, a task or a deadline of another app). The same record twice is one deadline."""
@@ -2539,17 +2480,6 @@ class Engine:
         row = self.store.create_dossier(question=question, lang=lang, max_passages=max_passages, sources=sources, **built)
         self.store.add_run("dossier", row["id"], True, 0, f"{len(sources)} sources")
         return row
-
-    def _papers_about(self, question: str, limit: int = 4) -> list[str]:
-        """No paper holds every word of a question asked in one's own words: the papers that hold most of them, best first."""
-        score: dict[str, float] = {}
-        words = dossier_mod.keywords(question)
-        for word in words:
-            hits = {h["doc_id"] for h in self.store.search(word, limit=100)}
-            for did in hits:
-                score[did] = score.get(did, 0) + 1 / len(hits) ** 0.5   # a word of few papers says more
-        best = sorted(score, key=lambda d: -score[d])
-        return [d for d in best if score[d] >= 0.5 * score[best[0]]][:limit]
 
     def _papers_about(self, question: str, limit: int = 4) -> list[str]:
         """No paper holds every word of a question asked in one's own words: the papers that hold most of them, best first."""

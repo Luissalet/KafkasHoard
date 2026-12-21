@@ -103,15 +103,6 @@ def file_title(name: str) -> str:
     return text[:1].upper() + text[1:]
 
 
-def file_title(name: str) -> str:
-    """«factura-luz_enero.pdf» as a person would write it: «Factura luz enero»."""
-    stem = re.sub(r"\.(?:pdf|jpe?g|png|webp|heic|tiff?|bmp|gif|docx|pptx|txt|md|html?|eml)$", "", (name or "").strip(), flags=re.I)
-    if re.search(r"\s", stem) or not re.search(r"[A-Za-zÁÉÍÓÚáéíóúñÑ]{3}", stem):
-        return stem
-    text = re.sub(r"[-_]+", " ", stem).strip()
-    return text[:1].upper() + text[1:]
-
-
 def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = None) -> Extraction:
     joined = _Joined([p or "" for p in pages])
     text = joined.text

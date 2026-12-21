@@ -162,7 +162,6 @@ const D = {
   reopened: ["Plazo reabierto", "Deadline reopened"],
   st_done: ["Hecho", "Done"],
   st_open: ["Abierto", "Open"],
-  st_open: ["Abierto", "Open"],
   st_dismissed: ["Descartado", "Dismissed"],
   why_date: ["¿Por qué esta fecha?", "Why this date?"],
   hide_why: ["Ocultar", "Hide"],
