@@ -93,13 +93,27 @@ Spanish or English, dark or light.
 
 Requires Python 3.11+. Rebuilding the interface requires Node 22.13 or later. Automatic mail reading needs a configured hub mail gateway or a Faustus mail account in the configured installation.
 
-```bash
+Windows:
+
+```powershell
+git clone https://github.com/Luissalet/KafkasHoard.git
+cd KafkasHoard
 python -m venv venv
-venv/Scripts/python -m pip install .                          # Windows; use venv/bin/python elsewhere
-venv/Scripts/python -m kafka_hoard                            # http://127.0.0.1:5200
+venv\Scripts\python -m pip install .
+venv\Scripts\python -m kafka_hoard   # http://127.0.0.1:5200
 ```
 
-Run these commands from the project root. The UI is prebuilt in `kafka_hoard/static`. To rebuild it, run `npm ci --include=dev` and `npm run build`. To open the browser on Windows, use `python scripts/launch.py` or pass `--browser` to `python -m kafka_hoard`. On other platforms, `scripts/launch.py` prints the address. The module also accepts `--port`, `--data-dir`, `--host` and `--no-browser`. Install with `pip install ".[ocr]"` to add the packaged OCR engines, or use `requirements.txt` for the pinned development dependencies, including OCR and pytest.
+Linux and macOS:
+
+```sh
+git clone https://github.com/Luissalet/KafkasHoard.git
+cd KafkasHoard
+python3 -m venv venv
+venv/bin/python -m pip install .
+venv/bin/python -m kafka_hoard   # http://127.0.0.1:5200
+```
+
+The UI is prebuilt in `kafka_hoard/static`. To rebuild it, run `npm ci --include=dev` and `npm run build`. To open the browser on Windows, use `python scripts/launch.py` or pass `--browser` to `python -m kafka_hoard`. On other platforms, `scripts/launch.py` prints the address. The module also accepts `--port`, `--data-dir`, `--host` and `--no-browser`. Install with `pip install ".[ocr]"` to add the packaged OCR engines, or use `requirements.txt` for the pinned development dependencies, including OCR and pytest.
 
 | Variable | Purpose |
 | --- | --- |

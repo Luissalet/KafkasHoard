@@ -93,13 +93,27 @@ En español o en inglés, oscuro o claro.
 
 Requiere Python 3.11 o posterior. Para recompilar la interfaz hace falta Node 22.13 o posterior. La lectura automática de correo requiere una pasarela de correo del hub configurada o una cuenta de Faustus en la instalación configurada.
 
-```bash
+Windows:
+
+```powershell
+git clone https://github.com/Luissalet/KafkasHoard.git
+cd KafkasHoard
 python -m venv venv
-venv/Scripts/python -m pip install .                          # Windows; usa venv/bin/python en otros sistemas
-venv/Scripts/python -m kafka_hoard                            # http://127.0.0.1:5200
+venv\Scripts\python -m pip install .
+venv\Scripts\python -m kafka_hoard   # http://127.0.0.1:5200
 ```
 
-Ejecuta estos comandos desde la raíz del proyecto. La interfaz ya está compilada en `kafka_hoard/static`. Para recompilarla, ejecuta `npm ci --include=dev` y `npm run build`. En Windows puedes abrir el navegador con `python scripts/launch.py` o pasando `--browser` a `python -m kafka_hoard`. En otros sistemas, `scripts/launch.py` muestra la dirección. El módulo también admite `--port`, `--data-dir`, `--host` y `--no-browser`. `pip install ".[ocr]"` añade los motores de OCR del paquete. `requirements.txt` incluye las versiones fijadas para desarrollo, con OCR y pytest.
+Linux y macOS:
+
+```sh
+git clone https://github.com/Luissalet/KafkasHoard.git
+cd KafkasHoard
+python3 -m venv venv
+venv/bin/python -m pip install .
+venv/bin/python -m kafka_hoard   # http://127.0.0.1:5200
+```
+
+La interfaz ya está compilada en `kafka_hoard/static`. Para recompilarla, ejecuta `npm ci --include=dev` y `npm run build`. En Windows puedes abrir el navegador con `python scripts/launch.py` o pasando `--browser` a `python -m kafka_hoard`. En otros sistemas, `scripts/launch.py` muestra la dirección. El módulo también admite `--port`, `--data-dir`, `--host` y `--no-browser`. `pip install ".[ocr]"` añade los motores de OCR del paquete. `requirements.txt` incluye las versiones fijadas para desarrollo, con OCR y pytest.
 
 | Variable | Para qué sirve |
 | --- | --- |
