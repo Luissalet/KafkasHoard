@@ -1203,6 +1203,7 @@ class Engine:
         if "title" in fields and not fields["title"]:
             raise KafkaError("invalid", "The title cannot be empty.")
         facts["edited"] = sorted(edited)
+        facts["edited_ts"] = self.clock()           # by somebody: a new reading or a check of the whole archive does not move it
         self.store.update_document(did, **fields, facts=facts)
         if recompute and not rehearsing():   # a proposal only shows what was corrected; its deadlines follow when it is kept
             self.process_document(did)

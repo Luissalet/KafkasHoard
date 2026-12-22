@@ -45,6 +45,22 @@ def test_the_revision_changes_with_the_paper_and_not_with_its_reading(client, ag
     assert get(client, "/api/family/things", uri=uri).json()["things"][0]["revision"] != first
 
 
+def test_a_new_reading_does_not_bring_a_paper_to_today_and_a_correction_does(client, agent, clock, filed):
+    row = lambda kind: get(client, "/api/family/things", kind=kind).json()["things"][0]  # noqa: E731
+    paper, due = row("document"), row("deadline")
+    assert paper["touched"] == paper["created"] and due["touched"] == due["created"]
+    clock.advance(40 * 86400)
+    agent("doc_reprocess", {"doc": filed})
+    client.svc.store.update_document(filed, notes="leída otra vez")
+    again = row("document")
+    assert again["updated"] > paper["updated"] and again["touched"] == paper["touched"] and row("deadline")["touched"] == due["touched"]
+    clock.advance(86400)
+    agent("doc_update", {"doc": filed, "issuer": "Luz del Llano"})
+    assert row("document")["touched"] > again["touched"]
+    agent("deadline_update", {"deadline": due["uri"].rsplit("/", 1)[-1], "snooze_days": 3})
+    assert row("deadline")["touched"] > due["touched"]
+
+
 def test_search_finds_a_paper_by_what_it_says(client, filed):
     assert get(client, "/api/family/things", q="electricidad", kind="document").json()["things"][0]["uri"].endswith(filed)
 

@@ -139,6 +139,7 @@ class Materials:
             M.kind_label(doc["kind"], self.lang), amount, self._day(doc.get("issue_date") or ""),
             (self._tr("plazo ", "due ") + self._day(nxt["date"])) if nxt else "") if x)
         return fm.thing("document", doc["id"], doc["title"], updated=doc["updated_ts"], created=doc["created_ts"], summary=summary,
+                        touched=fm.iso(max(doc["created_ts"], (doc.get("facts") or {}).get("edited_ts") or 0)),       # filed or corrected, not read again
                         revision=_digest(doc["file_sha"], [doc.get(k) for k in ("title", "kind", "issuer", "ref", "amount", "issue_date",
                                                                                  "period_from", "period_to", "item", "notes")]),
                         formats=self.formats(doc, nxt), **({"matched": True} if matched else {}))
@@ -146,6 +147,7 @@ class Materials:
     def _deadline_row(self, t: dict[str, Any]) -> dict[str, Any]:
         amount = format_money(t["amount"], "EUR", self.lang) if t.get("amount") is not None else ""
         return fm.thing("deadline", t["id"], t["title"], updated=t["updated_ts"], created=t["created_ts"],
+                        touched=fm.iso(t["updated_ts"] if t.get("edited") else max(t["created_ts"], t.get("done_ts") or 0)),
                         revision=_digest([t.get(k) for k in ("title", "date", "state", "amount", "notes", "recurring", "basis")]),
                         summary=", ".join(x for x in (self._day(t["date"]), M.deadline_label(t["kind"], self.lang), amount) if x))
 
