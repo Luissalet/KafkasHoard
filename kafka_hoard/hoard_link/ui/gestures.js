@@ -18,6 +18,7 @@
 //   actions: [{ id, title: {es, en}, keywords, icon, keys, when(things), run(things) }]     rows of the app in Ctrl K
 //   onDrop: (things, target) => true          the app takes the drop itself
 //   place: () => ({title, uri})               where the person is, when the page's title does not say it
+//   pathsOf: (files) => ['C:\\…']           where dropped files are on this computer, when the window can tell
 //   calm: () => true                          nothing opens by itself now: a detail that is missing waits in its notice
 //   off: ['space', 'palette', 'search', 'tray', 'trayUI', 'drag', 'touch', 'back']   or  true  for all of them
 //
@@ -753,9 +754,10 @@ async function readMesh(buffer, format) {
   return { parts, min, max, format };
 }
 const meshes = new Map();
+let landed = Promise.resolve();                                           // reading a model and drawing it for the first time takes a while: not during a journey
 const loadMesh = (b) => {
   if (!meshes.has(b.src)) {
-    meshes.set(b.src, fetch(b.src, { credentials: 'same-origin' }).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then((bytes) => readMesh(bytes, b.format)).catch((e) => { meshes.delete(b.src); throw e; }));
+    meshes.set(b.src, fetch(b.src, { credentials: 'same-origin' }).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then(async (bytes) => { await landed; return readMesh(bytes, b.format); }).catch((e) => { meshes.delete(b.src); throw e; }));
     if (meshes.size > 6) meshes.delete(meshes.keys().next().value);
   }
   return meshes.get(b.src);
@@ -898,8 +900,8 @@ function meshView(box, b, ready = () => {}) {
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (!scene) return; moving = true; scene.zoom = Math.max(0.3, Math.min(12, scene.zoom * Math.exp(-e.deltaY * 0.0012))); render(); rest(); }, { passive: false });
   const size = new ResizeObserver(fit); size.observe(canvas); canvas.shot = () => scene?.draw(14);      // for whoever copies it: a canvas like this one is blank a moment after it is drawn
-  loadMesh(b).then((mesh) => {
-    if (gone) return; scene = new Scene(canvas); scene.load(mesh); wait.remove(); box.append(lines);
+  loadMesh(b).then(async (mesh) => {
+    await landed; if (gone) return; scene = new Scene(canvas); scene.load(mesh); wait.remove(); box.append(lines);
     if (Array.isArray(b.view)) { [scene.yaw, scene.pitch] = b.view; scene.zoom = b.view[2] || 1; scene.pan = [b.view[3] || 0, b.view[4] || 0]; }      // the angle someone chose
     box.angle = () => [scene.yaw, scene.pitch, scene.zoom, ...scene.pan];
     const button = el('button.h-btn.cotas', { type: 'button', 'aria-pressed': String(showDims), onclick: () => { showDims = !showDims; store.set('dims', showDims); button.setAttribute('aria-pressed', String(showDims)); render(); } }, t('dims'));
@@ -1390,7 +1392,7 @@ export function preview(what, options = {}) {
     else if (key === 'enter' && !is('button,a')) { e.preventDefault(); if (!stop?.play?.()) leaveTo(() => openThing(thing), 'open')(); }
   };
   look = { close: box.close, show: (next, data, node) => { at = node || next.el || at; draw(next, data); }, get uri() { return thing.uri; }, next: () => go(1), previous: () => go(-1) };
-  loadNames(); draw(thing, answer); const mine = look; Promise.all([styled, moving]).then(() => { if (look === mine) arrive(); });
+  if (M && !M.still() && at) landed = new Promise((ok) => { setTimeout(ok, M.MOVE + 20); }); loadNames(); draw(thing, answer); const mine = look; Promise.all([styled, moving]).then(() => { if (look === mine) arrive(); });
   return look;
 }
 /** Little to see: it gets a smaller window. */
@@ -1425,7 +1427,8 @@ function planRow(p, { things = null, group = null, dim = false } = {}) {
   const words = lang() === 'es' ? { in: 'en', which: 'elegir cuál' } : { in: 'in', which: 'choose which' };
   const what = things ? '' : guess ? words.which : p.with?.title || p.loose?.url || p.loose?.text || ''; const where = targets ? '' : p.into?.title || '';
   const slow = p.act === 'convert' && p.time !== 'seconds' && !p.loose; const other = !things && !guess && p.others?.length ? [p.with, ...p.others] : null;
-  return { id: `can:${p.id}:${p.into?.uri || ''}`, group: group || t('actions'), title: p.does, detail: [[what, where && `${words.in} ${where}`].filter(Boolean).join(' '), p.act === 'mode' ? '' : p.act === 'ask' ? 'Faustus' : appsIn(p)].filter(Boolean).join(', '),
+  const about = [[what, where && `${words.in} ${where}`].filter(Boolean).join(' '), p.act === 'mode' ? '' : p.act === 'ask' ? 'Faustus' : appsIn(p)].filter(Boolean).join(', ');
+  return { id: `can:${p.id}:${p.into?.uri || ''}`, group: group || t('actions'), title: p.does, ...(what && !things ? { piece: { text: about } } : { detail: about }),      // with which thing, in sight under what it does
     after: p.act === 'convert' ? timeOf(p) : '', icon: p.act === 'ask' ? 'faustus' : p.into?.type || p.gives || p.with?.type || 'go', hint: (p.steps || []).map(both).join('. '), dim, plan: p,
     keywords: [allWords(p.gives_label), ALSO[bare(p.gives)], allWords(p.does), appsIn(p), 'convertir convert turn into pasar'].join(' '), run,
     ...(slow ? { alt: { title: { es: 'Esta noche', en: 'Tonight' }, run: () => tonight(things || [asThing(p.with)], both(p.does), { convert: { to: p.gives, route: p.id.replace(/^route:/, '') } }) } } : other ? { alt: { title: { es: 'Con otra', en: 'With another' }, run: () => whichOf(p, other, (x) => ({ things: [asThing(x)] })) } } : {}) };
@@ -1612,7 +1615,8 @@ export const tray = {
     return tray.items();
   },
   async addFiles(files) {
-    for (const file of files) try { const data = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(',')[1] || ''); r.onerror = () => reject(r.error); r.readAsDataURL(file); }); await trayPost('file', { name: file.name, type: file.type, data }); } catch (error) { complain(error); }
+    files = [...files]; const paths = realPaths(files);              // what is on this computer's disk stays where it is: the Hub reads it there
+    for (const [i, file] of files.entries()) try { if (paths[i]) { await trayPost('add', { items: [{ path: paths[i], title: file.name }] }); continue; } const data = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(',')[1] || ''); r.onerror = () => reject(r.error); r.readAsDataURL(file); }); await trayPost('file', { name: file.name, type: file.type, data }); } catch (error) { complain(error); }
     flash(); return tray.items();
   },
   remove: (id) => trayPost('remove', { id }).catch(complain),
@@ -1623,6 +1627,8 @@ export const tray = {
     const down = trayBox.animate({ translate: '0px 68px' }, { duration: M.CLOSE, easing: 'cubic-bezier(.4,0,.7,.4)', fill: 'forwards' }); down.onfinish = () => { down.cancel(); drawTray(); };
   },
 };
+/** The window tells where a dropped file is (`hoardWindow.pathsOf`); what a program only lent for the drop has no lasting place. */
+function realPaths(files) { try { const list = (g.pathsOf || window.hoardWindow?.pathsOf)?.(files) || []; return list.map((p) => (p && !/[\\/](te?mp|temporary internet files|inetcache)[\\/]/i.test(p) ? p : '')); } catch { return []; } }
 /** The previews of what has just been left, so its place below is painted when it lands. */
 const lately = new Map();
 /** Once the tray has its place for it, the picture goes there and becomes it. */
@@ -1680,7 +1686,7 @@ function piece(item) {
       else if (key === 'arrowright' || key === 'arrowleft') (key === 'arrowright' ? node.nextElementSibling : node.previousElementSibling)?.focus(); else if (key === 'escape') tray.close(); else took = false;
       if (took) { e.preventDefault(); e.stopPropagation(); }
     } }, el('div.mm', null, mini), el('div.nm', null, thing.app ? mark(thing.app) : null, el('span.corta', null, item.title || typeName(item.type))), goesTo(item), el('button.qt', { type: 'button', 'aria-label': t('remove'), title: t('remove'), onclick: () => tray.remove(item.id) }, icon('x')));
-  node.addEventListener('dragstart', (e) => { e.stopPropagation(); startDrag(e, [thing]); });
+  node.addEventListener('pointerdown', () => learnFile(thing.uri)); node.addEventListener('dragstart', (e) => { e.stopPropagation(); startDrag(e, [thing]); });
   return node;
 }
 /** A loose piece says where it would go (`goes`, from the Hub's capture door): one touch takes it there. */
@@ -1787,7 +1793,17 @@ export function dragData(event) {
   try { const list = JSON.parse(data.getData(DRAG_TYPE) || '[]'); if (Array.isArray(list) && list.length) return list.map(asThing).filter(Boolean); } catch { /* not ours */ }
   return String(data.getData('text/uri-list') || '').split('\n').map((x) => asThing(x.trim())).filter((x) => x && x.uri);
 }
+/** What a thing is as a file, known before it is dragged (a drag cannot wait): uri → {name, src}. */
+const asFiles = new Map(); const ENDS = { plain: 'txt', markdown: 'md', jpeg: 'jpg', mpeg: 'mp3', 'x-wav': 'wav', calendar: 'ics', quicktime: 'mov' };
+const named = (title, end) => { const name = (title || 'hoard').replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90).replace(/[. ]+$/, '') || 'hoard'; return !end || name.toLowerCase().endsWith('.' + end) ? name : `${name}.${end}`; };
+function learnFile(uri) {
+  if (!uri || asFiles.has(uri)) return;
+  thingOf(uri).then((x) => { const f = (x.formats || []).find((v) => v.includes('/')); if (f) asFiles.set(uri, { name: named(x.title, ENDS[f.split('/')[1]] || f.split('/')[1]), src: `/api/things/material?raw=1&uri=${q(uri)}&type=${q(f)}` }); }).catch(() => {});
+}
+const fileOf = (x) => (x.uri ? asFiles.get(x.uri) : x.tray ? { name: named(x.title, x.text ? 'txt' : x.url ? 'url' : ''), src: `/api/tray/file/${q(x.tray)}` } : null);
 function startDrag(e, things) {
+  // Out of the page it is a real file: the Explorer, a mail or a chat take it.
+  const file = things.length === 1 ? fileOf(things[0]) : null; if (file) e.dataTransfer.setData('DownloadURL', `application/octet-stream:${file.name}:${new URL(info.hub + file.src, location.href).href}`);
   const list = things.map(({ uri, title, type, text, url, path }) => ({ uri, title, type, text, url, path }));
   e.dataTransfer.effectAllowed = 'copyLink'; e.dataTransfer.setData(DRAG_TYPE, JSON.stringify(list)); const links = list.map((x) => x.uri || x.url).filter(Boolean).join('\n'); if (links) e.dataTransfer.setData('text/uri-list', links);
   e.dataTransfer.setData('text/plain', list.map((x) => x.text || x.title || x.uri || x.url).join('\n'));
@@ -1915,6 +1931,7 @@ doc.addEventListener('click', (e) => {
   const r = key.getBoundingClientRect(); if (r.width) last = { box: r, at: performance.now() }; if (M && key.matches('.h-btn') && (e.detail === 0 || performance.now() - downAt < 70)) M.sink(key);
 }, { capture: true, passive: true });
 doc.addEventListener('change', (e) => { const n = e.composedPath()[0]; if (n instanceof Element && n.matches('.h-cas') && n.checked) { n.dataset.recien = ''; setTimeout(() => { delete n.dataset.recien; }, 300); } }, true);
+doc.addEventListener('pointerdown', (e) => { const node = !isOff('drag') && e.target instanceof Element && e.target.closest(THING); if (node?.draggable && parse(node.dataset.hoardThing)) learnFile(node.dataset.hoardThing); }, { capture: true, passive: true });
 doc.addEventListener('dragstart', (e) => {
   if (isOff('drag') || !(e.target instanceof Element) || e.target === host || (e.dataTransfer && [...e.dataTransfer.types].includes(DRAG_TYPE))) return;
   const node = e.target.closest(THING); const thing = node && e.target === node && asThing(node); if (!thing) return; const all = selected();
