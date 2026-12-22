@@ -428,3 +428,13 @@ def test_the_new_tools_are_in_the_catalogue_and_callable_over_http(client, tmp_p
     assert bad.status_code == 404 and bad.json()["code"] == "not_found"
     unavailable = client.post("/api/agent/call", json={"name": "ocr_image", "arguments": {"path": write(tmp_path, "t.png", png())}}, headers=client.bearer)
     assert unavailable.status_code == 503 and unavailable.json()["code"] == "ocr_unavailable"
+
+
+def test_the_miniatures_of_a_list_are_drawn_from_many_threads_at_once():
+    """PDFium cannot run two calls at once: without taking turns this fails or takes the whole process down."""
+    from concurrent.futures import ThreadPoolExecutor
+    from kafka_hoard.readers import render_pdf_page
+    papers = [make_pdf([f"Papel {n}", "Segunda página"]) for n in range(8)]
+    with ThreadPoolExecutor(12) as pool:
+        drawn = list(pool.map(lambda n: render_pdf_page(papers[n % 8], 1 + n % 2, 0.3), range(160)))
+    assert all(png.startswith(b"\x89PNG") for png in drawn)

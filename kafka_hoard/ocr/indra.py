@@ -170,9 +170,9 @@ class IndraBackend(OcrBackend):
             if pooled is not None:
                 yield from pooled
                 return
-        import pypdfium2 as pdfium  # type: ignore
+        from ..hoard_link.docs.pdfium import pdfium
 
-        doc = pdfium.PdfDocument(data, password=password or None)
+        doc = pdfium().PdfDocument(data, password=password or None)
         try:
             total = len(doc)
             for number in numbers:

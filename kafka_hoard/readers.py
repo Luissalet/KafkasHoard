@@ -159,11 +159,12 @@ class PdfRead:
 
 def _open_pdf(data: bytes) -> Any:
     try:
-        import pypdfium2 as pdfium  # type: ignore
+        from .hoard_link.docs.pdfium import pdfium
+        library = pdfium()
     except ImportError as exc:  # pragma: no cover - listed in requirements
         raise ReadError("pypdfium2 is not installed") from exc
     try:
-        return pdfium.PdfDocument(data)
+        return library.PdfDocument(data)
     except Exception as exc:  # noqa: BLE001 — pdfium raises PdfiumError for encrypted or corrupt files
         raise ReadError(f"PDF cannot be opened ({type(exc).__name__})") from exc
 
@@ -260,9 +261,7 @@ def pdf_page_count(data: bytes) -> int:
 
 def render_pdf_page(data: bytes, number: int, scale: float = 1.6) -> bytes:
     """PNG bytes of page ``number`` (1-based) for the preview."""
-    import pypdfium2 as pdfium  # type: ignore
-
-    pdf = pdfium.PdfDocument(data)
+    pdf = _open_pdf(data)
     try:
         if not 1 <= number <= len(pdf):
             raise ReadError("no such page")

@@ -368,9 +368,9 @@ class Ocr:
                          options: Optional[dict[str, Any]] = None) -> Optional[OcrResult]:
         """One page rendered and recognised (by the current chain when ``skip_indra``); None when the page cannot be rendered."""
         try:
-            import pypdfium2 as pdfium  # type: ignore
+            from ..hoard_link.docs.pdfium import pdfium
 
-            doc = pdfium.PdfDocument(data, password=password or None)
+            doc = pdfium().PdfDocument(data, password=password or None)
             try:
                 page = doc[number - 1]
                 try:

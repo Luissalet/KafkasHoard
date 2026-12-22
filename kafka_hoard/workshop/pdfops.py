@@ -149,11 +149,12 @@ def page_sizes(reader: "PdfReader") -> list[dict[str, Any]]:
 def text_probe(path: Path, password: str = "", sample: int = 5) -> dict[str, Any]:
     """Does the PDF have a text layer? Looks at up to ``sample`` pages with pypdfium2 (the reader Kafka uses for filing)."""
     try:
-        import pypdfium2 as pdfium
+        from ..hoard_link.docs.pdfium import pdfium
+        library = pdfium()
     except ImportError:  # pragma: no cover
         return {"has_text": None, "sampled_pages": 0}
     try:
-        doc = pdfium.PdfDocument(str(path), password=password or None)
+        doc = library.PdfDocument(str(path), password=password or None)
     except Exception:  # noqa: BLE001
         return {"has_text": None, "sampled_pages": 0}
     try:
@@ -474,9 +475,9 @@ def images_to_pdf(images: list[tuple[Any, str]], *, page_size: str, margin_mm: f
 
 def render_pages(path: Path, indexes: list[int], *, dpi: int, password: str = "") -> Iterable[tuple[int, Any]]:
     """Yield (0-based index, PIL image) for each page, rendered by pypdfium2 at ``dpi``."""
-    import pypdfium2 as pdfium
+    from ..hoard_link.docs.pdfium import pdfium
     try:
-        doc = pdfium.PdfDocument(str(path), password=password or None)
+        doc = pdfium().PdfDocument(str(path), password=password or None)
     except Exception as exc:  # noqa: BLE001
         raise KafkaError("invalid", f"No puedo abrir «{path.name}» para dibujar sus páginas ({type(exc).__name__}).") from exc
     try:
