@@ -163,8 +163,8 @@
         "id": "days-of-a-paper",
         "since": "2026-12-22",
         "says": {
-          "es": "Un contrato, una convocatoria, un billete o una entrada dejan sus días apuntados",
-          "en": "A contract, a meeting notice, a train or a concert ticket leave their days noted"
+          "es": "Kafka lee qué día importa en casi cualquier papel: un billete, una cita, el IBI, un préstamo de la biblioteca",
+          "en": "Kafka reads which day matters in almost any paper: a ticket, an appointment, a council tax, a library loan"
         },
         "try": {
           "open": "/#/plazos"

@@ -14,7 +14,7 @@ from typing import Any, Optional
 from .. import model as M
 from ..hoard_link.text import fold
 from ..hoard_link.dates import iso_day as iso
-from . import amounts, bought, dates, identity, issuers, kinds, occasions, periods, refs
+from . import amounts, bought, dates, identity, issuers, kinds, limits, occasions, periods, refs, texts
 from .deadlines import build_deadlines
 from .types import Ctx, Extraction, Hints, Meta
 
@@ -23,6 +23,7 @@ EXPECT_AMOUNT = (M.INVOICE, M.RECEIPT, M.BILL, M.INSURANCE, M.SUBSCRIPTION, M.FI
 DEADLINE_KINDS_NEEDING_ONE = (M.FINE, M.OFFICIAL)
 ITEM_LABEL = re.compile(r"(?:^|\n|[.;]\s)\s*(?:producto|articulo|modelo|item|descripcion|concepto|product)\s*[:\-]\s*([^\n.;]{3,80})", re.I)
 PLATE = re.compile(r"(?i:matr[ií]cula|plate)\s*[:\-]?\s*(\d{4}\s?-?\s?[BCDFGHJKLMNPRSTVWXYZ]{3}|[A-Z]{1,2}\s?-?\s?\d{4}\s?-?\s?[A-Z]{1,2})\b")
+SUBSCRIBED = re.compile(r"(?i:suscripci[oó]n|membres[ií]a|cuenta|subscription|membership)\s+(?i:a|de|en|to|for)\s+((?:[A-ZÁÉÍÓÚÑ0-9][\w&.'+-]*\s?){1,4})")
 MONTHLY = re.compile(r"\bmensual(?:es)?\b|al\s+mes\b|/\s*mes\b|por\s+mes\b|per\s+month|monthly|cada\s+mes|\bmes\b\s*$")
 YEARLY = re.compile(r"\banual(?:es)?\b|al\s+ano\b|/\s*ano\b|por\s+ano\b|per\s+year|yearly|annual(?:ly)?|cada\s+ano|12\s+meses\s+de\s+suscripcion")
 
@@ -128,6 +129,11 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
         issuer = issuers.Issuer(hints.issuer, issuers.issuer_key(hints.issuer), issuers.category_of_name(hints.issuer), "model", 40)
     if ov.get("issuer"):
         issuer = issuers.Issuer(str(ov["issuer"]), issuers.issuer_key(str(ov["issuer"])), issuers.category_of_name(str(ov["issuer"])), "user", 100)
+    if not issuer.name and result.kind == M.SUBSCRIPTION:
+        to = SUBSCRIBED.search(text)
+        if to:
+            name = to.group(1).strip(" .")
+            issuer = issuers.Issuer(name, issuers.issuer_key(name), issuers.category_of_name(name), "text", 45)
     person = identity.holder(text) if result.kind == M.IDENTITY else ""
     if result.kind == M.IDENTITY and issuer.source in ("header", "letterhead", "none", ""):
         issuer = identity.authority(folded)             # the big words of a card are its labels, not who gives it
@@ -138,7 +144,9 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
         ex.facts.append(_fact("issuer", issuer.name, issuer.source, None, issuer.confidence))
 
     # ---- dates, roles and relative periods
-    hits = dates.find_dates(folded)
+    written = dates.find_dates(folded)
+    around = meta.received or next((h.date for h in reversed(written) if h.date <= ctx.today), ctx.today)
+    hits = dates.find_dates(folded, around)
     dates.assign_roles(folded, hits)
     dates.attach_evidence(text, folded, hits, joined.page_of)
     rel = periods.find_periods(folded)
@@ -180,6 +188,8 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
     if stable and not ov.get("ref"):
         ex.series_ref = stable.value
     best, reduced = amounts.choose_amount(folded, text)
+    if ex.kind == M.PAYSLIP:
+        best = amounts.net_pay(folded, text) or best          # what reaches the account, not the gross
     if best is not None:
         ex.amount, ex.currency = best.value, best.currency
         ex.facts.append(_fact("amount", best.value, _line_around(text, best.start, best.end), joined.page_of(best.start), 85 if best.labelled else 45))
@@ -207,6 +217,8 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
     issue = ex.dated.first("issue", "purchase", "delivery")
     if issue is None and ex.kind in (M.INVOICE, M.RECEIPT, M.BILL, M.BANK, M.PAYSLIP, M.OTHER, M.WARRANTY):
         issue = next((h for h in hits if not h.role and h.date <= ctx.today), None)     # a paper is not written tomorrow
+    if issue is None:                                    # «Valdemar, 9 de diciembre de 2026», at the foot of a letter
+        issue = next((h for h in hits if h.date <= ctx.today and re.search(r"(?:^|\n)\s*(?:en\s+)?[a-z][a-z .'-]{2,40},\s*(?:a\s+)?$", folded[max(0, h.start - 60):h.start])), None)
     if issue is not None and issue.date > ctx.today and bought.is_ticket(folded, ex):      # the day of the concert is not the day of the ticket
         issue = next((h for h in hits if h.role in ("purchase", "issue", "") and h.date <= ctx.today), None)
     ex.issue_date = iso(issue.date) if issue else ""
@@ -234,15 +246,28 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
         ex.title = identity.title(what, person, ctx.lang)[:160]
 
     # ---- deadlines
+    first = next((p for p in rel if p.purpose == "appeal"), None)
+    ex.asked = "" if first is None or "alegacion" in folded or "recurso" in folded else folded[max(0, first.start - 160):first.end + 200]
     ex.lasts, ex.thing = bought.lasts(folded, ex), bought.main_thing(text)
     ex.deadlines = build_deadlines(ex, ctx, meta)
     lease = occasions.is_lease(folded, ex)
     for d in ex.deadlines:
         if lease and d.kind == M.RENEWAL:               # its amount is the rent of a month, not what renewing costs
             d.amount = None
+    for d in ex.deadlines:
+        if d.key == "expiry" and ex.kind not in (M.IDENTITY, M.VEHICLE):
+            what = limits.thing_name(folded, ex, ctx)
+            d.title = texts.tr(ctx.lang, "expiry_title", what=what) if what else d.title
+    tax = limits.tax_name(folded, ex, ctx, short=True)
+    if tax and who and "title" not in ov:
+        ex.title = ", ".join(x for x in (who, tax, ex.issue_date[:4] or next((str(h.date.year) for h in hits), "")) if x)[:160]
+    days = {d.date for d in ex.deadlines}
+    ex.deadlines += [d for d in limits.limits(folded, ex, ctx) if d.date not in days]
     known = {(d.kind, d.date) for d in ex.deadlines}
     ex.deadlines = sorted([*ex.deadlines, *(d for d in occasions.occasions(text, folded, ex, ctx) if (d.kind, d.date) not in known)], key=lambda d: d.date)
     event = next((d for d in ex.deadlines if d.key == "event"), None)
+    if event and ex.kind == M.IDENTITY and not person and not ov.get("kind"):         # the appointment to renew the card, not the card
+        ex.kind, ex.title = M.OTHER, event.title
     ticket = event is not None and bought.is_ticket(folded, ex) and not bought.is_stay(folded)
     if ticket and ex.kind == M.OTHER and not ov.get("kind"):        # a train or a concert ticket: it was bought
         ex.kind, ex.kind_score = M.RECEIPT, max(ex.kind_score, 6)
@@ -271,5 +296,10 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
     if not hits and ex.kind != M.MANUAL:
         ex.notes.append("no_dates")
     dates_expected = ex.kind != M.MANUAL     # a manual is complete without any date
-    ex.state = M.REVIEW if (ex.kind == M.OTHER or ex.confidence < REVIEW_BELOW or (dates_expected and not hits) or needs_one) else M.OK
+    # a paper of no known kind is understood all the same when it says who sends it and what day matters
+    understood = ex.kind == M.OTHER and bool(issuer.name) and any(d.key == "event" or d.key.startswith("limit:") for d in ex.deadlines)
+    if understood:
+        ex.confidence = max(ex.confidence, REVIEW_BELOW)
+        ex.notes = [n for n in ex.notes if n != "kind_unknown"]
+    ex.state = M.REVIEW if ((ex.kind == M.OTHER and not understood) or ex.confidence < REVIEW_BELOW or (dates_expected and not hits) or needs_one) else M.OK
     return ex

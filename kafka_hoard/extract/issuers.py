@@ -219,14 +219,18 @@ HEADER_STOP = re.compile(r"(?i)factura|ticket|contrato|recibo|poliza|póliza|doc
 def _header(original: str) -> Optional[Issuer]:
     """A short all-caps first line («STREAMDEMO») is usually the letterhead of whoever sent the document."""
     for line in [x.strip() for x in original[:600].split("\n") if x.strip()][:3]:
+        if re.fullmatch(r"(?i)entradas?|billetes?|resguardo|aviso|reserva|abono|vale|cup[oó]n|recibo|tickets?|invitaci[oó]n", line):       # what the paper is, not who gives it
+            continue
+        if re.fullmatch(r"[A-Z]{3}\s*[-–—>→]+\s*[A-Z]{3}", line):       # «VLC - BLQ» is a route
+            continue
         if HEADER_LINE.match(line) and len(line.split()) <= 4 and not HEADER_STOP.search(line):
             name = smart_title(line) if len(line) > 4 else line
             return Issuer(name, issuer_key(name), "other", "header", 35)
     return None
 
 
-ADDRESS = re.compile(r"(?i)^(?:c/|calle\b|av(?:da|enida)?\b|plaza\b|pza\b|paseo\b|p\.º|camino\b|carretera\b|ctra\b|apartado\b|\d)|\b(?:0[1-9]|[1-4]\d|5[0-2])\d{3}\b")
-NUMBERED = re.compile(r"(?i)\b(?:reserva|pedido|factura|ticket|localizador|referencia|expediente|n[uú]mero|booking|order|invoice)\b")      # its five digits are no postcode
+ADDRESS = re.compile(r"(?i)^(?:c/|calle\b|av(?:da|enida)?\b|plaza\b|pza\b|paseo\b|p\.º|camino\b|carretera\b|ctra\b|apartado\b|\d)|(?<![-/\w])(?:0[1-9]|[1-4]\d|5[0-2])\d{3}\b")
+NUMBERED = re.compile(r"(?i)\b(?:reserva|pedido|p[oó]liza|contrato|factura|ticket|localizador|referencia|expediente|n[uú]mero|booking|order|invoice)\b")      # its five digits are no postcode
 WORD = re.compile(r"^[A-ZÁÉÍÓÚÜÑ][\wáéíóúüñ&.'\-]*$")
 TITLE_STOP = re.compile(r"(?i)^(?:matr[ií]cula|manual|gu[ií]a|programa|curso|garant[ií]a|acta|convocatoria|nota|seguro|p[aá]gina|cliente|titular|destinatari[oa]|"
                         r"estimad[oa]|sr|sra|don|do[nñ]a|d|dña|asunto|para|de)\b")

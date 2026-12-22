@@ -44,7 +44,7 @@ def money_hits(folded: str, original: str) -> list[AmountHit]:
     for m in MONEY.finditer(folded):
         pre, post = m.group("pre"), m.group("post")
         marker = (pre or post or "").lower()
-        if not marker:
+        if not marker or re.match(r"\s*/\s*(?:kwh|kw|m3|m2|min|gb|km|l|h|hora|dia)\b", folded[m.end():m.end() + 10]):          # the price of a unit
             continue
         value = parse_number(m.group("num"), prefix_currency=bool(pre) and not post)
         if value is None:
@@ -155,6 +155,23 @@ def labelled_amounts(folded: str, original: str) -> list[AmountHit]:
             out.append(AmountHit(value, CURRENCIES.get(marker, "EUR"), pos, base + nm.end(), original[pos:base + nm.end()],
                                  label=original[m.start():m.end()].strip(), priority=priority, labelled=True))
     return out
+
+
+NET_PAY = re.compile(r"liquido(?:\s+total)?\s+a\s+percibir|total\s+(?:liquido|neto|a\s+percibir)|importe\s+(?:liquido|neto)|neto\s+a\s+(?:percibir|cobrar)|salario\s+neto|net\s+(?:pay|salary)")
+
+
+def net_pay(folded: str, original: str) -> Optional[AmountHit]:
+    """What a payslip pays into the account."""
+    for m in NET_PAY.finditer(folded):
+        ls, le = _line_span(folded, m.end())
+        nxt = folded.find("\n", le + 1)
+        for start, region in ((m.end(), folded[m.end():le]), (le + 1, folded[le + 1:len(folded) if nxt < 0 else nxt])):
+            found = _first_money(region)
+            value = parse_number(found.group("num")) if found else None
+            if value:
+                pos = start + found.start()
+                return AmountHit(value, "EUR", pos, start + found.end(), original[pos:start + found.end()], label=original[m.start():m.end()], priority=10, labelled=True)
+    return None
 
 
 def choose_amount(folded: str, original: str) -> tuple[Optional[AmountHit], Optional[AmountHit]]:

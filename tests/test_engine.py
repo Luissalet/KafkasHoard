@@ -246,7 +246,7 @@ def test_policy_periods_form_a_series_and_a_price_rise_is_notified_once(svc):
 
 def test_a_payment_the_renewal_notice_states_again_is_one_charge(svc):
     old = ("MUTUA DEMO\nPóliza de seguro de hogar\nPóliza n.º HG-5580192\nFecha de emisión: 01/12/2025\n"
-           "Prima anual: 268,75 €\nFecha de efecto: 01/12/2025\nFecha de vencimiento: 01/12/2026\n")
+           "Prima anual: 268,75 €\nFecha de vencimiento: 01/12/2026\n")
     new = ("MUTUA DEMO\nAviso de renovación del seguro de hogar\nPóliza n.º HG-5580192\nFecha de emisión: 01/09/2026\n"
            "Prima anual: 312,40 €\nFecha de renovación: 01/12/2026\n")
     svc.engine.ingest_text("Poliza", old, quiet=True)

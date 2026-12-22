@@ -16,7 +16,7 @@ CONSUMED_SHOP = re.compile(
     r"\b(?:cafe|cafeteria|bar|restaurante?|pizzeria|hamburgueseria|taberna|bodegon|asador|marisqueria|heladeria|panaderia|pasteleria|horno\s+de\s+pan|"
     r"supermercados?|hipermercado|alimentacion|ultramarinos|fruteria|carniceria|pescaderia|charcuteria|gasolinera|estacion\s+de\s+servicio|aparcamientos?|parking|"
     r"autopistas?|hotel|hostal|pension|camping|albergue|apartamentos|peluqueria|barberia|farmacia|parafarmacia|taxi|museo|teatro|cines?|auditorio|zoo|acuario|"
-    r"lavanderia|tintoreria|gimnasio|academia|ferrocarriles|aerolineas?|autobuses|naviera|bakery|coffee|restaurant|supermarket|grocery|pharmacy|hairdresser|museum|theatre|theater|railways?|airlines?)\b")
+    r"lavanderia|tintoreria|gimnasio|academia|ferrocarriles|aerolineas?|autobuses|naviera|bakery|coffee|restaurant|supermarket|grocery|pharmacy|hairdresser|museum|theatre|theater|railways?|airlines?|library|biblioteca)\b")
 CONSUMED = re.compile(
     r"\b(?:menu\s+(?:del\s+dia|infantil|degustacion)|comensales|cubiertos?\s+\d|cafes?\s+(?:con|solo|cortado|american)|cortados?\s+\d|cervezas?|canas?\s+(?:de\s+cerveza|\d)|refrescos?|agua\s+mineral|tostadas?|"
     r"bocadillos?|raciones|racion|postres?|leche|huevos|pan|tomates?|patatas?|platanos?|manzanas?|yogur(?:es)?|arroz|aceite|pollo|ternera|merluza|queso|jamon|"
@@ -35,7 +35,7 @@ DURABLE = re.compile(
     r"washing\s+machine|dishwasher|fridge|laptop|headphones|speaker|printer|keyboard|camera|watch|vacuum|mattress|bicycle|shoes|boots|jacket)\b")
 WORK = re.compile(r"\b(?:reparacion|mano\s+de\s+obra|alquiler|arrendamiento|servicio\s+tecnico|repair|labou?r|rental)\b")
 TICKET = re.compile(
-    r"\bentradas?\b|\bbutaca\b|\basiento\b|\blocalizador\b|\btarjeta\s+de\s+embarque\b|\bbilletes?\s+(?:de|sencillo|ida|n)|\bboarding\s+pass\b|\b(?:train|concert|event|plane|bus)\s+tickets?\b|\badmission\b")
+    r"\bentradas?\b|\b(?:butaca|asiento)\s+\d{1,3}[a-k]?\b(?![.,]\d)|\blocalizador\b|\bpasajer[oa]s?\b|\bpassengers?\b|\bvuelo\s+[a-z0-9]{2}\s?\d{2,4}\b|\btarjeta\s+de\s+embarque\b|\bbilletes?\s+(?:de|sencillo|ida|n)|\bboarding\s+pass\b|\b(?:train|concert|event|plane|bus)\s+tickets?\b|\badmission\b")
 STAY = re.compile(r"\b(?:hotel|hostal|alojamiento|apartamento|habitacion|noches?|check-?\s?in|nights?|room)\b")
 CHECK_IN = re.compile(r"\b(?:entrada|llegada|check-?\s?in|arrival)\b[^\n]{0,40}$", re.M)
 
@@ -77,6 +77,6 @@ def lasts(folded: str, ex: Extraction) -> Optional[bool]:
     """Whether what was bought is a thing with a guarantee. None: the paper does not say."""
     if DURABLE.search(folded):
         return None if WORK.search(folded) else True        # a washing machine that was repaired was not bought
-    if CONSUMED_SHOP.search(fold(ex.issuer.name or "")) or CONSUMED.search(folded):
+    if TICKET.search(folded) or CONSUMED_SHOP.search(fold(ex.issuer.name or "")) or CONSUMED.search(folded):
         return False
     return None

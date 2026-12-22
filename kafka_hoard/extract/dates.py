@@ -38,11 +38,40 @@ class DateHit:
                 "label": self.label}
 
 
-def find_dates(folded: str) -> list[DateHit]:
-    """Every date with an explicit year in the text, in order of appearance (the shared reader, ``hoard_link.dates``, finds them)."""
+# «el martes 12 de enero a las 17:30», «antes del 20 de enero»: a notice leaves the year out, and the words around it say it is a day of now
+_DAYS = {name: n for n, names in enumerate((("lunes", "monday"), ("martes", "tuesday"), ("miercoles", "wednesday"), ("jueves", "thursday"), ("viernes", "friday"),
+                                            ("sabado", "saturday"), ("domingo", "sunday"))) for name in names}
+_NAMED = re.compile(r"\b(" + "|".join(_DAYS) + r")\s*,?\s*(?:dia\s+)?$")
+_LIMIT = re.compile(r"\b(?:antes\s+del?(?:\s+dia)?|hasta\s+el(?:\s+dia)?|before|by|until)\s*$")
+_ON = re.compile(r"\b(?:el(?:\s+(?:proximo|dia))*|al|dia\s*:?|fecha\s*:?|on)\s*$")
+_AT = re.compile(r"\s*,?\s*(?:a\s+las|de|at|-|,)?\s*\d{1,2}(?:[:.]\d{2}|\s*h\b|\s*[ap]m\b)")
+
+
+def _this_year(folded: str, hit, around: date) -> Optional[date]:
+    before = folded[max(0, hit.start - 40):hit.start]
+    named = _NAMED.search(before)
+    if not (named or _LIMIT.search(before) or (_ON.search(before) and _AT.match(folded[hit.end:hit.end + 24]))) or re.match(r"\s*(?:de|del|,)?\s*\d{4}\b", folded[hit.end:hit.end + 12]):
+        return None
+    near = []
+    for year in (around.year - 1, around.year, around.year + 1):
+        try:
+            day = hit.date.replace(year=year)
+        except ValueError:
+            continue
+        if not named or day.weekday() == _DAYS[named.group(1)]:
+            near.append(day)
+    return min(near, key=lambda d: (abs((d - around).days), d < around)) if near else None
+
+
+def find_dates(folded: str, around: Optional[date] = None) -> list[DateHit]:
+    """Every date with its year in the text, in order of appearance (the shared reader, ``hoard_link.dates``, finds them). With ``around``,
+    the day the paper came, also the ones a notice writes without it."""
     out: list[DateHit] = []
-    for h in shared.find_dates(folded, dayfirst=True, loose=False):
+    for h in shared.find_dates(folded, dayfirst=True, loose=False, today=around):
         if not _EXPLICIT_YEAR.search(h.text) or not (MIN_YEAR <= h.date.year <= MAX_YEAR):
+            day = _this_year(folded, h, around) if around and not re.search(r"\d{4}", h.text) else None
+            if day is not None:
+                out.append(DateHit(day, h.start, h.end, h.text))
             continue
         out.append(DateHit(h.date, h.start, h.end, h.text))
     for m in _SPACED.finditer(folded):      # an identity card prints «VALIDEZ» and, under it, «03 04 2027»
@@ -101,13 +130,13 @@ ROLE_PATTERNS: list[tuple[str, _Alts]] = [
                r"pay\s+by|fecha\s+de\s+adeudo|adeudo|fecha\s+de\s+pago|se\s+pasara\s+al\s+cobro(?:\s+el)?|fecha\s+de\s+cobro|"
                r"plazo\s+de\s+pago|plazo\s+de\s+ingreso|(?:pago|pagar|abonar|ingreso|ingresar|abono)\s+(?:\w+\s+){0,3}hasta(?:\s+el)?|"
                r"se\s+cobrara(?:\s+el)?|cobro\s+el|fecha\s+de\s+domiciliacion|se\s+le\s+cargara(?:\s+el)?|"
-               r"proximo\s+(?:cobro|cargo|pago|recibo)|next\s+(?:billing(?:\s+date)?|payment|charge)|billing\s+date")),
+               r"proximo\s+(?:cobro|cargo|pago|recibo)|proxima\s+cuota|proximo\s+vencimiento|next\s+(?:billing(?:\s+date)?|payment|charge)|billing\s+date")),
     ("effect_from", _p(r"fecha\s+de\s+efecto|fecha\s+efecto|efecto\s+desde|efecto\s*:|vigencia\s+desde|inicio\s+de\s+(?:la\s+)?vigencia|"
                        r"inicio\s+del\s+seguro|inicio\s+de\s+cobertura|desde\s+las\s+\d{1,2}[:.]\d{2}\s*(?:horas?)?\s*(?:del|de\s+el)?|"
                        r"desde\s+el|\bdesde\b|effective\s+date|start\s+date|valid\s+from|fecha\s+de\s+inicio|fecha\s+de\s+alta|inicio\s*:")),
     ("effect_to", _p(r"fecha\s+de\s+fin|fin\s+de\s+(?:la\s+)?vigencia|vigencia\s+hasta|hasta\s+las\s+\d{1,2}[:.]\d{2}\s*(?:horas?)?\s*(?:del|de\s+el)?|"
                      r"hasta\s+el|\bhasta\b|fecha\s+de\s+finalizacion|fin\s+del\s+(?:seguro|contrato|periodo)|end\s+date|valid\s+to|"
-                     r"fecha\s+de\s+vencimiento\s+del\s+seguro")),
+                     r"fecha\s+de\s+vencimiento\s+del\s+seguro|(?:finaliza(?:ra)?|termina(?:ra)?|expira(?:ra)?|concluye)\s+el")),
     ("period_from", _p(r"periodo\s+de\s+facturacion|periodo\s+facturado|periodo\s+de\s+consumo|periodo\s+de\s+liquidacion|periodo|billing\s+period")),
     ("renewal", _p(r"proxima\s+renovacion|fecha\s+de\s+renovacion|renovacion|se\s+renovara(?:\s+(?:automaticamente\s+)?el)?|"
                    r"renovar(?:se)?\s+(?:automaticamente\s+)?el|renews?\s+(?:automatically\s+)?(?:on)?|renewal\s+date|next\s+renewal|"

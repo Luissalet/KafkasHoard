@@ -78,6 +78,8 @@ LEDGER_STRONG = 0.8                      # tx_find score that counts as a match
 MINUTES_URI = "hoard://talos/minutes/"
 LEDGER_RETRY_DAYS = 45                   # keep looking for the payment of a filed invoice this long
 LEDGER_RETRY_EVERY_S = 20 * 3600.0
+READER_VERSION = 2            # raise it when the reader learns days that older papers also have
+NEW_DAYS = ("event", "limit:", "instalment:", "signing", "deposit", "keys")
 EDITABLE = ("title", "kind", "issuer", "ref", "amount", "issue_date", "period_from", "period_to", "item", "state", "tags", "notes")
 OVERRIDE_FIELDS = ("kind", "issuer", "ref", "amount", "issue_date", "period_from", "period_to", "item")
 
@@ -2267,6 +2269,7 @@ class Engine:
                 relinked += 1
         self.store.drop_empty_series()
         self._settle_warranties()
+        reread = self._read_again()
         cutoffs = [(self.page_cache_dir, 30 * DAY), (self.mail_cache_dir, DAY)]
         protected = self._protected_review_files(now)
         for folder, age in cutoffs:
@@ -2282,7 +2285,7 @@ class Engine:
                         continue
         jobs_purged = workshop_jobs.purge(self.data_dir / "workshop", now) if self.data_dir else 0
         return {"archived_deadlines": archived, "rolled_recurring": rolled, "series_relinked": relinked, "cache_files_purged": purged,
-                "workshop_jobs_purged": jobs_purged, "ledger_lookups": self.retry_ledger_links()}
+                "workshop_jobs_purged": jobs_purged, "days_found": reread, "ledger_lookups": self.retry_ledger_links()}
 
     def _settle_warranties(self) -> int:
         """Once: papers filed when every receipt had a guarantee. A coffee loses it, with its reason, and a thing gets its own day and name."""
@@ -2306,6 +2309,30 @@ class Engine:
             settled += 1
         self.set("warranty.settled", "1")
         return settled
+
+    def _read_again(self) -> int:
+        """Once for each better reader: the days still to come of the papers filed before it. Nothing the paper already has is touched."""
+        if int(self.setting("reader.version", "1") or 1) >= READER_VERSION:
+            return 0
+        found = 0
+        for row in self.store.documents(limit=5000, exclude_archived=True):
+            doc = self.store.document(row["id"])
+            facts = doc.get("facts") or {}
+            if doc["source"] == "phileas" or str(doc.get("source_ref") or "").startswith(MINUTES_URI) or (facts.get("llm") or {}).get("used"):
+                continue
+            pages = [p["text"] for p in self.store.pages(doc["id"])]
+            if not any(p.strip() for p in pages):
+                continue
+            have = {(d["key"], d["date"]) for d in self.store.doc_deadlines(doc["id"])}
+            days = {d for _, d in have}
+            for draft in extract(pages, self._meta(doc), self.ctx(doc)).deadlines:
+                if not draft.key.startswith(NEW_DAYS) or draft.date.isoformat() in days or draft.date < self.today():
+                    continue
+                self.store.create_deadline(doc_id=doc["id"], kind=draft.kind, title=draft.title, date=draft.date.isoformat(), basis=draft.basis, evidence=draft.evidence, page=draft.page,
+                                           confidence=draft.confidence, state=M.OPEN, remind=draft.remind, notified=[], amount=draft.amount, recurring=draft.recurring, key=draft.key, auto=True)
+                found += 1
+        self.set("reader.version", str(READER_VERSION))
+        return found
 
     # ------------------------------------------------------------------ dossiers (a question over several sources already filed)
     def _dossier_pages(self, doc_id: str) -> tuple[Optional[dict[str, Any]], list[dict[str, Any]]]:

@@ -15,6 +15,7 @@ from .texts import tr, years_text
 from .types import Ctx, DeadlineDraft, Extraction, Meta
 
 ADMIN_KINDS = (M.FINE, M.OFFICIAL, M.TAX)
+ONE_TRIP_DAYS = 100
 NO_WARRANTY_CATEGORIES = ("utility", "telco", "insurer", "admin", "bank")
 ADMIN_STALE_DAYS = 60   # an administrative deadline that ended longer ago than this is history, not news
 
@@ -117,8 +118,11 @@ def build_deadlines(ex: Extraction, ctx: Ctx, meta: Meta) -> list[DeadlineDraft]
 
     # ---- payments (invoice, bill, subscription, insurance receipt)
     due = dated.first("due")
+    begins, ends_policy = dated.first("effect_from"), None
+    if kind == M.INSURANCE and due and begins and 330 <= (due.date - begins.date).days <= 370:       # «Efecto 1/2/2026. Vencimiento 31/1/2027» is the year of the policy
+        due, ends_policy = None, due
     pays = kind in (M.INVOICE, M.BILL, M.SUBSCRIPTION, M.INSURANCE, M.RECEIPT, M.CONTRACT) or (
-        kind == M.OTHER and due is not None and due.certain and re.search(r"pag|abono|ingres|payment", due.label or ""))
+        kind in (M.OTHER, M.BANK) and due is not None and due.certain and re.search(r"pag|abono|ingres|payment|cuota", due.label or ""))
     if due and pays and _future(due.date, ctx):
         recurring = "monthly" if kind == M.SUBSCRIPTION and ex.period_hint == "monthly" else "none"
         add(DeadlineDraft("payment", M.PAYMENT, tr(lang, "payment_title", who=who), due.date,
@@ -127,7 +131,7 @@ def build_deadlines(ex: Extraction, ctx: Ctx, meta: Meta) -> list[DeadlineDraft]
 
     # ---- renewals
     if kind == M.INSURANCE:
-        hit = dated.first("renewal") or dated.first("effect_to")
+        hit = dated.first("renewal") or dated.first("effect_to") or ends_policy
         end_date, basis_key, certain, ev = None, "", True, ("", None)
         if hit:
             end_date, ev = hit.date, _evidence(hit)
@@ -136,6 +140,8 @@ def build_deadlines(ex: Extraction, ctx: Ctx, meta: Meta) -> list[DeadlineDraft]
             start = dated.first("effect_from")
             if start and re.search(r"\banual\b|un\s+ano|12\s+meses|\bannual\b|\b1\s+ano", ex.period_hint or "annual"):
                 end_date, ev, basis_key, certain = _plus_year(start.date), _evidence(start), "renewal_basis_year", False
+        if end_date and begins and 0 <= (end_date - begins.date).days < ONE_TRIP_DAYS:         # a trip is covered, nothing is renewed
+            end_date = None
         if end_date and _future(end_date, ctx):
             add(DeadlineDraft("renewal", M.RENEWAL, tr(lang, "renewal_title", who=who), end_date, tr(lang, basis_key, date=_fmt(end_date, ctx)),
                               ev[0], ev[1], 85 if certain else 55, _lead(ctx, M.RENEWAL), ex.amount, "yearly"))
@@ -147,7 +153,7 @@ def build_deadlines(ex: Extraction, ctx: Ctx, meta: Meta) -> list[DeadlineDraft]
     elif kind in (M.SUBSCRIPTION, M.CONTRACT):
         hit = dated.first("renewal") or (dated.first("effect_to") if kind == M.CONTRACT else None)
         if hit is None and kind == M.SUBSCRIPTION:
-            hit = dated.first("due")
+            hit = dated.first("due") or dated.first("effect_to")
         if hit and _future(hit.date, ctx):
             monthly = kind == M.SUBSCRIPTION and ex.period_hint == "monthly"
             if monthly:
@@ -155,7 +161,8 @@ def build_deadlines(ex: Extraction, ctx: Ctx, meta: Meta) -> list[DeadlineDraft]
                                   tr(lang, "payment_basis", label=hit.label or "renovación", date=_fmt(hit.date, ctx)), hit.evidence, hit.page,
                                   80 if hit.certain else 55, _lead(ctx, M.PAYMENT), ex.amount, "monthly"))
             else:
-                add(DeadlineDraft("renewal", M.RENEWAL, tr(lang, "renewal_title", who=who), hit.date,
+                ends = kind == M.CONTRACT and bool(re.search(r"\b(?:finaliz|termin|expir|conclu)", hit.label or ""))
+                add(DeadlineDraft("renewal", M.RENEWAL, tr(lang, "contract_end_title" if ends else "renewal_title", who=who), hit.date,
                                   tr(lang, "renewal_basis", date=_fmt(hit.date, ctx)), hit.evidence, hit.page,
                                   80 if hit.certain else 55, _lead(ctx, M.RENEWAL), ex.amount, "yearly" if ex.period_hint == "yearly" else "none"))
 
@@ -338,7 +345,8 @@ def _admin_periods(ex: Extraction, ctx: Ctx, meta: Meta, add, skip_fine: bool) -
             continue
         seen.add(ident)
         if p.purpose == "appeal":
-            kind, title, key = M.APPEAL, tr(lang, "appeal_title", who=who), f"appeal:{p.n}{p.unit[0]}"
+            asked = bool(re.search(r"requer|subsan|aport", ex.asked))
+            kind, title, key = M.APPEAL, tr(lang, "require_title" if asked else "appeal_title", who=who), f"appeal:{p.n}{p.unit[0]}"
         elif ex.kind == M.TAX:
             kind, title, key = M.TAX_DUE, tr(lang, "tax_title", who=who), f"tax:{p.n}{p.unit[0]}"
         else:

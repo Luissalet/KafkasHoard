@@ -20,14 +20,25 @@ NEW_CONTRACT_DAYS = 31      # the rent of a contract that has been running for l
 NUMBERS = {"un": 1, "una": 1, "uno": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10}
 _N = r"(\d{1,2}|" + "|".join(NUMBERS) + r")"
 MEETING = re.compile(r"\bconvo(?:catoria|ca|camos)\b[^\n]{0,60}\b(?:junta|asamblea|reunion)\b|\b(?:junta|asamblea)\s+(?:general\s+)?(?:extra)?ordinaria\b")
-APPOINTMENT = re.compile(r"\bcita\s+(?:previa|medica|para|con|de)\b|\btiene\s+(?:una\s+)?cita\b|\bcitacion\b|\bappointment\b")
-WHEN = re.compile(r"\b(?:dia|fecha(?:\s+y\s+hora)?|date|el)\s*:?\s*$|\b(?:celebrara|tendra\s+lugar|cita|appointment)\b[^\n]{0,40}$")
-HOUR = re.compile(r"\b(?:hora|horas|a\s+las|a\s+partir\s+de\s+las|time|at|from)\b\s*:?\s*(?:a\s+las\s*)?(\d{1,2})[:.](\d{2})|\b(\d{1,2})[:.](\d{2})\s*h(?:oras?)?\b")
+APPOINTMENT = re.compile(r"(?<!\bse )\bcita\b(?!\s+(?:textual|bibliografica|el\s+articulo))|\bcitacion\b|\bdebera\s+(?:comparecer|presentarse|personarse)\b|\bappointment\b|\bsummons\b|\byou\s+must\s+(?:report|appear|attend)\b")
+PARTY = re.compile(r"\b(boda|bautizo|comunion|cumpleanos|cumple|fiesta|inauguracion|wedding|birthday|party)\b")
+INVITED = re.compile(r"\binvit\w+|\bnos\s+casamos\b|\bte\s+esperamos\b|\bjoin\s+us\b")
+PARTIES = {"boda": ("Boda", "Wedding"), "bautizo": ("Bautizo", "Christening"), "comunion": ("Comunión", "First communion"), "cumpleanos": ("Cumpleaños", "Birthday"), "cumple": ("Cumpleaños", "Birthday"), "fiesta": ("Fiesta", "Party"),
+           "inauguracion": ("Inauguración", "Opening"), "wedding": ("Boda", "Wedding"), "birthday": ("Cumpleaños", "Birthday"), "party": ("Fiesta", "Party")}
+WHEN = re.compile(r"\b(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s*,?\s*(?:dia\s*)?$|\b(?:dia|fecha(?:\s+y\s+hora)?|date|el|al|on)\s*:?\s*$|\b(?:celebrara|tendra\s+lugar|cita|appointment)\b[^\n]{0,40}$")
+_CLOCK = r"(\d{1,2})[:.](\d{2})(?!\d)"
+_PART = r"\s*(?:h(?:oras?)?\b\s*)?(?:([ap])\.?\s?m\b|de\s+la\s+(tarde|noche|manana))?"
+HOUR = re.compile(r"\b(?:hora|horas|a\s+las|a\s+partir\s+de\s+las|de(?=\s+\d{1,2}[:.]\d{2}\s+a\s)|time|at|from)\b\s*:?\s*(?:a\s+las\s*)?" + _CLOCK + _PART + r"|\b" + _CLOCK + r"\s*h(?:oras?)?\b" + _PART
+                  + r"|\b(?:a\s+las|at)\s+(\d{1,2})(?=\s*(?:h\b|horas\b|[ap]\.?\s?m\b|de\s+la\s+))" + _PART)
+BARE = re.compile(r"\s*,?\s*(?:-\s*)?\(?" + _CLOCK + _PART)
 GOING = re.compile(r"\b(?:viaje|salida|ida|embarque|vuelo|tren|autobus|barco|ferry|departure|departs|flight|train|boarding)\b")
 GO_WHEN = re.compile(r"\b(?:viaje|salida|ida|embarque|vuelo|evento|funcion|sesion|concierto|espectaculo|partido|dia|fecha|visita|departure|date|show|event)\b[^\n]{0,40}$")
-GO_HOUR = re.compile(r"\b(?:salida|ida|hora|horas|inicio|comienzo|sesion|departure|departs|time|starts?)\b[^\n]{0,40}?\b(\d{1,2})[:.](\d{2})\b")
+GO_HOUR = re.compile(r"\b(?:salida|ida|hora|horas|inicio|comienzo|sesion|departure|departs|time|starts?)\b[^\n]{0,40}?\b" + _CLOCK + _PART)
 SHOW_NAME = re.compile(r"(?im)^\s*(?:concierto|espect[aá]culo|obra|evento|partido|pel[ií]cula|funci[oó]n|exposici[oó]n|visita|concert|show|event|film|movie|match)\s*:\s*([^\n]{2,70})$")
 FROM_TO = re.compile(r"\b(?i:salida|origen|desde|from|departure)\s*:?\s+([A-ZÁÉÍÓÚÑ][\w .'’-]{1,30}?)\s*(?:\d{1,2}[:.]\d{2})?\s*(?:h\s*)?[\n,;/-]*\s*(?i:llegada|destino|hasta|to|arrival)\s*:?\s+([A-ZÁÉÍÓÚÑ][\w .'’-]{1,30}?)(?=\s+\d|\s*[\n,;]|\s*$)")
+CODES = re.compile(r"(?m)^\s*([A-Z]{3})\s*[-–—>→]+\s*([A-Z]{3})\s*$")
+NEXT = re.compile(r"\bproxim[ao]\s+(vacuna|dosis|revision|cita|visita|limpieza|consulta|analitica|sesion|mantenimiento)\s*:?\s*(?:el\s+)?$|\bnext\s+(appointment|visit|dose|check-?up|service)\s*:?\s*(?:on\s+)?$")
+NEXT_ES = {"revision": "revisión", "analitica": "analítica", "sesion": "sesión"}
 LEASE = re.compile(r"\barrendamiento\b|\balquiler\b|\barrendador|\blease\b|\blandlord\b")
 SIGNED_AT = re.compile(r"^\s*en\s+[a-z][a-z .'-]{1,40},\s*a\s*$")
 KEYS = re.compile(r"\bentrega\s+de\s+(?:las\s+)?llaves\b|\bhandover\s+of\s+the\s+keys\b")
@@ -60,9 +71,70 @@ def _line(folded: str, hit: DateHit) -> tuple[str, str]:
     return folded[start:hit.start], folded[hit.end:len(folded) if after < 0 else after]
 
 
+def _clock(match: Optional[re.Match]) -> str:
+    """«a las 5 de la tarde», «4:15 pm», «09:20» as «17:00», «16:15», «9:20»."""
+    if match is None:
+        return ""
+    found = [g for g in match.groups() if g]
+    hour, minutes = int(found[0]), found[1] if len(found) > 1 and found[1].isdigit() else "00"
+    if any(g in ("p", "tarde", "noche") for g in found) and hour < 12:
+        hour += 12
+    return f"{hour}:{minutes}" if hour < 24 else ""
+
+
 def _place(name: str) -> str:
     name = name.strip()
-    return name.title() if name.isupper() else name
+    return name.title() if name.isupper() and len(name) > 3 else name
+
+
+BACK = re.compile(r"\b(?:vuelta|regreso|return|inbound)\b[^\n]{0,20}$")
+# a row of the paper that names what happens that day: «Inicio: 18 de enero», «Elecciones municipales: domingo 23 de mayo»
+NAMED_DAY = re.compile(r"^\s*((?:fecha\s+del?\s+)?(?:elecciones|ceremonia|graduacion|actuacion|ensayo|examen|prueba|entrevista|visita|excursion|reunion|tutoria|jornada|inicio|comienzo|presentacion|funeral|misa|"
+                       r"sesion\s+informativa|exam|interview|meeting|ceremony|start|starts)\b[^\n:]{0,40}?)\s*:\s*(?:el\s+)?(?:[a-z]+\s*,?\s*)?$")
+PASSED = re.compile(r"\b(?:hasta|antes|desde|horario|abierto|until|before)\b[^\n]{0,30}$")
+
+
+def _hour_of(folded: str, hit: DateHit) -> str:
+    """The hour written right after a date, on its line."""
+    line = folded[hit.end:(folded.find("\n", hit.end) + 1 or len(folded) + 1) - 1]
+    return _clock(BARE.match(line) or HOUR.match(line.lstrip(" ,-(")) or HOUR.match(line))
+
+
+def _dated_hour(text: str, folded: str, ex: Extraction, ctx: Ctx) -> Optional[DeadlineDraft]:
+    """A day still to come with its hour is something to be at: a table that was booked, the day the works begin."""
+    if ex.kind not in (M.OTHER, M.OFFICIAL):
+        return None
+    if len({h.date for h in ex.dated.hits if h.date >= ctx.today and _hour_of(folded, h)}) > 1:      # a programme: which one is not written
+        return None
+    for hit in ex.dated.hits:
+        before, after = _line(folded, hit)
+        row = re.match(r"[^\n]*\n\s*(?:hora|time)\s*:?\s*", after)           # «Fecha: 29 de enero de 2027», and the hour in the next row
+        named, clock = NAMED_DAY.search(before), _hour_of(folded, hit) or (_clock(BARE.match(folded[hit.end + row.end():hit.end + row.end() + 30])) if row else "")
+        if hit.date < ctx.today or PASSED.search(before) or not (named or clock):
+            continue
+        who = ex.issuer.name
+        if named:
+            start = hit.start - len(before)
+            label = text[start + named.start(1):start + named.end(1)].strip()
+            title = f"{label}: {who}" if who and len(label) < 30 and len(label.split()) < 3 else label
+        else:
+            key = "event_exam" if re.search(r"\bexamen\b|\bexam\b", folded) else "event_booking" if re.search(r"\breserva\b|\bbooking\b|\breservation\b", folded) else "event_appointment"
+            title = tr(ctx.lang, key, who=who) if who else tr(ctx.lang, f"{key}_alone")
+        return DeadlineDraft("event", M.CUSTOM, f"{title}, {clock}" if clock else title, hit.date, tr(ctx.lang, "event_basis", date=_day(hit.date, ctx)), hit.evidence, hit.page, 72, [7, 1])
+    return None
+
+
+def _way_back(text: str, folded: str, ex: Extraction, ctx: Ctx, there: Optional[DeadlineDraft]) -> list[DeadlineDraft]:
+    """«Vuelta: 10/01/2027 18:30», on a ticket whose way there is already noted."""
+    if there is None or there.key != "event" or not bought.is_ticket(folded, ex):
+        return []
+    for hit in ex.dated.hits:
+        before, _ = _line(folded, hit)
+        if hit.date >= there.date and BACK.search(before):
+            clock, who = _hour_of(folded, hit), ex.issuer.name
+            title = tr(ctx.lang, "event_back", who=who) if who else tr(ctx.lang, "event_back_alone")
+            return [DeadlineDraft("event:back", M.CUSTOM, f"{title}, {clock}" if clock else title, hit.date, tr(ctx.lang, "event_basis", date=_day(hit.date, ctx)), hit.evidence, hit.page, 80, [1])]
+    return []
 
 
 def _ticket(text: str, folded: str, ex: Extraction, ctx: Ctx) -> Optional[DeadlineDraft]:
@@ -76,11 +148,11 @@ def _ticket(text: str, folded: str, ex: Extraction, ctx: Ctx) -> Optional[Deadli
             continue
         if hit.date < ctx.today or hit.role in ("purchase", "due", "expiry", "effect_to", "renewal"):
             continue
-        hour = HOUR.search(after) or re.match(r"\s*,?\s*(?:-\s*)?(\d{1,2})[:.](\d{2})\b", after) or GO_HOUR.search(folded)
+        hour = HOUR.search(after) or BARE.match(after) or GO_HOUR.search(folded)
         if not (stay or GO_WHEN.search(before) or hour):
             continue
-        clock = "{}:{}".format(*(g for g in hour.groups() if g)) if hour else ""
-        route, name = FROM_TO.search(text), SHOW_NAME.search(text)
+        clock = _clock(hour)
+        route, name = FROM_TO.search(text) or CODES.search(text), SHOW_NAME.search(text)
         if stay:
             title = tr(ctx.lang, "event_stay", who=ex.issuer.name) if ex.issuer.name else tr(ctx.lang, "event_stay_alone")
         elif route and GOING.search(folded):
@@ -90,7 +162,6 @@ def _ticket(text: str, folded: str, ex: Extraction, ctx: Ctx) -> Optional[Deadli
         else:
             key = "event_ride" if GOING.search(folded) else "event_ticket"
             title = tr(ctx.lang, key, who=ex.issuer.name) if ex.issuer.name else tr(ctx.lang, f"{key}_alone")
-        clock = re.sub(r"^0(?=\d:)", "", clock)
         return DeadlineDraft("event", M.CUSTOM, f"{title}, {clock}" if clock else title, hit.date,
                              tr(ctx.lang, "event_basis", date=_day(hit.date, ctx)), hit.evidence, hit.page, 80, [7, 1])
     return None
@@ -98,14 +169,19 @@ def _ticket(text: str, folded: str, ex: Extraction, ctx: Ctx) -> Optional[Deadli
 
 def _event(folded: str, ex: Extraction, ctx: Ctx) -> Optional[DeadlineDraft]:
     meeting = MEETING.search(folded)
-    if not meeting and not APPOINTMENT.search(folded):
+    party = PARTY.search(folded) if INVITED.search(folded) and ex.kind == M.OTHER else None
+    if not meeting and not party and not APPOINTMENT.search(folded):
         return None
     for hit in ex.dated.hits:
         before, after = _line(folded, hit)
-        if hit.date < ctx.today or not WHEN.search(before[-60:]):
+        if hit.date < ctx.today or not (WHEN.search(before[-60:]) or (not before.strip() and _hour_of(folded, hit))):
             continue
-        hour = HOUR.search(after)
-        clock = "{}:{}".format(*(g for g in hour.groups() if g)) if hour else ""
+        hour = HOUR.search(after) or BARE.match(after)
+        clock = _clock(hour)
+        if party and not meeting:
+            what = PARTIES[party.group(1)][ctx.lang == "en"]
+            title = tr(ctx.lang, "event_party", what=what, who=ex.issuer.name) if ex.issuer.name else what
+            return DeadlineDraft("event", M.CUSTOM, f"{title}, {clock}" if clock else title, hit.date, tr(ctx.lang, "event_basis", date=_day(hit.date, ctx)), hit.evidence, hit.page, 80, [7, 1])
         kind = "extra" if meeting and "extraordinaria" in folded else "meeting" if meeting else "appointment"
         title = tr(ctx.lang, f"event_{kind}", who=ex.issuer.name) if ex.issuer.name else tr(ctx.lang, f"event_{kind}_alone")
         return DeadlineDraft("event", M.CUSTOM, f"{title}, {clock}" if clock else title, hit.date, tr(ctx.lang, "event_basis", date=_day(hit.date, ctx)), hit.evidence, hit.page, 80, [7, 1])
@@ -160,6 +236,22 @@ def _lease(folded: str, ex: Extraction, ctx: Ctx) -> Iterator[DeadlineDraft]:
                                 list(ctx.leads.get(M.PAYMENT) or M.DEFAULT_LEADS[M.PAYMENT]), rent, "monthly")
 
 
+def _next(folded: str, ex: Extraction, ctx: Ctx) -> Optional[DeadlineDraft]:
+    """«Próxima vacuna: 14/12/2027»."""
+    if ex.kind == M.VEHICLE:
+        return None
+    for hit in ex.dated.hits:
+        before, _ = _line(folded, hit)
+        found = NEXT.search(before)
+        if hit.date < ctx.today or not found:
+            continue
+        word = found.group(1) or found.group(2)
+        what = f"Next {word}" if found.group(2) else f"Próxim{'o' if word == 'mantenimiento' else 'a'} {NEXT_ES.get(word, word)}"
+        title = f"{what}: {ex.issuer.name}" if ex.issuer.name else what
+        return DeadlineDraft("event", M.CUSTOM, title, hit.date, tr(ctx.lang, "event_basis", date=_day(hit.date, ctx)), hit.evidence, hit.page, 80, [14, 2])
+    return None
+
+
 def occasions(text: str, folded: str, ex: Extraction, ctx: Ctx) -> list[DeadlineDraft]:
-    event = _event(folded, ex, ctx) or _ticket(text, folded, ex, ctx)
-    return [*([event] if event else []), *_lease(folded, ex, ctx)]
+    event = _event(folded, ex, ctx) or _ticket(text, folded, ex, ctx) or _next(folded, ex, ctx) or _dated_hour(text, folded, ex, ctx)
+    return [*([event] if event else []), *_way_back(text, folded, ex, ctx, event), *_lease(folded, ex, ctx)]

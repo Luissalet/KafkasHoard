@@ -92,6 +92,7 @@ class Extraction:
     state: str = "review"
     period_hint: str = ""        # monthly | yearly | "" (subscriptions)
     text_length: int = 0
+    asked: str = ""              # what the paper wants done, folded: the sentence of its first period
     thing: str = ""              # what a receipt paid for, as its line says it
     lasts: Optional[bool] = None # a thing with a guarantee, or something used up; None when the paper does not say
 

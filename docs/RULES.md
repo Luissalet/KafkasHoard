@@ -56,6 +56,27 @@ Read only where the text says what the day is for, and only while it is still to
 | Trip, show or stay | the day a ticket or a booking is for: «Viaje de Valdemar a Lisboa, 7:05», «La marea, 19:15», «Estancia en Hotel Mirador, 14:00» |
 | Meeting or appointment | the day beside «Día», «se celebrará», «cita»…, with its hour in the title |
 
+A date without its year («el martes 12 de enero a las 17:30», «antes del 25 de enero») is read when the words beside it say it is a day of now: a weekday, a limit or an hour. The year is the one that suits the weekday, nearest to the day the paper came. A law cited without its year is no date. Hours are read as they are written («a las 5 de la tarde», «4:15 pm») and shown as 17:00 and 16:15. A paper with several days and hours is a programme, and none is noted.
+
+## The last day to do something
+
+Read from the words next to the date (`extract/limits.py`): «antes del», «hasta el», «del 7 al 15», «Due back».
+
+| Day | Example |
+|---|---|
+| Pay a tax or a bill | «Periodo voluntario de pago: del 1 de marzo al 5 de mayo de 2027». The tax is named: IBI, impuesto de circulación, tasa de basuras |
+| Pay in several times | rows with a day and an amount; each one is a payment with its own |
+| Return a loan | «Devolver antes del 05/01/2027» |
+| Collect a parcel | «hasta el 29/12/2026 para recogerlo» |
+| Answer an invitation | «Confirma antes del 10 de enero» |
+| Sign up, hand in | «Inscripciones: del 7 al 13 de enero» |
+| Cancel at no cost | «Puede darse de baja sin coste hasta el 31 de enero» |
+| Use a voucher, a pass, a prescription or a certificate | «Válido hasta el 31/03/2027», «validez de tres meses» |
+| Take a purchase back | «Cambios y devoluciones: 30 días», counted from the day of the receipt |
+| Accept a quote | «Validez del presupuesto: 30 días» |
+
+`tests/test_everyday_papers.py` holds some ninety invented papers with the days each one must leave, and the ones that must leave none. A paper of no known kind is no longer left to review when it says who sends it and which day matters. Papers filed before get these days once, in the hourly tidy-up (`READER_VERSION`), without changing anything else on them.
+
 ## Letters
 
 `kafka_hoard/letters.py` composes the letter a paper asks for with fixed Spanish texts. Each one quotes its norm and, once sent, opens a deadline for the answer.
