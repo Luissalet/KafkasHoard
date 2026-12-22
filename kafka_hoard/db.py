@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 import threading
 from pathlib import Path
@@ -13,16 +14,23 @@ from .hoard_link.sqlkit import keep_before, rewrites
 
 def _titles_with_commas(conn: sqlite3.Connection) -> None:
     """The titles the app made used to join their parts with a dot («Luz del Norte · Contrato · 2026-02»); now with commas.
-    Only the parts it added, the kind of paper and what follows: a name, a subject or a title somebody typed keep theirs."""
+    Only the parts it added, the kind of paper and what follows: a name, a subject or a title somebody typed keep theirs, and
+    so do the deadlines somebody changed."""
     labels = {label for names in M.KIND_LABELS.values() for label in names.values()}
-    for row in conn.execute("SELECT id, title FROM documents WHERE title LIKE '% · %'").fetchall():
+    for row in conn.execute("SELECT id, title, facts FROM documents WHERE title LIKE '% · %'").fetchall():
+        try:
+            facts = json.loads(row["facts"] or "{}")
+        except ValueError:
+            facts = {}
+        if isinstance(facts, dict) and (facts.get("title_given") or "title" in (facts.get("edited") or [])):
+            continue                                   # somebody wrote it, even if it looks like one of the app's
         parts = row["title"].split(" · ")
         at = next((n for n, part in enumerate(parts) if n and part in labels), 0)
         if not at or len(parts) - at > 2:              # the kind goes last, or before one reference or month
             continue
         title = ", ".join([" · ".join(parts[:at]), *parts[at:]])
         conn.execute("UPDATE documents SET title = ? WHERE id = ?", (title, row["id"]))
-        conn.execute("UPDATE deadlines SET title = REPLACE(title, ?, ?) WHERE doc_id = ?", (row["title"], title, row["id"]))
+        conn.execute("UPDATE deadlines SET title = REPLACE(title, ?, ?) WHERE doc_id = ? AND edited = 0", (row["title"], title, row["id"]))
 
 
 MIGRATIONS: list[Union[str, Callable[[sqlite3.Connection], None]]] = [

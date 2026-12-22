@@ -50,6 +50,12 @@ def test_stored_file_is_served_inline_for_pdf_and_as_text_for_everything_else(cl
     assert r.headers["content-type"].startswith("text/plain") and r.headers["content-security-policy"] == "sandbox"
 
 
+def test_a_name_with_line_breaks_or_quotes_still_opens_its_file(client, agent):
+    did = agent("doc_add_text", {"title": 'Acta "final"\nborrador', "text": docs.RECEIPT})["document"]["id"]
+    r = client.get(f"/api/documents/{did}/file")
+    assert r.status_code == 200 and "\n" not in r.headers["content-disposition"]
+
+
 def test_file_endpoint_refuses_cross_site_requests(client):
     did = upload(client, ("x.pdf", make_pdf(docs.FINE), "application/pdf")).json()["results"][0]["documents"][0]["id"]
     assert client.get(f"/api/documents/{did}/file", headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
