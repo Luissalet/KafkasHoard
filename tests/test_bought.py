@@ -80,7 +80,7 @@ def test_papers_filed_before_lose_the_guarantee_of_a_coffee_once(svc):
                                     state=M.OPEN, remind=[60], notified=[], key="warranty", auto=True)
     svc.engine.housekeeping()
     gone, kept = svc.store.deadline(old["id"]), svc.store.deadline(good["id"])
-    assert (gone["state"], gone["notes"]) == (M.DISMISSED, "No es una compra con garantía.")
+    assert (gone["state"], gone["notes"]) == (M.DISMISSED, "No es una compra con garantía que apuntar.")
     assert (kept["state"], kept["date"], kept["title"]) == (M.OPEN, "2029-09-02", "Fin de la garantía de Auriculares inalámbricos XR")
     svc.store.update_deadline(old["id"], state=M.OPEN)
     svc.engine.housekeeping()

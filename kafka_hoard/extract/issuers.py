@@ -114,13 +114,19 @@ def _by_domain(domain: str) -> Optional[Issuer]:
     return None
 
 
+ACCOUNT_LINE = re.compile(r"[^\n]*\b(?:iban|swift|bic|bank(?:\s+(?:name|account|details))?|beneficiary|cuenta(?:\s+bancaria)?|transferencia)\b[^\n]*(?:\n[^\n]*)?")
+
+
 def _by_text(original: str, folded: str, limit: int = 6000) -> Optional[Issuer]:
     head_f, head_o = folded[:limit], original[:limit]
+    account = [(m.start(), m.end()) for m in ACCOUNT_LINE.finditer(head_f)]          # the bank of whoever is paid does not send the invoice
     best: Optional[tuple[int, int, str, str]] = None   # (count, -first position, name, category)
     for name, category, _domains, aliases, cs in KNOWN:
         count, first = 0, 10**9
         for alias in aliases:
             for m in re.finditer(rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])", head_f):
+                if category == "bank" and any(a <= m.start() < b for a, b in account):
+                    continue
                 count += 1
                 first = min(first, m.start())
         for alias in cs:

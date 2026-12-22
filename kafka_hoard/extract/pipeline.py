@@ -19,6 +19,7 @@ from .deadlines import build_deadlines
 from .types import Ctx, Extraction, Hints, Meta
 
 REVIEW_BELOW = 60
+DOUBTFUL_FROM = 20_000       # an amount this big has to be called a total
 EXPECT_AMOUNT = (M.INVOICE, M.RECEIPT, M.BILL, M.INSURANCE, M.SUBSCRIPTION, M.FINE, M.TAX, M.BANK, M.PAYSLIP)
 DEADLINE_KINDS_NEEDING_ONE = (M.FINE, M.OFFICIAL)
 ITEM_LABEL = re.compile(r"(?:^|\n|[.;]\s)\s*(?:producto|articulo|modelo|item|descripcion|concepto|product)\s*[:\-]\s*([^\n.;]{3,80})", re.I)
@@ -123,6 +124,9 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
         result.kind, result.score = hints.kind, max(result.score, 8)
         result.reasons = [*result.reasons, "model"]
     ov = ctx.overrides or {}
+    terms = kinds.is_terms(folded) and not ov.get("kind")
+    if terms:
+        result.kind, result.score, result.reasons = M.OTHER, 0, ["terms"]
     if ov.get("kind") in M.KINDS:
         result.kind, result.score, result.reasons = ov["kind"], max(result.score, 12), ["user"]
     if hints and hints.issuer and not issuer.name:
@@ -150,6 +154,8 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
     dates.assign_roles(folded, hits)
     dates.attach_evidence(text, folded, hits, joined.page_of)
     rel = periods.find_periods(folded)
+    if len(folded) > kinds.LONG:                            # a period in the middle of fifty pages is a clause, not a term of this paper
+        rel = [p for p in rel if p.start < kinds.OPENING or p.start > len(folded) - kinds.OPENING]
     if hints:
         _apply_hints(joined, folded, hints, hits, rel)
     ends = {M.IDENTITY: "expiry", M.INSURANCE: "renewal", M.VEHICLE: "itv_next"}.get(ex.kind, "effect_to")
@@ -187,9 +193,14 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
         ex.series_ref = ex.ref
     if stable and not ov.get("ref"):
         ex.series_ref = stable.value
-    best, reduced = amounts.choose_amount(folded, text)
+    long = len(folded) > kinds.LONG
+    best, reduced = amounts.choose_amount(folded[:kinds.OPENING], text[:kinds.OPENING]) if long else amounts.choose_amount(folded, text)
     if ex.kind == M.PAYSLIP:
         best = amounts.net_pay(folded, text) or best          # what reaches the account, not the gross
+    if best is not None and (terms or (best.value >= DOUBTFUL_FROM and not amounts.called_a_total(folded, best))):
+        best = None                                         # a figure in small print, or a big one that nothing on its line calls a total
+        ex.notes.append("amount_doubtful")
+    ex.refund, ex.settled = amounts.is_refund(folded), amounts.is_settled(folded)
     if best is not None:
         ex.amount, ex.currency = best.value, best.currency
         ex.facts.append(_fact("amount", best.value, _line_around(text, best.start, best.end), joined.page_of(best.start), 85 if best.labelled else 45))
@@ -248,7 +259,8 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
     # ---- deadlines
     first = next((p for p in rel if p.purpose == "appeal"), None)
     ex.asked = "" if first is None or "alegacion" in folded or "recurso" in folded else folded[max(0, first.start - 160):first.end + 200]
-    ex.lasts, ex.thing = bought.lasts(folded, ex), bought.main_thing(text)
+    ex.thing, ex.thing_cost = bought.main_thing(text)
+    ex.lasts = bought.lasts(folded, ex)
     ex.deadlines = build_deadlines(ex, ctx, meta)
     lease = occasions.is_lease(folded, ex)
     for d in ex.deadlines:
@@ -258,6 +270,8 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
         if d.key == "expiry" and ex.kind not in (M.IDENTITY, M.VEHICLE):
             what = limits.thing_name(folded, ex, ctx)
             d.title = texts.tr(ctx.lang, "expiry_title", what=what) if what else d.title
+    if terms:
+        ex.deadlines = []
     tax = limits.tax_name(folded, ex, ctx, short=True)
     if tax and who and "title" not in ov:
         ex.title = ", ".join(x for x in (who, tax, ex.issue_date[:4] or next((str(h.date.year) for h in hits), "")) if x)[:160]

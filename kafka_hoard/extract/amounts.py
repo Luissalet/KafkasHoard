@@ -60,7 +60,7 @@ TOTAL_LABELS: list[tuple[int, re.Pattern]] = [
                     r"importe\s+a\s+ingresar|total\s+deuda|importe\s+de\s+la\s+liquidacion")),
     (9, re.compile(r"importe\s+total|total\s+factura|total\s+de\s+la\s+factura|total\s+recibo|prima\s+total|total\s+prima|"
                    r"total\s*\(\s*iva\s+incluido\s*\)|total\s+iva\s+incluido|importe\s+del\s+recibo|total\s+amount|total\s+invoice|"
-                   r"total\s+importe|total\s+pedido|total\s+de\s+la\s+compra|total\s+compra")),
+                   r"total\s+importe|total\s+ticket|total\s*\(\s*(?:imp|iva|impuestos)[^)\n]{0,20}\)|total\s+impuestos\s+incluidos|total\s+pedido|total\s+de\s+la\s+compra|total\s+compra")),
     (7, re.compile(r"importe\s+de\s+la\s+prima|cuota\s+total|prima\s+anual|prima\s+del\s+seguro|total\s+cuota|importe\s+anual|"
                    r"cuota\s+mensual|cuota\s+anual|precio\s+total|precio\s+final|amount\s+paid|importe\s+pagado|total\s+pagado")),
     (5, re.compile(r"(?<![\w])total(?![\w])|importe(?![\w])|amount(?![\w])|prima(?![\w])")),
@@ -69,7 +69,7 @@ IGNORE_BEFORE = re.compile(r"base\s+imponible|subtotal|sub-total|cuota\s+iva|\bi
                            r"bonificacion|gastos\s+de\s+envio|envio|propina|cambio|entregado|devuelto|consumo|exento|retencion|irpf|"
                            r"base\s+i\.?\s*v\.?\s*a|neto|prima\s+neta|cuota\s+neta")
 # What a policy covers or a contract would charge is not what the paper costs.
-LIMIT_BEFORE = re.compile(r"capital|continente|contenido|robo|responsabilidad\s+civil|franquicia|cobertura|suma\s+asegurada|asistencia|hasta|"
+LIMIT_BEFORE = re.compile(r"capital|continente|contenido|robo|responsabilidad\s+civil|franquicia|cobertura|suma\s+asegurada|asistencia|hasta|maxim[oa]|minim[oa]|capital\s+social|superior\s+a|inferior\s+a|"
                           r"penalizacion|penalidad|fianza|deposito|saldo|limite")
 REDUCED_LABELS = re.compile(r"(?:con\s+)?(?:la\s+)?reduccion\s+(?:del\s+)?50\s*%?|importe\s+reducido|pronto\s+pago|50\s*%\s+de\s+reduccion|"
                             r"reducida|importe\s+con\s+descuento\s+del\s+50")
@@ -101,7 +101,8 @@ def _first_money(region: str):
     for m in MONEY.finditer(region):
         before = region[m.start() - 1:m.start()] if m.start() else ""
         after = region[m.end():m.end() + 1]
-        if before in ("/", "-", ":") or after in ("/", ":", "%") or region[m.end():m.end() + 2].strip().startswith("%"):
+        below = before == "-" and (m.start() < 2 or region[m.start() - 2].isspace()) and re.search(r"[.,]\d{2}$", m.group("num"))        # «-349,99» gives it back
+        if (before in ("/", "-", ":") and not below) or after in ("/", ":", "%") or region[m.end():m.end() + 2].strip().startswith("%"):
             continue
         if before.isalpha() and before not in ("€",):
             continue
@@ -121,7 +122,7 @@ def labelled_amounts(folded: str, original: str) -> list[AmountHit]:
                 continue
             # the label must not be a prefix of an ignored phrase («total descuento», «importe iva»)
             tail = folded[m.end():m.end() + 14]
-            if re.match(r"\s*(?:de\s+)?(?:descuento|iva|impuesto|base|bonificacion|recargo|envio)", tail):
+            if re.match(r"\s*(?:de\s+)?(?:descuento|iva\b(?!\s+incl)|impuestos?\b(?!\s+incl)|base|bonificacion|recargo|envio|articulos|unidades|uds|productos|bultos|lineas|puntos|ahorr|fideliz|maximo|minimo|superior|inferior|items\b|points\b)", tail):
                 continue
             region_end = le
             region = folded[m.end():region_end]
@@ -145,7 +146,7 @@ def labelled_amounts(folded: str, original: str) -> list[AmountHit]:
                 continue
             pre, post = nm.group("pre"), nm.group("post")
             value = parse_number(nm.group("num"), prefix_currency=bool(pre) and not post)
-            if value is None:
+            if value is None or (not (pre or post) and re.fullmatch(r"(?:19|20)\d\d", nm.group("num"))):        # «importe 2025» is a year
                 continue
             pos = base + nm.start()
             if pos in seen:
@@ -174,6 +175,35 @@ def net_pay(folded: str, original: str) -> Optional[AmountHit]:
     return None
 
 
+REFUND = re.compile(r"(?:total\s+factura|importe\s+total|total\s+impuestos\s+incluidos|total\s+a\s+pagar|total\s+de\s+la\s+factura|total|importe\s+a\s+abonar)\s*:?\s*(?:€|eur)?\s*[-−]\s?\d[\d.,]*\d|\bfactura\s+(?:rectificativa|de\s+abono)\b|\bnota\s+de\s+abono\b|\bcredit\s+note\b")
+SETTLED = re.compile(r"\b(?:(?:remaining|balance|amount|total)\s+due|importe\s+(?:a\s+pagar|pendiente)|(?:total\s+)?pendiente(?:\s+de\s+pago)?|saldo\s+pendiente)\s*:?\s*(?:€|\$|£|eur|usd)?\s*0[.,]00\b|\bpaid\s+in\s+full\b")
+
+
+def is_refund(folded: str) -> bool:
+    """The money comes back: a total below zero, or an invoice that corrects another."""
+    return bool(REFUND.search(folded))
+
+
+PAID = re.compile(r"\b(?:amount|date)\s+paid\b|\breceipt\s+date\b|\bimporte\s+pagado\b|\btotal\s+pagado\b|\bpagad[oa]\s+(?:el|con)\b|\bpaid\s+(?:on|with|in\s+full)\b|\bcomprobante\s+de\s+pago\b")
+
+
+def is_paid(folded: str) -> bool:
+    """A receipt: «Amount paid $12.00», and not the invoice that asks for it."""
+    return bool(PAID.search(folded))
+
+
+def called_a_total(folded: str, hit: AmountHit) -> bool:
+    """Whether the words that make it a total stand on its own line, close before it."""
+    start, _ = _line_span(folded, hit.start)
+    before = folded[start:hit.start]
+    return not LIMIT_BEFORE.search(before) and any(len(before) - m.end() <= 25 for _, pattern in TOTAL_LABELS for m in pattern.finditer(before))
+
+
+def is_settled(folded: str) -> bool:
+    """Nothing is left to pay: «Importe a pagar 0,00 EUR»."""
+    return bool(SETTLED.search(folded))
+
+
 def choose_amount(folded: str, original: str) -> tuple[Optional[AmountHit], Optional[AmountHit]]:
     """(amount, reduced amount). Labelled totals win; the reduced (50 %) fine amount is the one next to a reduction label."""
     labelled = labelled_amounts(folded, original)
@@ -198,6 +228,8 @@ def choose_amount(folded: str, original: str) -> tuple[Optional[AmountHit], Opti
     if orphan is not None and orphan.start not in {h.start for h in labelled}:
         labelled.append(orphan)
     pool = [h for h in labelled if h is not reduced and not (reduced and h.start == reduced.start)]
+    if any(h.value > 0 for h in pool):                  # «Importe a pagar 0,00» says it is paid, not what it cost
+        pool = [h for h in pool if h.value > 0]
     if pool:
         best = max(pool, key=lambda h: (h.priority, -h.start))
     else:

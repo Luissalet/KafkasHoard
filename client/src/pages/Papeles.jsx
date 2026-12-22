@@ -340,6 +340,9 @@ export default function Papeles({ param, query }) {
   const sum = new Map();
   for (const r of rows) if (Number(r.amount)) sum.set(r.currency, (sum.get(r.currency) || 0) + Number(r.amount));
   const noun = view.list === "deadlines" ? "deadline" : "paper";
+  // the longest amount on the list sets its column: a figure is never cut
+  const widest = rows.reduce((most, r) => (r.type === "mail" || r.amount === null || r.amount === undefined ? most : Math.max(most, money(r.amount, r.currency, lang).length)), 0);
+  const amountWidth = Math.max(phone() ? 98 : 92, Math.ceil(widest * 7.6) + 24);
   const status = view.list === "open" || !data.rows ? "" : [t(rows.length === 1 ? `${noun}_1` : `${noun}s_n`, { n: rows.length }), sum.size === 1 ? money([...sum.values()][0], [...sum.keys()][0], lang) : ""].filter(Boolean).join(", ");
   const label = view.list === "series" ? data.label || t("series_title") : view.list === "review" ? t("needs_review") : view.list === "docs" ? t(view.side === "archived" ? "v_archived" : view.filters.kind ? `kind_${view.filters.kind}` : "nav_papers") : t({ vencidos: "g_overdue", semana: "g_week", mes: "g_month", despues: "g_later", cerrados: "v_closed" }[view.ver] || "nav_deadlines");
 
@@ -406,7 +409,7 @@ export default function Papeles({ param, query }) {
           <thead><tr>
             {picking && <th className="k-cas"><span className="k-sr">{t("pick_on")}</span></th>}
             {cols.map(([key, name, cls = "", width]) => (
-              <th key={key} className={cls} style={{ width: width && (cls.includes("k-dk") || !phone()) ? width : key === "title" ? undefined : key === "amount" ? 98 : 92 }} aria-sort={sort?.key === key ? (sort.dir > 0 ? "ascending" : "descending") : undefined}>
+              <th key={key} className={cls} style={{ width: key === "amount" ? amountWidth : width && (cls.includes("k-dk") || !phone()) ? width : key === "title" ? undefined : 92 }} aria-sort={sort?.key === key ? (sort.dir > 0 ? "ascending" : "descending") : undefined}>
                 {name && <button type="button" onClick={() => setSort((s) => (s?.key !== key ? { key, dir: 1 } : s.dir > 0 ? { key, dir: -1 } : null))}>{t(name)}{sort?.key === key ? (sort.dir > 0 ? " ↑" : " ↓") : ""}</button>}
               </th>
             ))}

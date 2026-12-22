@@ -361,6 +361,8 @@ const D = {
   ocr_device_hint: ["Indra va en CPU. La GPU 3 necesita onnxruntime-gpu y, medido aquí, no es más rápida (0,43 s/página frente a 0,29 en CPU). Los procesos reparten los PDF de 6 páginas o más (unas 3 veces más rápido una vez arrancados).", "Indra runs on the CPU. GPU 3 needs onnxruntime-gpu and, measured here, is not faster (0.43 s/page against 0.29 on the CPU). The processes share PDFs of 6 pages or more (about 3 times faster once started)."],
   model_auto: ["Automática", "Automatic"],
   warranty_default: ["Garantía legal (años)", "Legal warranty (years)"],
+  warranty_least: ["Apuntar garantías desde (€)", "Note guarantees from (€)"],
+  warranty_least_hint: ["Lo que cueste menos no deja plazo. En cada papel se puede poner a mano.", "What costs less leaves no deadline. It can be set by hand on each paper."],
   warranty_default_hint: ["3 años para bienes nuevos (RDL 7/2021).", "3 years for new goods (RDL 7/2021)."],
   region: ["Región para festivos", "Holiday region"],
   region_hint: ["Sus festivos no cuentan como hábiles", "Its holidays do not count as working days"],

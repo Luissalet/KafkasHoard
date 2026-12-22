@@ -8,7 +8,7 @@ from typing import Optional
 
 from .. import model as M
 from ..util import human_day
-from . import rules
+from . import bought, rules
 from .dates import DateHit
 from .periods import RelPeriod
 from .texts import tr, years_text
@@ -123,7 +123,7 @@ def build_deadlines(ex: Extraction, ctx: Ctx, meta: Meta) -> list[DeadlineDraft]
         due, ends_policy = None, due
     pays = kind in (M.INVOICE, M.BILL, M.SUBSCRIPTION, M.INSURANCE, M.RECEIPT, M.CONTRACT) or (
         kind in (M.OTHER, M.BANK) and due is not None and due.certain and re.search(r"pag|abono|ingres|payment|cuota", due.label or ""))
-    if due and pays and _future(due.date, ctx):
+    if due and pays and not ex.refund and not ex.settled and _future(due.date, ctx):
         recurring = "monthly" if kind == M.SUBSCRIPTION and ex.period_hint == "monthly" else "none"
         add(DeadlineDraft("payment", M.PAYMENT, tr(lang, "payment_title", who=who), due.date,
                           tr(lang, "payment_basis", label=due.label or "vencimiento", date=_fmt(due.date, ctx)), due.evidence, due.page,
@@ -261,11 +261,13 @@ def _plus_year(day: date) -> date:
 def _warranty_applies(ex: Extraction, ctx: Ctx) -> bool:
     if ctx.warranty_months:                             # the person said how long
         return True
-    if ex.issuer.category in NO_WARRANTY_CATEGORIES:
+    if ex.refund or ex.issuer.category in NO_WARRANTY_CATEGORIES:
         return False
     stated = any(p.purpose == "warranty" for p in ex.periods)
     if ex.kind == M.WARRANTY or (stated and ex.kind in (M.RECEIPT, M.INVOICE)):
         return True
+    if ex.kind in (M.RECEIPT, M.INVOICE, M.OTHER) and not bought.worth_a_guarantee(ex.lasts, ex.thing_cost if ex.thing and not ex.item else ex.amount, bool(ex.item or ex.thing), ctx.warranty_least):
+        return False
     if ex.lasts is False:                               # a coffee, a tank of petrol, the ticket to a fair
         return False
     if ex.kind == M.RECEIPT or (ex.kind == M.INVOICE and (ex.issuer.category == "shop" or ex.lasts)):

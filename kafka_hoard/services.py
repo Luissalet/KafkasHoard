@@ -60,6 +60,7 @@ UI_SETTINGS: dict[str, Optional[tuple[str, ...]]] = {
     "ocr.device": ("cpu", "gpu"),
     "ocr.workers": None,
     "warranty.years": None,
+    "warranty.least": None,
     "calendar.region": REGIONS,
     "calendar.extra_holidays": None,
     "prices.alert_pct": None,
@@ -89,13 +90,13 @@ UI_SETTINGS: dict[str, Optional[tuple[str, ...]]] = {
 }
 DEFAULTS = {"ui.language": "es", "scheduler.paused": "0", "folders.interval_min": "5", "mail.enabled": "1", "mail.interval_min": "15",
             "mail.window_days": "14", "mail.first_days": "180", "extract.llm": "auto", "ocr.engine": "auto", "ocr.device": "cpu", "ocr.workers": "4",
-            "warranty.years": "3", "calendar.region": "ES-MD",
+            "warranty.years": "3", "warranty.least": "30", "calendar.region": "ES-MD",
             "prices.alert_pct": "5", "prices.bills": "0", "links.phileas": "1", "links.ledger": "1", "law.auto_sync": "1", "knowledge.backend": "local", MATCH_SETTING: "strict", "mail.source": "auto", "notify.via": "auto",
             "notify.night_from": "23", "notify.night_to": "7",
             "notify.night_high": "0", "notify.ntfy.server": "https://ntfy.sh", "notify.email.backend": "auto",
             **{f"remind.{k}": ",".join(str(x) for x in v) for k, v in M.DEFAULT_LEADS.items()}}
 NUMERIC = {"folders.interval_min": (1, 1440), "mail.interval_min": (5, 1440), "mail.window_days": (1, 365), "mail.first_days": (1, 730),
-           "warranty.years": (1, 10), "prices.alert_pct": (1, 100), "notify.night_from": (0, 24), "notify.night_to": (0, 24), "ocr.workers": (0, 16)}
+           "warranty.years": (1, 10), "warranty.least": (0, 10000), "prices.alert_pct": (1, 100), "notify.night_from": (0, 24), "notify.night_to": (0, 24), "ocr.workers": (0, 16)}
 KNOWLEDGE_SETTINGS = ("knowledge.backend", MATCH_SETTING)     # kept in memory too, so /api/health reports them for free
 SOON_DAYS = 7
 MONTH_DAYS = 30

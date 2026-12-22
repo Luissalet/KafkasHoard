@@ -33,6 +33,7 @@ def create_app(config: Config | None = None, services: Services | None = None) -
     async def lifespan(app: FastAPI):
         svc = services or Services(config)
         app.state.services = svc
+        svc.engine.proposals = app.state.proposals
         svc.start()
         logging.getLogger("kafka").info("Kafka's Hoard %s - data in %s", __version__, config.data_dir)
         try:

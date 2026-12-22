@@ -325,6 +325,7 @@ function Reading({ status, settings, reload }) {
         <SettingsForm settings={settings} onSaved={reload} fields={[
           { key: "extract.llm", type: "select", label: t("model_mode"), hint: llm.mode === "off" ? "" : llm.available?.ok ? t("model_ready") : llm.available?.detail || t("model_unavailable"), options: [["auto", t("model_auto")], ["off", t("off")]] },
           { key: "warranty.years", type: "number", label: t("warranty_default"), hint: t("warranty_default_hint") },
+          { key: "warranty.least", type: "number", label: t("warranty_least"), hint: t("warranty_least_hint") },
           { key: "calendar.region", type: "select", label: t("region"), hint: t("region_hint"), options: REGIONS.map((r) => [r, t(`region_${r || "none"}`)]) },
           { key: "calendar.extra_holidays", type: "text", label: t("extra_holidays"), placeholder: "2026-12-24, 2026-12-31" },
           { key: "prices.alert_pct", type: "number", label: t("price_alert"), hint: t("price_alert_hint") },

@@ -34,7 +34,7 @@ Pure payments (the premium receipt) are a separate `payment` deadline.
 
 New goods have a legal guarantee of **3 years** from delivery. Kafka creates a `warranty_end` deadline for purchases (receipts, warranty certificates, shop invoices and any document with an item) counting from the delivery date, else the purchase date, else the issue date. The number of years is a setting (`warranty.years`, 1–10); a period written in the document («garantía de 2 años») wins. Utilities, telecom, insurers, banks and public bodies get no warranty deadline.
 
-Only things that last have one. A receipt for food, fuel, parking, a haircut, a medicine, a room or a ticket gets none, read from its lines and from the name of the shop (`extract/bought.py`); neither does a repair. An appliance, shoes or a tool get theirs wherever they were bought. The deadline carries the name of the dearest line («Fin de la garantía de Lavadora Norda 8 kg») and counts from the day printed on the till, even with no word before it. A period stated in the paper, or years set by hand on it, always count. Papers filed before this rule are settled once, in the hourly tidy-up: a wrong warranty is dismissed with its reason and can be brought back.
+Only things that last have one. A receipt for food, fuel, parking, a haircut, a medicine, a room or a ticket gets none, read from its lines and from the name of the shop (`extract/bought.py`); neither does a repair. An appliance, shoes or a tool get theirs wherever they were bought. The deadline carries the name of the dearest line («Fin de la garantía de Lavadora Norda 8 kg») and counts from the day printed on the till, even with no word before it. It is noted from 30 € on (`warranty.least`, in Settings), from 15 € for a thing made to last whose name is read, and from 100 € when nobody names the thing. Parcels follow the same rule: a book, a pack of cards, a cable or a parcel that only says who brings it leaves none. A purchase that is returned (an invoice below zero for the same amount, up to 60 days later) loses its own. A period stated in the paper, or years set by hand on it, always count. Papers filed before this rule are settled once, in the hourly tidy-up: a wrong warranty is dismissed with its reason and can be brought back.
 
 ## Contracts and subscriptions
 
@@ -58,6 +58,12 @@ Read only where the text says what the day is for, and only while it is still to
 
 A date without its year («el martes 12 de enero a las 17:30», «antes del 25 de enero») is read when the words beside it say it is a day of now: a weekday, a limit or an hour. The year is the one that suits the weekday, nearest to the day the paper came. A law cited without its year is no date. Hours are read as they are written («a las 5 de la tarde», «4:15 pm») and shown as 17:00 and 16:15. A paper with several days and hours is a programme, and none is noted.
 
+## Amounts
+
+An amount is what the paper calls a total; «Total artículos: 3» is a count, «Importe a pagar 0,00» says it is paid, and a year is a year. A figure of 20.000 € or more that nothing on its line calls a total is left blank, like any figure in the small print of a shop. What a paper of many pages is, and how much, its first pages say.
+
+An invoice whose receipt came with it («Amount paid») has its payment done. When it is Ledger that has the payment, closing the deadline is proposed on it.
+
 ## The last day to do something
 
 Read from the words next to the date (`extract/limits.py`): «antes del», «hasta el», «del 7 al 15», «Due back».
@@ -75,7 +81,7 @@ Read from the words next to the date (`extract/limits.py`): «antes del», «has
 | Take a purchase back | «Cambios y devoluciones: 30 días», counted from the day of the receipt |
 | Accept a quote | «Validez del presupuesto: 30 días» |
 
-`tests/test_everyday_papers.py` holds some ninety invented papers with the days each one must leave, and the ones that must leave none. A paper of no known kind is no longer left to review when it says who sends it and which day matters. Papers filed before get these days once, in the hourly tidy-up (`READER_VERSION`), without changing anything else on them.
+`tests/test_everyday_papers.py` holds some ninety invented papers with the days each one must leave, and the ones that must leave none. A paper of no known kind is no longer left to review when it says who sends it and which day matters. Papers filed before are read again once, in the hourly tidy-up (`READER_VERSION`): missed days are added, wrong amounts corrected and deadlines the paper does not hold dismissed with their reason, so they can be brought back. What somebody wrote or moved stays.
 
 ## Letters
 

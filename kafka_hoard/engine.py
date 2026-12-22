@@ -22,6 +22,7 @@ import logging
 import os
 import threading
 import time
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 from email.utils import parseaddr
 from pathlib import Path
@@ -37,7 +38,10 @@ from . import model as M
 from . import paths, readers
 from .bizdays import Calendar
 from .errors import KafkaError
+from .extract import amounts as amounts_mod
+from .extract import bought
 from .extract import issuers as issuers_mod
+from .extract import kinds as kinds_mod
 from .extract import refs as refs_mod
 from .extract import texts
 from .extract.pipeline import extract
@@ -79,7 +83,13 @@ LEDGER_STRONG = 0.8                      # tx_find score that counts as a match
 MINUTES_URI = "hoard://talos/minutes/"
 LEDGER_RETRY_DAYS = 45                   # keep looking for the payment of a filed invoice this long
 LEDGER_RETRY_EVERY_S = 20 * 3600.0
-READER_VERSION = 2            # raise it when the reader learns days that older papers also have
+READER_VERSION = 3            # raise it when the reader learns something that older papers also need
+RETURN_WITHIN_DAYS = 60
+# why a deadline the reader had set is dismissed, in Spanish and in English
+NO_GUARANTEE = ("No es una compra con garantía que apuntar.", "Not a purchase with a guarantee to note.")
+REFUNDED = ("La compra se devolvió.", "The purchase was returned.")
+SETTLED = ("El papel dice que ya está pagado.", "The paper says it is already paid.")
+NOT_THERE = ("Releído: ese plazo no está en el papel.", "Read again: the paper does not hold that deadline.")
 NEW_DAYS = ("event", "limit:", "instalment:", "signing", "deposit", "keys")
 EDITABLE = ("title", "kind", "issuer", "ref", "amount", "issue_date", "period_from", "period_to", "item", "state", "tags", "notes")
 OVERRIDE_FIELDS = ("kind", "issuer", "ref", "amount", "issue_date", "period_from", "period_to", "item")
@@ -129,6 +139,7 @@ class Engine:
         self.mail_claim = mail_claim      # (hub mail ids, kind, hoard:// ref) -> the hub's answer; None without a hub
         self.refs_link = refs_link        # (from_uri, to_uri, rel, from_label=, to_label=) -> the hub's answer
         self.app_url = app_url            # app id -> its base url as the hub knows it ('' when unknown)
+        self.proposals: Any = None        # where a suggestion waits for the person (main.py gives it)
         self._memory_publish_lock = threading.Lock()
 
     # ------------------------------------------------------------------ settings
@@ -152,6 +163,13 @@ class Engine:
 
     def today(self) -> date:
         return datetime.fromtimestamp(self.clock()).date()
+
+    def warranty_least(self) -> float:
+        """What a thing has to cost for its guarantee to be noted by itself."""
+        try:
+            return max(0.0, float(self.setting("warranty.least", "30").replace(",", ".")))
+        except ValueError:
+            return 30.0
 
     def warranty_years(self) -> int:
         try:
@@ -183,7 +201,7 @@ class Engine:
                     overrides[name] = doc[name]
         months = facts.get("warranty_months")
         return Ctx(today=self.today(), cal=self.calendar(), lang=self.lang(), warranty_years=self.warranty_years(),
-                   warranty_months=int(months) if months else None, leads=self.leads(), overrides=overrides)
+                   warranty_least=self.warranty_least(), warranty_months=int(months) if months else None, leads=self.leads(), overrides=overrides)
 
     def link_to(self, doc_id: str) -> str:
         base = self.base_url()
@@ -940,6 +958,8 @@ class Engine:
         self._join_series(doc, ex, quiet=old_past_quiet)
         doc = self.store.document(did)
         self._fold_series_deadlines(doc)
+        if ex.refund:
+            self._take_back(doc)
         if announce:
             self._announce_document(doc, quiet=old_past_quiet)
             if not old_past_quiet:
@@ -1889,9 +1909,47 @@ class Engine:
             for t in self.store.doc_deadlines(copy["id"]):
                 if t["state"] == M.OPEN and not t["edited"]:
                     self.store.update_deadline(t["id"], state=M.DISMISSED, done_ts=self.clock())
+            self._paid_by(keep["id"], copy)
             kfacts = dict((self.store.document(keep["id"]) or {}).get("facts") or {})
             kfacts["copies"] = sorted({*(kfacts.get("copies") or []), copy["id"]})
             self.store.update_document(keep["id"], facts=kfacts)
+
+    def _paid_by(self, did: str, receipt: dict[str, Any]) -> int:
+        """The receipt that came with an invoice says it is paid: its payment is done, and the note says by which paper."""
+        text = fold("\n".join(p["text"] for p in self.store.pages(receipt["id"])))
+        if not amounts_mod.is_paid(text):
+            return 0
+        name, n = str(receipt.get("file_name") or receipt.get("title") or ""), 0
+        for t in self.store.doc_deadlines(did):
+            if t["state"] == M.OPEN and t["key"] == "payment" and t["auto"] and not t["edited"]:
+                note = f"Pagado: lo dice «{name}»." if self.lang() == "es" else f"Paid: “{name}” says so."
+                self.store.update_deadline(t["id"], state=M.DONE, done_ts=self.clock(), notes=note)
+                n += 1
+        return n
+
+    def _propose_paid(self) -> int:
+        """Ledger has the payment of an invoice whose day has come: closing it is proposed on the deadline, once."""
+        if self.proposals is None:
+            return 0
+        n = 0
+        for t in self.store.deadlines(states=[M.OPEN], date_to=self.today().isoformat(), limit=2000):
+            doc = self.store.find_document(t["doc_id"]) if t["kind"] == M.PAYMENT and t.get("doc_id") else None
+            facts = dict((doc or {}).get("facts") or {})
+            tx = facts.get("ledger_tx")
+            if not tx or t["id"] in (facts.get("paid_asked") or []):
+                continue
+            es, day = self.lang() == "es", parse_iso(tx.get("date"))
+            when = f" el {human_day(day, True)}" if es and day else f" on {human_day(day, False)}" if day else ""
+            try:
+                pid = self.proposals.open(self.doc_ref(doc["id"]), "Ledger tiene el pago" if es else "Ledger has the payment", agent="Ledger", bind=False)["id"]
+                self.proposals.add(pid, [{"path": f"deadlines/{t['id']}/state", "after": M.DONE, "reason": f"Ledger lo tiene pagado{when}." if es else f"Ledger has it paid{when}."}])
+                self.proposals.ready(pid)
+            except Exception:  # noqa: BLE001 — a suggestion that cannot be left is no reason to stop the tidy-up
+                log.exception("could not propose closing %s", t["id"])
+                continue
+            self.store.update_document(doc["id"], facts={**facts, "paid_asked": [*(facts.get("paid_asked") or []), t["id"]]})
+            n += 1
+        return n
 
     def _payment_mark(self, doc: dict[str, Any]) -> tuple[str, frozenset]:
         """What tells one payment from another among documents of the same amount, day and issuer: the invoice number and
@@ -2086,6 +2144,15 @@ class Engine:
             self._set_delivery_warranty(doc, delivered, quiet=quiet, shipment_id=str(doc.get("source_ref") or "") if doc.get("source") == "phileas" else "")
         return self.store.document(doc["id"])
 
+    def _delivery_worth(self, doc: dict[str, Any]) -> bool:
+        """Whether what a parcel brought is a thing whose guarantee somebody would claim: not a book, a cable or a name of the carrier."""
+        facts = doc.get("facts") or {}
+        if facts.get("warranty_months"):
+            return True
+        label = next((x.get("label") for x in facts.get("links") or [] if x.get("label")), "") if doc.get("source") != "phileas" else ""
+        name = str(doc.get("item") or label or doc.get("title") or "")
+        return bought.worth_a_guarantee(bought.thing_lasts(name), doc.get("amount"), not bought.names_nothing(name, doc.get("issuer") or ""), self.warranty_least())
+
     def _drop_auto_warranty(self, doc: dict[str, Any]) -> None:
         for d in self.store.doc_deadlines(doc["id"]):
             if d["key"] == "warranty" and not d["edited"] and d["state"] == M.OPEN:
@@ -2101,6 +2168,8 @@ class Engine:
     def _set_delivery_warranty(self, doc: dict[str, Any], delivered: date, *, quiet: bool, shipment_id: str = "") -> None:
         lang = self.lang()
         months = (doc.get("facts") or {}).get("warranty_months") or self.warranty_years() * 12
+        if not self._delivery_worth(doc) and not any(d["key"] == "warranty" for d in self.store.doc_deadlines(doc["id"])):
+            return
         end = warranty_end(delivered, months=int(months))
         what = doc.get("item") or doc.get("title") or doc.get("issuer") or ""
         title = texts.tr(lang, "warranty_title", what=what)
@@ -2271,7 +2340,6 @@ class Engine:
                 self._join_series(doc, ex, quiet=True)
                 relinked += 1
         self.store.drop_empty_series()
-        self._settle_warranties()
         reread = self._read_again()
         cutoffs = [(self.page_cache_dir, 30 * DAY), (self.mail_cache_dir, DAY)]
         protected = self._protected_review_files(now)
@@ -2288,54 +2356,94 @@ class Engine:
                         continue
         jobs_purged = workshop_jobs.purge(self.data_dir / "workshop", now) if self.data_dir else 0
         return {"archived_deadlines": archived, "rolled_recurring": rolled, "series_relinked": relinked, "cache_files_purged": purged,
-                "workshop_jobs_purged": jobs_purged, "days_found": reread, "ledger_lookups": self.retry_ledger_links()}
+                "workshop_jobs_purged": jobs_purged, **reread, "ledger_lookups": self.retry_ledger_links(), "proposed_paid": self._propose_paid()}
 
-    def _settle_warranties(self) -> int:
-        """Once: papers filed when every receipt had a guarantee. A coffee loses it, with its reason, and a thing gets its own day and name."""
-        if self.setting("warranty.settled") == "1":
-            return 0
-        settled = 0
-        for t in self.store.deadlines(states=[M.OPEN], limit=5000):
-            doc = self.store.find_document(t["doc_id"]) if t["key"] == "warranty" and t["auto"] and not t["edited"] and t.get("doc_id") else None
-            facts = (doc or {}).get("facts") or {}
-            if doc is None or doc["source"] == "phileas" or facts.get("warranty_months") or (facts.get("llm") or {}).get("used"):
-                continue
-            ex = extract([p["text"] for p in self.store.pages(doc["id"])], self._meta(doc), self.ctx(doc))
-            draft = next((d for d in ex.deadlines if d.key == "warranty"), None)
-            if draft is not None:
-                self._refresh_deadline(t, draft, date_changed=draft.date.isoformat() != t["date"])
-            elif ex.lasts is False:
-                note = "No es una compra con garantía." if self.lang() == "es" else "Nothing with a guarantee was bought."
-                self.store.update_deadline(t["id"], state=M.DISMISSED, done_ts=self.clock(), notes=note)
-            else:
-                continue
-            settled += 1
-        self.set("warranty.settled", "1")
-        return settled
+    def _dismiss(self, t: dict[str, Any], es: str, en: str) -> None:
+        self.store.update_deadline(t["id"], state=M.DISMISSED, done_ts=self.clock(), notes=es if self.lang() == "es" else en)
 
-    def _read_again(self) -> int:
-        """Once for each better reader: the days still to come of the papers filed before it. Nothing the paper already has is touched."""
+    def _read_again(self) -> dict[str, int]:
+        """Once for each better reader, the papers filed before it. A wrong amount is corrected, a deadline the paper does not hold is dismissed
+        with its reason (it can be brought back) and the days still to come that were missed are added. What somebody wrote or moved stays."""
+        out = {"days_found": 0, "dismissed": 0, "amounts": 0, "paid": 0}
         if int(self.setting("reader.version", "1") or 1) >= READER_VERSION:
-            return 0
-        found = 0
+            return out
+        returned = []
         for row in self.store.documents(limit=5000, exclude_archived=True):
             doc = self.store.document(row["id"])
             facts = doc.get("facts") or {}
-            if doc["source"] == "phileas" or str(doc.get("source_ref") or "").startswith(MINUTES_URI) or (facts.get("llm") or {}).get("used"):
+            if str(doc.get("source_ref") or "").startswith(MINUTES_URI):
                 continue
+            rows = self.store.doc_deadlines(doc["id"])
+            ours = [t for t in rows if t["state"] == M.OPEN and t["auto"] and not t["edited"]]
+            delivery = doc["source"] == "phileas" or any(x.get("phileas") for x in facts.get("links") or [])
+            if delivery:
+                for t in [t for t in ours if t["key"] == "warranty" and not self._delivery_worth(doc)]:
+                    self._dismiss(t, *NO_GUARANTEE)
+                    out["dismissed"] += 1
             pages = [p["text"] for p in self.store.pages(doc["id"])]
-            if not any(p.strip() for p in pages):
+            if doc["source"] == "phileas" or (facts.get("llm") or {}).get("used") or not any(p.strip() for p in pages):
                 continue
-            have = {(d["key"], d["date"]) for d in self.store.doc_deadlines(doc["id"])}
-            days = {d for _, d in have}
-            for draft in extract(pages, self._meta(doc), self.ctx(doc)).deadlines:
+            ctx, came = self.ctx(doc), ts_date(doc.get("received_ts")) or parse_iso(doc.get("issue_date")) or self.today()
+            meta = self._meta(doc)
+            now, then = extract(pages, meta, ctx), extract(pages, meta, replace(ctx, today=min(came, self.today())))
+            self._correct(doc, now, set(facts.get("edited") or []), out)
+            if now.refund:
+                returned.append(self.store.document(doc["id"]))
+            for t in ours:
+                if delivery and t["key"] == "warranty":
+                    continue
+                draft = next((d for ex in (now, then) for d in ex.deadlines if d.key == t["key"] and (d.date.isoformat() == t["date"] or d.key == "warranty")), None)
+                if draft is None:
+                    self._dismiss(t, *(REFUNDED if now.refund else SETTLED if now.settled and t["key"] == "payment" else NO_GUARANTEE if t["key"] == "warranty" else NOT_THERE))
+                    out["dismissed"] += 1
+                else:
+                    self._refresh_deadline(t, draft, date_changed=draft.date.isoformat() != t["date"])
+            days = {d["date"] for d in rows}
+            for draft in now.deadlines:
                 if not draft.key.startswith(NEW_DAYS) or draft.date.isoformat() in days or draft.date < self.today():
                     continue
                 self.store.create_deadline(doc_id=doc["id"], kind=draft.kind, title=draft.title, date=draft.date.isoformat(), basis=draft.basis, evidence=draft.evidence, page=draft.page,
                                            confidence=draft.confidence, state=M.OPEN, remind=draft.remind, notified=[], amount=draft.amount, recurring=draft.recurring, key=draft.key, auto=True)
-                found += 1
+                out["days_found"] += 1
+        for row in self.store.documents(limit=5000, exclude_archived=True):
+            for copy in (self.store.document(row["id"]).get("facts") or {}).get("copies") or []:
+                if self.store.find_document(copy):
+                    out["paid"] += self._paid_by(row["id"], self.store.document(copy))
+        for doc in returned:
+            out["dismissed"] += self._take_back(doc)
         self.set("reader.version", str(READER_VERSION))
-        return found
+        return out
+
+    def _correct(self, doc: dict[str, Any], ex: Extraction, edited: set[str], out: dict[str, int]) -> None:
+        """The amount as it is read now, and what the paper is when only stray words of a long text had decided it."""
+        fields: dict[str, Any] = {}
+        if "amount" not in edited and ex.amount != doc.get("amount"):
+            fields.update(amount=ex.amount, currency=(ex.currency or "EUR") if ex.amount is not None else "")
+            out["amounts"] += 1
+        long = "terms" in ex.kind_reasons or ex.text_length > kinds_mod.LONG
+        if long and "kind" not in edited and ex.kind != doc.get("kind"):
+            fields["kind"] = ex.kind
+            if "title" not in edited and not (doc.get("facts") or {}).get("title_given"):
+                fields["title"] = ex.title or doc["title"]
+        if fields:
+            self.store.update_document(doc["id"], **fields)
+
+    def _take_back(self, refund: dict[str, Any]) -> int:
+        """A purchase that was returned has no guarantee to keep nor payment to make: the invoice that gives the money back says so."""
+        amount, day, n = refund.get("amount"), parse_iso(refund.get("issue_date")), 0
+        if not amount or day is None or not refund.get("issuer_key"):
+            return 0
+        bought_before = [d for d in self.store.documents(limit=5000) if d["id"] != refund["id"] and d.get("issuer_key") == refund["issuer_key"] and d.get("amount") == amount
+                         and d["kind"] in (M.INVOICE, M.RECEIPT, M.WARRANTY) and (when := parse_iso(d.get("issue_date"))) is not None and 0 <= (day - when).days <= RETURN_WITHIN_DAYS]
+        for d in sorted(bought_before, key=lambda d: d.get("issue_date") or "", reverse=True):
+            open_rows = [t for t in self.store.doc_deadlines(d["id"]) if t["state"] == M.OPEN and t["auto"] and not t["edited"] and (t["key"] in ("warranty", "payment", "limit:take_back"))]
+            if not open_rows:
+                continue
+            for t in open_rows:
+                self._dismiss(t, *REFUNDED)
+                n += 1
+            break
+        return n
 
     # ------------------------------------------------------------------ dossiers (a question over several sources already filed)
     def _dossier_pages(self, doc_id: str) -> tuple[Optional[dict[str, Any]], list[dict[str, Any]]]:

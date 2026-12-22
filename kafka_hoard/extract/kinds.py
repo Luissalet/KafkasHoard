@@ -26,7 +26,7 @@ RULES: dict[str, list[tuple[str, int, int]]] = {
     M.INSURANCE: [(r"poliza", 5, 2), (r"tomador", 5, 1), (r"asegurado", 4, 1), (r"\bprima\b", 3, 2), (r"aseguradora", 4, 1), (r"fecha\s+de\s+efecto", 4, 1),
                   (r"seguro", 2, 2), (r"coberturas?", 2, 1), (r"siniestro", 3, 1), (r"franquicia", 2, 1), (r"garantias\s+contratadas", 3, 1),
                   (r"\binsurance\b", 3, 1), (r"\bpolicy\b", 3, 1), (r"policyholder", 4, 1), (r"\bpremium\b", 2, 1), (r"consorcio\s+de\s+compensacion", 4, 1)],
-    M.WARRANTY: [(r"certificado\s+de\s+garantia", 8, 1), (r"garantia", 3, 3), (r"periodo\s+de\s+garantia", 4, 1), (r"\bwarranty\b", 4, 2), (r"garantia\s+legal", 3, 1),
+    M.WARRANTY: [(r"certificado\s+de\s+garantia", 8, 1), (r"garantia", 2, 3), (r"periodo\s+de\s+garantia", 4, 1), (r"\bwarranty\b", 4, 2), (r"garantia\s+legal", 3, 1),
                  (r"numero\s+de\s+serie", 2, 1), (r"servicio\s+tecnico", 1, 1)],
     M.TAX: [(r"agencia\s+tributaria", 6, 1), (r"\baeat\b", 5, 1), (r"modelo\s+\d{3}\b", 4, 1), (r"liquidacion\s+provisional", 6, 1),
             (r"declaracion\s+de\s+la\s+renta|borrador\s+de\s+la\s+renta|\birpf\b", 3, 1), (r"hacienda", 3, 1), (r"impuesto", 2, 2), (r"periodo\s+ejecutivo", 3, 1),
@@ -87,7 +87,19 @@ class KindResult:
         return {"kind": self.kind, "score": self.score, "margin": self.margin, "reasons": self.reasons[:8]}
 
 
+LONG = 12_000                # what a long paper is, its first pages say; a word on page 40 is no evidence
+OPENING = 6_000
+TERMS = re.compile(r"\bcondiciones\s+(?:generales\s+)?(?:de\s+)?(?:venta|contratacion|uso|servicio)\b|\bterms\s+(?:and|&|of)\s+(?:conditions|service|use|sale)\b")
+
+
+def is_terms(folded: str) -> bool:
+    """The small print of a shop: it names guarantees, amounts and periods, and none is of something bought."""
+    return len(folded) > OPENING and bool(TERMS.search(folded[:1_500]))
+
+
 def classify(folded: str, issuer_name: str = "", issuer_category: str = "other") -> KindResult:
+    if len(folded) > LONG:
+        folded = folded[:OPENING]
     scores: dict[str, int] = {}
     reasons: dict[str, list[str]] = {}
     for kind, rules in COMPILED.items():

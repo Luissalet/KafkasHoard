@@ -29,6 +29,7 @@ class Ctx:
     cal: Calendar = field(default_factory=Calendar)
     lang: str = "es"
     warranty_years: int = 3
+    warranty_least: float = 30.0                 # what a thing has to cost for its guarantee to be noted
     warranty_months: Optional[int] = None        # per-document override (months)
     leads: dict[str, list[int]] = field(default_factory=dict)
     skip_kinds: tuple[str, ...] = ()
@@ -94,6 +95,9 @@ class Extraction:
     text_length: int = 0
     asked: str = ""              # what the paper wants done, folded: the sentence of its first period
     thing: str = ""              # what a receipt paid for, as its line says it
+    thing_cost: Optional[float] = None
+    refund: bool = False         # the money comes back
+    settled: bool = False        # nothing is left to pay
     lasts: Optional[bool] = None # a thing with a guarantee, or something used up; None when the paper does not say
 
     def to_dict(self) -> dict[str, Any]:
