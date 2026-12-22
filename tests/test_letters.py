@@ -93,10 +93,20 @@ def test_sent_files_it_closes_its_deadlines_and_waits_for_the_answer_and_back(sv
     assert svc.store.deadline(x["result"]["reply"])["date"] == "2027-01-06"
     with pytest.raises(KafkaError):
         svc.letters.update(x["id"], {"body": "otro"})
+    copy = svc.files.path_of(filed["file_sha"], "pdf")
+    assert copy.is_file()
     back = svc.letters.reopen(x["id"])
+    assert not copy.exists()
     assert back["state"] == "draft" and svc.store.find_document(filed["id"]) is None and svc.store.find_deadline(x["result"]["reply"]) is None
     was = svc.store.deadline(cancel["id"])
     assert (was["state"], was["recurring"], was["date"]) == (M.OPEN, "yearly", "2027-01-20") and svc.store.deadline(renewal["id"])["state"] == M.OPEN
+
+
+def test_a_subject_with_line_breaks_is_a_file_name_all_the_same(svc):
+    doc, *_ = policy(svc)
+    x = svc.letters.prepare(doc_id=doc["id"], kind="complaint")
+    svc.letters.update(x["id"], {"subject": "Reclamación\nsegunda línea"})
+    assert svc.letters.export(x["id"])["path"].endswith("Reclamación segunda línea.pdf")
 
 
 def test_a_letter_with_gaps_is_not_sent(svc):

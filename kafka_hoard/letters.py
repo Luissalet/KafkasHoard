@@ -332,7 +332,7 @@ class Letters:
         return None
 
     def name(self, letter: dict[str, Any]) -> str:
-        return re.sub(r'[\\/:*?"<>|]+', " ", letter["subject"]).strip()[:90] or "Escrito"
+        return re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", letter["subject"]).strip()[:90] or "Escrito"
 
     def export(self, lid: str, *, format: str = "pdf", attachments: bool = False) -> dict[str, Any]:
         letter = self.get(lid)
@@ -398,7 +398,7 @@ class Letters:
             if reply and store.find_deadline(reply):
                 store.delete_deadline(reply)
             if filed and (store.find_document(filed) or {}).get("source_ref") == f"letter:{lid}":
-                store.delete_document(filed)
+                self.svc.engine.delete_document(filed)          # with its file, unless another paper is the same one
             self.svc.db.execute("UPDATE letters SET state = 'draft', sent_on = NULL, channel = '', result = '{}', updated_ts = ? WHERE id = ?", (self.svc.clock(), lid))
         return self.get(lid)
 
