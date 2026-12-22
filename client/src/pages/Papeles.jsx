@@ -406,7 +406,7 @@ export default function Papeles({ param, query }) {
           <thead><tr>
             {picking && <th className="k-cas"><span className="k-sr">{t("pick_on")}</span></th>}
             {cols.map(([key, name, cls = "", width]) => (
-              <th key={key} className={cls} style={{ width: width && (cls.includes("k-dk") || !phone()) ? width : key === "title" ? undefined : key === "amount" ? 92 : 84 }} aria-sort={sort?.key === key ? (sort.dir > 0 ? "ascending" : "descending") : undefined}>
+              <th key={key} className={cls} style={{ width: width && (cls.includes("k-dk") || !phone()) ? width : key === "title" ? undefined : key === "amount" ? 98 : 92 }} aria-sort={sort?.key === key ? (sort.dir > 0 ? "ascending" : "descending") : undefined}>
                 {name && <button type="button" onClick={() => setSort((s) => (s?.key !== key ? { key, dir: 1 } : s.dir > 0 ? { key, dir: -1 } : null))}>{t(name)}{sort?.key === key ? (sort.dir > 0 ? " ↑" : " ↓") : ""}</button>}
               </th>
             ))}

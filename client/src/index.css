@@ -142,7 +142,7 @@
   .k-app.h-app { grid-template: "b" 48px "c" minmax(0, 1fr) "n" 52px / minmax(0, 1fr); }
   .k-solo-m { display: inline-flex !important; }
   .k-marca, .k-sitio, .h-btn.k-hacer, .k-no-m { display: none !important; }
-  .k-abajo { display: flex !important; grid-area: n; border-top: 1px solid var(--hoard-linea); }
+  .k-abajo { display: flex !important; grid-area: n; border-top: 1px solid var(--hoard-linea); background: var(--hoard-grano), linear-gradient(transparent -20%, var(--hoard-canto) 30%), var(--hoard-cristal-denso); }
   .k-abajo a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: var(--hoard-f0); line-height: 14px; color: var(--hoard-tinta-3); text-decoration: none; }
   .k-abajo a[aria-current] { color: var(--hoard-tinta); font-weight: 600; }
   .k-fin { margin-left: auto; }
@@ -153,6 +153,10 @@
   .k-tabla td:first-child { white-space: normal; line-height: 18px; padding-block: 6px; }
   .k-tabla td:first-child > .k-corta { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; }
   .k-tabla :is(td, th) { padding-inline: 8px 4px; }
+  .k-tabla :is(td, th):first-child { padding-left: 12px; }
+  .k-tabla :is(td, th):last-child { padding-right: 12px; }
+  .h-dato.k-alto { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .k-alto .k-bloque { max-height: none !important; }      /* one scroll, the page's: a list inside another cut its last line */
   .k-tabla th { height: 40px; }
   .k-tabla th button { display: inline-block; line-height: 40px; min-width: 40px; }
   .h-seg > button { min-width: 38px; }
