@@ -296,7 +296,7 @@ class AddFileArgs(BaseModel):
 
 class AddTextArgs(BaseModel):
     title: str = Field("", max_length=160)
-    text: str = Field(..., min_length=10, max_length=200_000, description="The document as plain text.")
+    text: str = Field(..., min_length=10, max_length=2_000_000, description="The document as plain text.")
     kind: str = Field("", max_length=30, description=_KIND_ARG)
     item: str = Field("", max_length=160, description="The product or thing the document is about (optional); kept like a user edit.")
 
