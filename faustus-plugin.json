@@ -260,7 +260,10 @@
           "gives": {
             "kind": "document",
             "id": "documents.0.id",
-            "title": "documents.0.title"
+            "title": "documents.0.title",
+            "formats": [
+              "text/markdown"
+            ]
           },
           "does": {
             "es": "Archiva el texto como papel y apunta sus plazos",
@@ -384,7 +387,8 @@
           "args": {
             "images": [
               "$path"
-            ]
+            ],
+            "out_dir": "$folder"
           },
           "gives": {
             "type": "document/pdf",
@@ -404,7 +408,8 @@
           ],
           "tool": "pdf_from_office",
           "args": {
-            "file": "$path"
+            "file": "$path",
+            "out_dir": "$folder"
           },
           "gives": {
             "type": "document/pdf",
@@ -427,7 +432,8 @@
           ],
           "tool": "pdf_to_markdown",
           "args": {
-            "file": "$path"
+            "file": "$path",
+            "out_dir": "$folder"
           },
           "gives": {
             "type": "text/markdown",
@@ -451,7 +457,8 @@
           "tool": "pdf_tables",
           "args": {
             "file": "$path",
-            "format": "csv"
+            "format": "csv",
+            "out_dir": "$folder"
           },
           "gives": {
             "type": "table/csv",
@@ -468,7 +475,8 @@
           "type": "document/pdf",
           "tool": "pdf_to_images",
           "args": {
-            "file": "$path"
+            "file": "$path",
+            "out_dir": "$folder"
           },
           "gives": {
             "type": "image/png",
