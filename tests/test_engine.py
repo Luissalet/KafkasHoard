@@ -244,6 +244,18 @@ def test_policy_periods_form_a_series_and_a_price_rise_is_notified_once(svc):
     assert len([e for e, _ in svc.notifier.sent if e["type"] == M.N_PRICE]) == 1
 
 
+def test_a_payment_the_renewal_notice_states_again_is_one_charge(svc):
+    old = ("MUTUA DEMO\nPóliza de seguro de hogar\nPóliza n.º HG-5580192\nFecha de emisión: 01/12/2025\n"
+           "Prima anual: 268,75 €\nFecha de efecto: 01/12/2025\nFecha de vencimiento: 01/12/2026\n")
+    new = ("MUTUA DEMO\nAviso de renovación del seguro de hogar\nPóliza n.º HG-5580192\nFecha de emisión: 01/09/2026\n"
+           "Prima anual: 312,40 €\nFecha de renovación: 01/12/2026\n")
+    svc.engine.ingest_text("Poliza", old, quiet=True)
+    svc.engine.ingest_text("Aviso", new, quiet=True)
+    charges = [d for d in svc.store.deadlines(limit=50) if d["kind"] in (M.PAYMENT, M.RENEWAL)]
+    assert {d["kind"] for d in charges} == {M.PAYMENT, M.RENEWAL}
+    assert [(d["kind"], d["amount"]) for d in charges if d["state"] == M.OPEN] == [(M.RENEWAL, 312.4)]
+
+
 def test_small_price_change_does_not_alert(svc):
     svc.engine.ingest_text("A", docs.INSURANCE, quiet=True)
     svc.engine.ingest_text("B", docs.insurance_renewal("322,00", "01/12/2026", "30/11/2027"))

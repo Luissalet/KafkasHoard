@@ -146,6 +146,20 @@
         "path": "/#/escritos/{id}"
       }
     ],
+    "news": [
+      {
+        "id": "letters",
+        "since": "2026-12-22",
+        "says": {
+          "es": "Kafka te escribe el recurso, la baja o la reclamación que pide un papel, con su ley y su plazo",
+          "en": "Kafka writes the appeal, the cancellation or the claim a paper asks for, with its law and its deadline"
+        },
+        "try": {
+          "open": "/#/escritos"
+        },
+        "words": "recurrir multa alegar carta escrito baja cancelar reclamar plazo"
+      }
+    ],
     "materials": {
       "v": 1,
       "things": [

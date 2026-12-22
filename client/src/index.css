@@ -9,6 +9,7 @@
 :where(.h) a:where(:not([class], .k-sitio *, .k-abajo *, .h-estado *)):hover, .k-link:hover { text-decoration-color: currentColor; }
 .h :where(h1, h2, h3, h4, p, ul, ol, blockquote, dl, dd) { margin: 0; }
 .h :where(h1, h2) { font-size: var(--hoard-f3); line-height: 22px; font-weight: 600; }
+.h :where(b, strong) { font-weight: 600; }
 .h :where(h3, h4) { font-size: var(--hoard-f1); line-height: 18px; font-weight: 500; }
 .h mark { background: var(--hoard-acento-velo); color: inherit; border-radius: 2px; padding: 0 1px; }
 .h summary { cursor: pointer; }
@@ -146,6 +147,7 @@
   .k-abajo a[aria-current] { color: var(--hoard-tinta); font-weight: 600; }
   .k-fin { margin-left: auto; }
   .h summary { min-height: 40px; line-height: 40px; }
+  .h-dato { min-height: 48px; }
   .h-lateral .h-fila { height: 44px; }
   .k-con-menu > .h-btn { opacity: 1; height: 40px; width: 40px; }
   .k-tabla td:first-child { white-space: normal; line-height: 18px; padding-block: 6px; }

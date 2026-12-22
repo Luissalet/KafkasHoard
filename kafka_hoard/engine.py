@@ -1062,7 +1062,9 @@ class Engine:
             self.check_price(self.store.document(doc["id"]))
 
     def _fold_series_deadlines(self, doc: dict[str, Any]) -> None:
-        """The renewal notice and the policy it renews state the same date: one deadline stays, on the newest paper of the series."""
+        """The renewal notice and the policy it renews state the same date: one deadline stays, on the newest paper of the series.
+
+        What an older paper calls a payment and a newer one the renewal, the same day, is one charge."""
         if not doc.get("series_id") or doc["kind"] not in (M.INSURANCE, M.SUBSCRIPTION, M.CONTRACT):
             return
         kept: dict[tuple[str, str], str] = {}
@@ -1071,7 +1073,13 @@ class Engine:
             for t in self.store.doc_deadlines(paper["id"]):
                 if t["state"] != M.OPEN or not t["auto"]:
                     continue
+                charge = t["kind"] in (M.PAYMENT, M.RENEWAL)
+                newer = kept.get(("charge", t["date"])) if charge else None
                 first = kept.setdefault((t["key"], t["date"]), paper["title"])
+                if newer is not None and newer is not paper["title"]:
+                    first = newer
+                elif charge:
+                    kept[("charge", t["date"])] = paper["title"]
                 if first is not paper["title"] and not t["edited"]:
                     note = (f"Lo recoge «{first}»." if self.lang() == "es" else f"Kept on “{first}”.")
                     self.store.update_deadline(t["id"], state=M.DISMISSED, done_ts=self.clock(), notes=note)

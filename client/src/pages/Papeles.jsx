@@ -15,6 +15,10 @@ import { rememberMatch } from "../components/PageFinder.jsx";
 import Paper from "../components/Paper.jsx";
 import PapersSide, { deadlinesHref, docsHref } from "../components/PapersSide.jsx";
 import { Busy, Days, ErrorBox, useBusy, useLoad } from "../components/ui.jsx";
+import { longList } from "../../../kafka_hoard/hoard_link/ui/fast.js";
+
+const LongList = longList(React);
+const MAILS = { key: "mails", type: "head" };
 
 const PAGE = 100;
 const PICKED = "kafka-document-selection";
@@ -198,6 +202,7 @@ export default function Papeles({ param, query }) {
   const [request, setRequest] = useState(null);
   const [busy, run] = useBusy();
   const body = useRef(null);
+  const long = useRef(null);
   const anchor = useRef("");
   const place = `${view.list}/${view.ver || ""}/${view.series || ""}/${JSON.stringify(view.filters)}/${view.offset || 0}`;
   useEffect(() => { setText(view.filters.q); setSort(null); setCurrent(""); }, [place]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -218,6 +223,9 @@ export default function Papeles({ param, query }) {
     return out;
   }, [data.rows, typed, sort, view, t]);
 
+  // The mails to review go under a line of their own, one more row of the list.
+  const lines = useMemo(() => { const at = view.list === "review" ? rows.findIndex((r) => r.type === "mail") : -1; return at < 0 ? rows : [...rows.slice(0, at), MAILS, ...rows.slice(at)]; }, [rows, view.list]);
+  useEffect(() => { if (view.focus) { const at = lines.findIndex((r) => r.key === `d:${view.focus}`); if (at >= 0) long.current?.show(at); } }, [view.focus, lines]);
   const focused = view.focus ? { key: `d:${view.focus}`, type: "deadline", id: view.focus, docId: "" } : null;
   const chosen = view.list === "open" ? { key: `p:${view.open}`, type: "doc", id: view.open, docId: view.open }
     : rows.find((r) => r.key === current) || (!current && focused && (rows.find((r) => r.key === focused.key) || focused)) || rows[0] || focused || null;
@@ -292,7 +300,8 @@ export default function Papeles({ param, query }) {
       const r = rows[Math.max(0, Math.min(rows.length - 1, move))];
       if (!r) return;
       if (event.shiftKey) choose(r, event); else { setCurrent(r.key); if (!picking) setPicked([]); anchor.current = r.key; }
-      requestAnimationFrame(() => body.current?.querySelector(`tr[data-key="${CSS.escape(r.key)}"]`)?.focus());
+      long.current?.show(lines.indexOf(r));
+      requestAnimationFrame(() => requestAnimationFrame(() => body.current?.querySelector(`tr[data-key="${CSS.escape(r.key)}"]`)?.focus()));
     } else if (event.key === "Enter" && chosen) { event.preventDefault(); open(chosen); }
     else if (event.key === "Delete" && chosen) {
       event.preventDefault();
@@ -372,7 +381,6 @@ export default function Papeles({ param, query }) {
     if (key === "pct") return r.pct === null || r.pct === undefined ? "" : <span className={r.pct > 0 ? "k-urge" : ""}>{`${r.pct > 0 ? "+" : ""}${String(r.pct).replace(".", lang === "es" ? "," : ".")} %`}</span>;
     return r[key];
   };
-  const firstMail = view.list === "review" ? rows.findIndex((r) => r.type === "mail") : -1;
   return (
     <Frame title={label} side={side} status={status} inspector={inspector} notice={view.list === "deadlines" && <News />} tools={<>
       <h1 className="k-sr">{label}</h1>
@@ -403,21 +411,19 @@ export default function Papeles({ param, query }) {
               </th>
             ))}
           </tr></thead>
-          <tbody ref={body} onKeyDown={onKey}>
-            {rows.map((r, i) => {
+          <LongList as="tbody" box={body} list={long} items={lines} onKeyDown={onKey}>
+            {(r) => {
+              if (r === MAILS) return <tr key="mails" className="k-grupo-tr"><td colSpan={cols.length + (picking ? 1 : 0)}>{t("review_mails")}</td></tr>;
               const on = many ? pickedIds.has(r.docId) : r.key === chosen?.key;
               return (
-                <React.Fragment key={r.key}>
-                  {i === firstMail && <tr className="k-grupo-tr"><td colSpan={cols.length + (picking ? 1 : 0)}>{t("review_mails")}</td></tr>}
-                  <tr data-key={r.key} aria-selected={on} tabIndex={r.key === chosen?.key ? 0 : -1} data-hoard-thing={r.type === "mail" ? undefined : r.uri} data-hoard-type={r.type === "deadline" ? "deadline" : "document"} data-hoard-title={r.title}
-                    onClick={(e) => choose(r, e)} onDoubleClick={() => open(r)} onContextMenu={(e) => contextMenu(e, r)}>
-                    {picking && <td className="k-cas">{r.docId && <input type="checkbox" className="h-cas" checked={pickedIds.has(r.docId)} aria-label={`${t("pick")} ${r.title}`} onChange={() => toggle(r)} onClick={(e) => e.stopPropagation()} />}</td>}
-                    {cols.map(([key, , cls = ""]) => <td key={key} className={cls}>{cell(r, key)}</td>)}
-                  </tr>
-                </React.Fragment>
+                <tr key={r.key} data-key={r.key} aria-selected={on} tabIndex={r.key === chosen?.key ? 0 : -1} data-hoard-thing={r.type === "mail" ? undefined : r.uri} data-hoard-type={r.type === "deadline" ? "deadline" : "document"} data-hoard-title={r.title}
+                  onClick={(e) => choose(r, e)} onDoubleClick={() => open(r)} onContextMenu={(e) => contextMenu(e, r)}>
+                  {picking && <td className="k-cas">{r.docId && <input type="checkbox" className="h-cas" checked={pickedIds.has(r.docId)} aria-label={`${t("pick")} ${r.title}`} onChange={() => toggle(r)} onClick={(e) => e.stopPropagation()} />}</td>}
+                  {cols.map(([key, , cls = ""]) => <td key={key} className={cls}>{cell(r, key)}</td>)}
+                </tr>
               );
-            })}
-          </tbody>
+            }}
+          </LongList>
         </table>
       )}
       {(data.next != null || data.previous != null) && !data.searching && (
