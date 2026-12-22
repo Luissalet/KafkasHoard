@@ -98,6 +98,8 @@ CREATE TABLE decisions (
 """, """
 ALTER TABLE changes ADD COLUMN corrected TEXT;
 ALTER TABLE decisions ADD COLUMN why TEXT NOT NULL DEFAULT '';
+""", """
+ALTER TABLE changes ADD COLUMN why TEXT NOT NULL DEFAULT '';
 """]
 
 
@@ -462,6 +464,7 @@ class Proposals:
         self._covers: Optional[tuple[str, ...]] = None
         self._things: Optional[Callable[..., Iterable[str]]] = None
         self._creates: dict[str, str] = {}
+        self._own_undo: frozenset[str] = frozenset()
         self._undoing: Any = None
         self._translate: Optional[Callable[[Any, str, dict], Any]] = None
         self._says: Optional[Callable[[str, dict], str]] = None
@@ -499,7 +502,8 @@ class Proposals:
     def tools(self, tools: Union[Sequence[Any], Mapping[str, Any]] = (), *, call: Optional[Callable[[Any, str, dict], Any]] = None,
               rehearse: Union[Iterable[str], Callable[[str], bool]] = (), covers: Optional[Iterable[str]] = None,
               things: Optional[Callable[..., Iterable[str]]] = None, propose: Optional[Callable[[Any, str, dict], Any]] = None,
-              says: Optional[Callable[[str, dict], str]] = None, creates: Optional[Mapping[str, str]] = None) -> None:
+              says: Optional[Callable[[str, dict], str]] = None, creates: Optional[Mapping[str, str]] = None,
+              own_undo: Iterable[str] = ()) -> None:
         """The app's tools for the interceptor. ``call(ctx, name, arguments)`` runs one (uncapped). ``rehearse`` names those
         that write nothing but the app's database. ``covers``: the tables ``load`` reflects (``*`` allowed); a rehearsal that
         writes elsewhere is stored as a whole call instead of losing it. ``things(name, arguments, result)`` lists the
@@ -507,7 +511,9 @@ class Proposals:
         changes a call means, for an app that cannot rehearse: a list as for :meth:`add`, or ``{"uri", "changes"}``; None
         leaves the call to the rest. ``says(name, arguments)`` words a call stored whole for the person ("" keeps the first
         line of the tool's description). ``creates`` says which tools make a whole thing and of which type
-        (``{"deck_create": "deck"}``), so that undoing one takes that thing away (:mod:`hoard_link.fam_undo`). An app wired
+        (``{"deck_create": "deck"}``), so that undoing one takes that thing away (:mod:`hoard_link.fam_undo`).
+        ``own_undo`` names rehearsed tools that also write something ``load`` does not show (a mark, a date worked out again):
+        what they did goes back with the ``undo`` of the tool, whole. An app wired
         with ``family.install_fastapi(proposals=...)`` leaves ``tools`` and
         ``call`` out: they are its ``/api/agent/<tool>`` routes."""
         self._listed = dict(tools) if isinstance(tools, Mapping) else {t.name: t for t in tools}
@@ -517,6 +523,7 @@ class Proposals:
         self._covers = tuple(covers) if covers is not None else None
         self._things, self._translate, self._says = things, propose, says
         self._creates = dict(creates or {})
+        self._own_undo = frozenset(own_undo)
 
     @property
     def changes(self) -> Any:
@@ -653,7 +660,7 @@ class Proposals:
                 "status": row["status"], "stale_reason": row["stale_reason"], "current": _load(row["current"]),
                 "tool": row["tool"], "arguments": _load(row["arguments"]), "applied": applied,
                 "corrected": _load(row["corrected"]) if "corrected" in row.keys() else None,      # a store its app has not opened since
-                "decided_at": _iso(row["decided_ts"]), "decided_by": row["decided_by"],
+                "why": row["why"] if "why" in row.keys() else "", "decided_at": _iso(row["decided_ts"]), "decided_by": row["decided_by"],
                 "undoable": row["op"] != "call" or not applied or bool(applied.get("undo"))}
 
     def _changes(self, pid: str) -> list[dict[str, Any]]:
@@ -662,7 +669,7 @@ class Proposals:
     def _save(self, change: dict[str, Any], **values: Any) -> None:
         """Write the given columns of a change and keep the dict equal to its row."""
         change.update(values)
-        columns = {"path", "uri", "label", "reason", "status", "stale_reason", "tool", "decided_by", "decided_ts"}
+        columns = {"path", "uri", "label", "reason", "status", "stale_reason", "tool", "why", "decided_by", "decided_ts"}
         packed = {k: (v if k in columns else _dump(v)) for k, v in values.items()}
         self.db.execute(f"UPDATE changes SET {', '.join(k + ' = ?' for k in packed)} WHERE id = ?", (*packed.values(), change["id"]))
 
@@ -1077,17 +1084,21 @@ class Proposals:
         return result
 
     def say_why(self, pid: str, why: str, changes: Any = None) -> dict[str, Any]:
-        """The reason of a decision already taken: the last one, or the last about one of ``changes``."""
+        """The reason of what is already decided: that of ``changes``, each one its own, or that of the whole last decision."""
+        said = " ".join(str(why or "").split())[:400]
         with self._lock:
             self._row(pid)
-            wanted = {c["id"] for c in self._pick(self._changes(pid), changes, (KEPT, DISCARDED))} if changes else set()
-            for row in self.db.query("SELECT * FROM decisions WHERE proposal_id = ? AND undone = 0 ORDER BY id DESC", (pid,)):
-                if not wanted or wanted & {*_load(row["kept"], []), *_load(row["discarded"], [])}:
-                    self.db.execute("UPDATE decisions SET why = ? WHERE id = ?", (" ".join(str(why or "").split())[:400], row["id"]))
-                    self._touch(pid)
-                    self._told(self._row(pid), self._counts(pid))
-                    return {"ok": True, "proposal": self._summary(self._row(pid))}
-        raise AppError("not_found", "There is no such decision.")
+            chosen = self._pick(self._changes(pid), changes, (KEPT, DISCARDED))
+            last = None if changes else self.db.one("SELECT id FROM decisions WHERE proposal_id = ? AND undone = 0 ORDER BY id DESC LIMIT 1", (pid,))
+            if not chosen and last is None:
+                raise AppError("not_found", "There is no such decision.")
+            for change in chosen:
+                self._save(change, why=said)
+            if last is not None:
+                self.db.execute("UPDATE decisions SET why = ? WHERE id = ?", (said, last["id"]))
+            self._touch(pid)
+            self._told(self._row(pid), self._counts(pid))
+            return {"ok": True, "proposal": self._summary(self._row(pid))}
 
     def _follow(self, uri: str, docs: Optional[dict[str, Any]] = None) -> None:
         """Notice what the person did by hand to a change they had just kept: the corrected value goes with the change
@@ -1390,7 +1401,7 @@ class Proposals:
                                 result["conflicts"].append(said)
                                 again.append(change)
                             continue
-                    self._save(change, status=PENDING, stale_reason=None, current=None, applied=None, decided_ts=None, decided_by=None)
+                    self._save(change, status=PENDING, stale_reason=None, current=None, applied=None, why="", decided_ts=None, decided_by=None)
                     result["also_undone" if change["id"] in also else "undone"].append(change["id"])
                 left = again
             result["conflicts"][:0] = firm

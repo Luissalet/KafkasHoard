@@ -593,7 +593,7 @@ class Changes:
     def _trusted(self, tool: str) -> bool:
         """The app said this tool writes nothing but what ``load`` shows."""
         try:
-            return bool(self.proposals is not None and self.proposals._rehearse(tool))
+            return bool(self.proposals is not None and tool not in getattr(self.proposals, "_own_undo", ()) and self.proposals._rehearse(tool))
         except Exception:  # noqa: BLE001
             return False
 
@@ -1262,13 +1262,21 @@ class Changes:
             already = [i for i, line in rows.items() if line["kind"] == WRITE and matches(line, select) and line["state"] == "undone"]
             total = sum(1 for line in rows.values() if line["kind"] == WRITE and matches(line, select))
             report = self.plan(select)
-            done = None if dry_run else self.apply(new_ulid(), select, digest=report["digest"], by=by or "person", reason=reason)
+            done = None if dry_run else self.apply(new_ulid(), select, digest=report["digest"], by=by or "person", reason=reason, session=session)
         left = {str(c["id"]).partition("#")[0]: c for t in report["things"] for c in t["conflicts"]}
         never = {str(c["id"]).partition("#")[0]: c for c in report["cannot"]}
+        if done is not None:                                       # what only the real run could tell: a handler that would not
+            for item in (*done["left"], *done["failed"]):
+                line = str(item["id"]).partition("#")[0]
+                if line not in left and line not in never and line in rows:
+                    if item.get("state") == "conflict":
+                        left[line] = {"id": item["id"], "by": {"who": "person"}, "label": "", "message": item.get("error") or ""}
+                    else:
+                        never[line] = {"id": item["id"], "why": item.get("why") or item.get("code") or "failed"}
         went = {str(i["id"]).partition("#")[0] for i in done["undone"]} if done is not None else {i for t in report["things"] for i in t["lines"]} - set(left)
         items = [{**agent_journal._brief(rows[i]), "detail": {}} for i in went if i in rows and i not in left]
         result = {"session": session, "agent": agent or None, "dry_run": bool(dry_run), "undone": [], "would_undo": [],
-                  "conflicts": [{**agent_journal._brief(rows[i]), "reason": "changed_since", "message": "It was changed afterwards.", "with": c["by"], "step": c["label"]}
+                  "conflicts": [{**agent_journal._brief(rows[i]), "reason": "changed_since", "message": c.get("message") or "It was changed afterwards.", "with": c["by"], "step": c["label"]}
                                 for i, c in left.items() if i in rows],
                   "not_undoable": [{**agent_journal._brief(rows[i]), "reason": c["why"]} for i, c in never.items() if i in rows],
                   "already_undone": already, "ignored_failed": []}
