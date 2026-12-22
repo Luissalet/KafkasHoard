@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import mimetypes
+import re
 from typing import Any
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
@@ -143,5 +144,5 @@ def structure_download(request: Request, doc_id: str, fmt: str):
 
 
 def _ascii(name: str) -> str:
-    return name.encode("ascii", "replace").decode("ascii").replace("?", "_")[:120] or "document"
+    return re.sub(r'[\x00-\x1f\x7f"\\?]', "_", name.encode("ascii", "replace").decode("ascii"))[:120] or "document"
 

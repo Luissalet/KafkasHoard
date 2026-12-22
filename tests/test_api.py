@@ -51,7 +51,8 @@ def test_stored_file_is_served_inline_for_pdf_and_as_text_for_everything_else(cl
 
 
 def test_a_name_with_line_breaks_or_quotes_still_opens_its_file(client, agent):
-    did = agent("doc_add_text", {"title": 'Acta "final"\nborrador', "text": docs.RECEIPT})["document"]["id"]
+    agent("doc_add_text", {"title": 'Acta "final"\nborrador', "text": docs.RECEIPT})
+    [did] = [d["id"] for d in client.svc.store.documents()]
     r = client.get(f"/api/documents/{did}/file")
     assert r.status_code == 200 and "\n" not in r.headers["content-disposition"]
 
