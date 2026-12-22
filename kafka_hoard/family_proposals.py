@@ -21,6 +21,8 @@ DEADLINE_FIELDS = {"title": ("título", "title"), "date": ("fecha", "date"), "ki
 KEPT = ("basis", "evidence", "page", "confidence", "key", "auto", "rule", "url", "source_ref")
 REHEARSE = {"doc_update", "deadline_add", "deadline_update", "deadline_delete", "doc_get", "docs_list", "deadline_get", "deadlines_list", "deadline_explain",
             "letter_update", "letter_get"}
+#: these also mark what was corrected by hand, work dates out again or update a deadline another app keeps here: their own undo knows
+OWN_UNDO = {"doc_update", "deadline_add", "deadline_update", "deadline_delete"}
 COVERS = {"documents", "deadlines", "letters", "pages_fts", "pages_fts_*", "series"}
 MISSING = fam_proposals.MISSING
 
@@ -124,5 +126,5 @@ def build(app: Any, tools: Any, call: Any) -> fam_proposals.Proposals:
     proposals.kind("letter", load=load_letter, apply=apply_letter, title=lambda s, i: s.letters.row(i)["subject"],
                    label=lambda doc, path: LETTER_FIELDS.get(path, (path, path))[1 if lang() == "en" else 0], url=lambda i, path: f"/#/escritos/{i}")
     proposals.tools(tools, call=lambda s, name, args: call(s, name, args), rehearse=REHEARSE, covers=COVERS,
-                    things=lambda name, args, result: _things(svc(), name, args, result))
+                    things=lambda name, args, result: _things(svc(), name, args, result), own_undo=OWN_UNDO)
     return proposals
