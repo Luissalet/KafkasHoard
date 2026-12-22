@@ -12,13 +12,6 @@ It is one app of the Hoard family. It runs locally, keeps its data in `data/` by
 
 ## What it does
 
-**One screen**
-- Papers and deadlines share one list: the side panel divides them by due date, kind, tag, state and saved search, with how many there are of each. The first row is chosen, and its data, the paper, its history, the law it rests on and its family links open beside it. Column headers sort; the search box filters deadlines as you type and looks inside the text of papers.
-- Data are edited in place. **Why this date** is always in sight, one click from the passage in the page. What is half written survives moving through the list, and marking, snoozing, archiving or dismissing can be undone from the notice, the bar or Ctrl Z.
-- Pick several with Ctrl, Shift or **Pick several** to merge them into one PDF, compare two, add them to a dossier, send the originals, publish them, archive or delete them.
-- Space gives a large look at the chosen row, Ctrl K does something with it (turn it into something else, mark it paid, snooze it, ask Faustus) or finds any paper, and rows can be dragged to the family tray. Enter opens the paper, Delete removes it.
-- Dark and light, and a phone layout with the sections at the bottom.
-
 **Reading documents**
 - Drop files on the page, put them in a watched folder (default `data/inbox`), or connect the hub's mail gateway or a mail account configured in Faustus. Kafka files relevant PDF and image attachments and can file the message body when there is no suitable attachment. The mail source handles the account password.
 - Formats include PDF (with OCR for scanned pages when an engine is available), images (PNG, JPEG, WebP, HEIC, TIFF, BMP, GIF), `.eml`, `.docx`, `.pptx` (one page per slide, with speaker notes), HTML and plain text. Originals are stored once by SHA-256.
@@ -83,9 +76,11 @@ It is one app of the Hoard family. It runs locally, keeps its data in `data/` by
 
 Spanish or English, dark or light.
 
-- **Papers (Papeles)**. The list of deadlines and papers with its filters, the detail beside it, what waits for review (papers and doubtful mail) and what is new since the last visit. With a paper open, the page takes the centre.
-- **Letters (Escritos)**. Drafts and sent letters, and each one on its sheet with its reasons, heading and attachments beside it.
-- **Workshop (Taller)**. The operations on the left, papers and results in the centre, and on the right what is chosen, its options and the button that applies them. Also the PDF editor and the tax-return folder.
+- **Deadlines (Plazos)**. Overdue, this week, next 30 days and later. Mark done, snooze, edit, dismiss or add a deadline. See what's new since the last visit.
+- **Documents (Documentos)**. Drag-and-drop filing, filters by kind, year and state, and full-text search with snippets.
+- **Document detail (Detalle)**. Page preview, extracted facts with evidence, deadlines with “Why this date?”, series and price history, the linked ledger movement, and access to the workshop for a filed PDF.
+- **Revisión**: documents and mails the rules were unsure about.
+- **Taller**: the workshop operations, each with a drop zone, options and a result card; plus the tax-return folder card.
 - **Dossiers (Expedientes)**. Create, refresh and delete dossiers, review cited findings and compare requirements across documents.
 - **Law (Leyes)**. Download and update the legislation, find a norm, read an article in force on a date and its history, and see which articles cited by open papers changed.
 - **Settings (Ajustes)**. Workshop and watched folders, mail source, calendar region, reminder lead days, notification route and channel tests, OCR engine, device and worker settings, model status, language, recent activity and scheduler pause.

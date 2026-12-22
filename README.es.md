@@ -12,13 +12,6 @@ Es una app de la familia Hoard. Se ejecuta en local, guarda sus datos en `data/`
 
 ## Qué hace
 
-**Una sola pantalla**
-- Papeles y plazos comparten una lista: el lateral los reparte por vencimiento, tipo, etiqueta, estado y búsqueda guardada, con cuántos hay de cada uno. Se abre con la primera fila elegida, y al lado están sus datos, el papel, su historial, la ley en la que se apoya y sus enlaces con otras apps. Las cabeceras ordenan; el buscador filtra los plazos mientras escribes y busca dentro del texto de los papeles.
-- Los datos se corrigen en su sitio. **Por qué esa fecha** está siempre a la vista, a un clic del pasaje en la página. Lo que dejas a medias sigue ahí al moverte por la lista, y marcar, aplazar, archivar o descartar se deshace desde el aviso, la barra o Ctrl Z.
-- Elige varios con Ctrl, Mayús o **Elegir varios** para unirlos en un PDF, comparar dos, añadirlos a un expediente, enviar los originales, publicarlos, archivarlos o eliminarlos.
-- Espacio enseña en grande la fila elegida, Ctrl K hace algo con ella (convertirla, marcarla pagada, aplazarla, preguntar a Faustus) o encuentra cualquier papel, y las filas se arrastran a la bandeja de la familia. Intro abre el papel y Supr lo elimina.
-- Oscuro y claro, y en el móvil las secciones quedan abajo.
-
 **Lectura de documentos**
 - Arrastra archivos a la página, déjalos en una carpeta vigilada (`data/inbox` por defecto) o conecta la pasarela de correo del hub o una cuenta de correo configurada en Faustus. Kafka archiva los PDF y las imágenes pertinentes y puede archivar el cuerpo del mensaje si no hay un adjunto adecuado. El origen del correo se encarga de la contraseña de la cuenta.
 - Entre los formatos admitidos están PDF (con OCR para páginas escaneadas si hay un motor disponible), imágenes (PNG, JPEG, WebP, HEIC, TIFF, BMP, GIF), `.eml`, `.docx`, `.pptx` (una página por diapositiva, con notas del ponente), HTML y texto plano. Los originales se guardan una sola vez por SHA-256.
@@ -83,9 +76,11 @@ Es una app de la familia Hoard. Se ejecuta en local, guarda sus datos en `data/`
 
 En español o en inglés, oscuro o claro.
 
-- **Papeles**. La lista de plazos y papeles con sus filtros, el detalle al lado, lo que está por revisar (papeles y correos dudosos) y las novedades desde la última visita. Con un papel abierto, la hoja ocupa el centro.
-- **Escritos**. Los borradores y los enviados, y cada uno sobre su hoja con los motivos, el encabezado y los adjuntos al lado.
-- **Taller**. Las operaciones a la izquierda, los papeles y los resultados en el centro, y a la derecha lo elegido, sus opciones y el botón que las aplica. También el editor de PDF y la carpeta de la renta.
+- **Plazos**. Vencidos, esta semana, próximos 30 días y más adelante. Puedes marcar un plazo como hecho, posponerlo, editarlo, descartarlo o añadirlo a mano. También se muestran las novedades desde la última visita.
+- **Documentos**. Archivo mediante arrastrar y soltar, filtros por tipo, año y estado, y búsqueda de texto completo con fragmentos.
+- **Detalle**. Vista previa de la página, datos extraídos con evidencia, plazos con «¿Por qué esta fecha?», series e historial de precios, movimiento enlazado del libro de cuentas y acceso al taller para un PDF archivado.
+- **Revisión**. Documentos y correos de los que las reglas no estaban seguras.
+- **Taller**. Las operaciones del taller, cada una con zona de arrastre, opciones y tarjeta de resultado; más la tarjeta de la carpeta de la renta.
 - **Expedientes**. Crear, actualizar y eliminar expedientes, revisar los resultados citados y comparar requisitos entre documentos.
 - **Leyes**. Descargar y actualizar la legislación, buscar una norma, leer un artículo vigente en una fecha y su historial, y ver qué artículos citados por papeles abiertos han cambiado.
 - **Ajustes**. Carpetas del taller y vigiladas, origen del correo, comunidad del calendario, días de antelación, ruta de avisos y pruebas de canales, ajustes de motor, dispositivo y procesos de OCR, estado del modelo, idioma, actividad reciente y pausa del planificador.
