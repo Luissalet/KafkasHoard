@@ -211,7 +211,9 @@ def _sender(from_name: str, from_address: str) -> Optional[Issuer]:
 
 HEADER_LINE = re.compile(r"^[A-ZÁÉÍÓÚÜÑ][A-ZÁÉÍÓÚÜÑ0-9 &.'\-]{2,38}$")
 HEADER_STOP = re.compile(r"(?i)factura|ticket|contrato|recibo|poliza|póliza|documento|certificado|notificaci|boletin|boletín|extracto|requerimiento|"
-                         r"nomina|nómina|suscripci|resumen|pedido|albaran|albarán|presupuesto|informe|solicitud|comunicaci|carta|aviso|invoice|receipt|statement")
+                         r"nomina|nómina|suscripci|resumen|pedido|albaran|albarán|presupuesto|informe|solicitud|comunicaci|carta|aviso|invoice|receipt|statement|"
+                         r"^(?:reunidos|comparecen|intervienen|exponen|manifiestan|acuerdan|estipulaciones|cl[aá]usulas?|pactos|condiciones|antecedentes|hechos|fundamentos|"
+                         r"resuelve|resoluci[oó]n|anexos?|firmas?|parties|recitals|whereas|terms|schedule)\b")
 
 
 def _header(original: str) -> Optional[Issuer]:

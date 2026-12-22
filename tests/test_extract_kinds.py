@@ -101,6 +101,12 @@ def test_all_caps_names_keep_acronyms_and_lowercase_connectors():
     assert issuers.detect_issuer(text, fold(text)).name == "Ayuntamiento de San Sebastian de los Reyes"
 
 
+def test_the_headings_of_a_contract_are_not_its_issuer():
+    for heading in ("REUNIDOS", "EXPONEN", "CLÁUSULAS", "ESTIPULACIONES", "PARTIES"):
+        text = f"Contrato de arrendamiento de vivienda\nEn Valdemar, a 1 de diciembre de 2026\n{heading}\nDe una parte, la arrendadora. De otra, la arrendataria.\nRenta mensual: 820,00 euros."
+        assert not issuers.detect_issuer(text, fold(text)).name, heading
+
+
 def test_no_issuer():
     assert issuers.detect_issuer("sin pistas aquí", "sin pistas aqui").name == ""
 
