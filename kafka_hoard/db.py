@@ -5,8 +5,27 @@ from __future__ import annotations
 import sqlite3
 import threading
 from pathlib import Path
+from typing import Callable, Union
 
-MIGRATIONS: list[str] = [
+from . import model as M
+from .hoard_link.sqlkit import keep_before, rewrites
+
+
+def _titles_with_commas(conn: sqlite3.Connection) -> None:
+    """The titles the app made used to join their parts with a dot («Luz del Norte · Contrato · 2026-02»); now with commas.
+    Only the parts it added, the kind of paper and what follows: a name, a subject or a title somebody typed keep theirs."""
+    labels = {label for names in M.KIND_LABELS.values() for label in names.values()}
+    for row in conn.execute("SELECT id, title FROM documents WHERE title LIKE '% · %'").fetchall():
+        parts = row["title"].split(" · ")
+        at = next((n for n, part in enumerate(parts) if n and part in labels), 0)
+        if not at or len(parts) - at > 2:              # the kind goes last, or before one reference or month
+            continue
+        title = ", ".join([" · ".join(parts[:at]), *parts[at:]])
+        conn.execute("UPDATE documents SET title = ? WHERE id = ?", (title, row["id"]))
+        conn.execute("UPDATE deadlines SET title = REPLACE(title, ?, ?) WHERE doc_id = ?", (row["title"], title, row["id"]))
+
+
+MIGRATIONS: list[Union[str, Callable[[sqlite3.Connection], None]]] = [
     # 1: settings, documents, pages (+ FTS5), deadlines, series, mails, watched files, notifications, runs
     """
     CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -317,12 +336,7 @@ MIGRATIONS: list[str] = [
     CREATE INDEX letters_state ON letters(state, updated_ts);
     CREATE INDEX letters_doc ON letters(doc_id);
     """,
-    # titles join their parts with commas
-    """
-    UPDATE documents SET title = REPLACE(title, ' · ', ', ') WHERE title LIKE '% · %';
-    UPDATE deadlines SET title = REPLACE(title, ' · ', ', ') WHERE title LIKE '% · %';
-    UPDATE series SET label = REPLACE(label, ' · ', ', ') WHERE label LIKE '% · %';
-    """,
+    _titles_with_commas,
 ]
 
 
@@ -348,12 +362,19 @@ class Database:
             self.conn.execute("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)")
             row = self.conn.execute("SELECT MAX(version) AS v FROM schema_version").fetchone()
             current = row["v"] or 0
-            for index, sql in enumerate(MIGRATIONS, start=1):
+            if current and any(rewrites(step) for step in MIGRATIONS[current:]):
+                keep_before(self.path, current)
+            for index, step in enumerate(MIGRATIONS, start=1):
                 if index <= current:
                     continue
-                script = f"BEGIN;\n{sql}\nINSERT INTO schema_version(version) VALUES ({index});\nCOMMIT;"
                 try:
-                    self.conn.executescript(script)
+                    if callable(step):
+                        self.conn.execute("BEGIN IMMEDIATE")
+                        step(self.conn)
+                        self.conn.execute("INSERT INTO schema_version(version) VALUES (?)", (index,))
+                        self.conn.execute("COMMIT")
+                    else:
+                        self.conn.executescript(f"BEGIN;\n{step}\nINSERT INTO schema_version(version) VALUES ({index});\nCOMMIT;")
                 except Exception:
                     if self.conn.in_transaction:
                         self.conn.execute("ROLLBACK")
