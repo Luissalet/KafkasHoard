@@ -58,6 +58,7 @@ from .workshop import jobs as workshop_jobs
 
 log = logging.getLogger("kafka.engine")
 
+IMPORT_AT_ONCE = 2000            # deadlines read from one file or list; a longer one says how many were left
 DAY = 86400.0
 QUIET_AGE_S = 2 * DAY                 # mails and files older than this are history: no notifications
 ARCHIVE_DONE_DAYS = 30
@@ -1463,7 +1464,8 @@ class Engine:
             nested = next((items[k] for k in ("deadlines", "tasks", "items", "events") if isinstance(items.get(k), list)), None)
             items = nested if nested is not None else [items]
         made, skipped = [], []
-        for item in (items if isinstance(items, list) else [])[:200]:
+        items = items if isinstance(items, list) else []
+        for item in items[:IMPORT_AT_ONCE]:
             if not isinstance(item, dict):
                 continue
             pick = lambda *names: next((str(item[n]).strip() for n in names if item.get(n) not in (None, "")), "")  # noqa: B023, E731
@@ -1487,7 +1489,8 @@ class Engine:
             made.append({"id": r["deadline"]["id"], "title": r["deadline"]["title"], "date": r["deadline"]["date"], "action": r["action"]})
         if not made and not skipped:
             raise KafkaError("invalid", "Nothing with a title and a date to add.")
-        return {"deadlines": made, "skipped": skipped}
+        left = max(0, len(items) - IMPORT_AT_ONCE)
+        return {"deadlines": made, "skipped": skipped, **({"left_out": left, "note": f"Only the first {IMPORT_AT_ONCE} were read."} if left else {})}
 
     def update_external(self, *, source: str, external_key: str, values: dict[str, Any]) -> dict[str, Any]:
         """The owner app closes, reopens or reschedules its deadline. A deadline the user dismissed here stays dismissed."""

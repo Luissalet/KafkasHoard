@@ -84,3 +84,12 @@ def test_the_premium_is_the_amount_of_a_policy_and_not_what_it_covers():
 def test_a_question_in_ones_own_words_finds_its_papers(client, agent, filed):
     made = agent("kafka_dossier", {"question": "¿Cuánto me cuesta la electricidad y cuándo toca pagarla?"})
     assert [s["doc_id"] for s in made["status"]["sources"]] == [filed]
+
+
+def test_a_long_calendar_is_read_whole_or_says_how_much_was_left(client, agent, monkeypatch):
+    items = [{"title": f"Cita {n}", "date": "2027-03-01", "id": f"c{n}"} for n in range(260)]
+    out = agent("deadlines_import", {"items": items})
+    assert "left_out" not in out and client.svc.store.db.one("SELECT COUNT(*) FROM deadlines")[0] == 260
+    from kafka_hoard import engine
+    monkeypatch.setattr(engine, "IMPORT_AT_ONCE", 5)
+    assert agent("deadlines_import", {"items": items[:7]})["left_out"] == 2
