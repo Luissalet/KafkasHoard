@@ -118,6 +118,33 @@
       "port_env": "KAFKA_PORT"
     },
     "agenda": true,
+    "agenda_add": [
+      {
+        "kind": "deadline",
+        "label": {
+          "es": "Plazo en Kafka",
+          "en": "Deadline in Kafka"
+        },
+        "limit": true,
+        "words": [
+          "pagar",
+          "renovar",
+          "presentar",
+          "recurrir",
+          "multa",
+          "seguro",
+          "impuestos?",
+          "ibi",
+          "itv",
+          "dni",
+          "pasaporte",
+          "pay",
+          "renew",
+          "tax(?:es)?",
+          "passport"
+        ]
+      }
+    ],
     "copilot": true,
     "open": [
       {

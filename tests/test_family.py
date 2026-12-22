@@ -384,6 +384,57 @@ def test_the_agenda_route_needs_the_apps_own_token_and_never_500s(client):
     assert client.get("/api/family/agenda?from=basura", headers=client.bearer).json()["ok"] is True
 
 
+def _change(client, **body):
+    r = client.post("/api/family/agenda/change", headers=client.bearer, json=body)
+    return r.status_code, r.json()
+
+
+def test_the_calendar_moves_finishes_and_drops_a_deadline_and_each_can_be_put_back(client):
+    engine, store = client.svc.engine, client.svc.store
+    d = engine.add_deadline(title="Renovar el seguro", date_="2026-10-10", kind=M.RENEWAL)
+    ref = f"kafka:deadline:{d['id']}"
+    assert client.post("/api/family/agenda/change", json={}).status_code == 401
+    status, moved = _change(client, id=ref, action="move", start="2026-10-20")
+    assert status == 200 and store.deadline(d["id"])["date"] == "2026-10-20" and moved["undo"]["start"] == "2026-10-10"
+    assert _change(client, **moved["undo"])[0] == 200 and store.deadline(d["id"])["date"] == "2026-10-10"
+    for action, state in (("done", M.DONE), ("remove", M.DISMISSED)):
+        done = _change(client, id=ref, action=action)[1]
+        assert store.deadline(d["id"])["state"] == state
+        _change(client, **done["undo"])
+        assert store.deadline(d["id"])["state"] == M.OPEN
+    named = _change(client, id=ref, action="rename", title="Renovar el del coche")[1]
+    assert store.deadline(d["id"])["title"] == "Renovar el del coche" and named["undo"]["title"] == "Renovar el seguro"
+    rent = engine.add_deadline(title="Pagar el alquiler", date_="2026-10-05", kind=M.PAYMENT, recurring="monthly")
+    paid = _change(client, id=f"kafka:deadline:{rent['id']}", action="done")[1]
+    assert store.deadline(rent["id"])["date"] == "2026-11-05"                 # it went on to the next month
+    _change(client, **paid["undo"])
+    assert store.deadline(rent["id"])["date"] == "2026-10-05"
+    assert _change(client, id="kafka:deadline:no", action="done")[0] == 404
+
+
+def test_the_calendar_writes_a_deadline_and_taking_it_back_leaves_nothing(client):
+    status, made = _change(client, action="add", kind="deadline", title="Pagar el IBI", start="2027-03-05")
+    row = client.svc.store.deadline(made["id"].split(":")[-1])
+    assert status == 200 and (row["title"], row["date"], made["uri"]) == ("Pagar el IBI", "2027-03-05", f"hoard://kafka/deadline/{row['id']}")
+    assert _change(client, **made["undo"])[0] == 200 and client.svc.store.find_deadline(row["id"]) is None
+
+
+def test_a_date_set_by_law_says_so_and_a_ticket_moves_with_its_hour(client):
+    store = client.svc.store
+    fine = store.create_deadline(kind=M.APPEAL, title="Recurrir la multa", date="2026-10-12", state=M.OPEN, auto=True, key="appeal", remind=[1], notified=[], recurring="none")
+    trip = store.create_deadline(kind=M.CUSTOM, title="Viaje de Valdemar a Puerto, 8:15", date="2026-10-14", state=M.OPEN, auto=True, key="event", remind=[1], notified=[], recurring="none")
+    items = {i["title"]: i for i in client.get("/api/family/agenda?from=2026-10-01&to=2026-10-31", headers=client.bearer).json()["items"]}
+    assert "move" not in items["Recurrir la multa"]["can"] and items["Recurrir la multa"]["fixed"]["es"]
+    status, body = _change(client, id=items["Recurrir la multa"]["id"], action="move", start="2026-10-20")
+    assert (status, body["code"], store.deadline(fine["id"])["date"]) == (409, "fixed", "2026-10-12")
+    told = items["Viaje de Valdemar a Puerto"]
+    assert told["start"].startswith("2026-10-14T08:15") and not told["all_day"] and "time" in told["can"]
+    moved = _change(client, id=told["id"], action="move", start="2026-10-15T17:40", all_day=False)[1]
+    assert (store.deadline(trip["id"])["date"], store.deadline(trip["id"])["title"]) == ("2026-10-15", "Viaje de Valdemar a Puerto, 17:40")
+    _change(client, **moved["undo"])
+    assert (store.deadline(trip["id"])["date"], store.deadline(trip["id"])["title"]) == ("2026-10-14", "Viaje de Valdemar a Puerto, 8:15")
+
+
 def test_the_manifest_announces_the_agenda():
     manifest = json.loads((Path(__file__).resolve().parent.parent / "faustus-plugin.json").read_text(encoding="utf-8"))
     assert manifest["x-family"]["agenda"] is True

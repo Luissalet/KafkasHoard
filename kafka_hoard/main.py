@@ -46,17 +46,12 @@ def create_app(config: Config | None = None, services: Services | None = None) -
 
     app.middleware("http")(route_link_health)
     install_guard(app, port_getter=lambda: config.port, allowed_env="KAFKA_ALLOWED_HOSTS", allowed_hosts=config.allowed_hosts)
-    fam_agenda.install_fastapi(app, lambda start, end, sphere: agenda.items(app.state.services, start, end, sphere))
+    fam_agenda.install_fastapi(app, lambda start, end, sphere: agenda.items(app.state.services, start, end, sphere),
+                               change=lambda c: agenda.change(app.state.services, c))
     # Related across the family: what the other apps know about the document on screen (question built from its record).
     family_related.install(app)
     # Family links: hoard://app/type/id written in notes and deadlines become links that open the exact place in its app.
     fam_open.install_fastapi(app)
-    # What Kafka holds, for any other app, and the changes an assistant leaves for the person to keep or discard.
-    family_materials.install(app)
-
-    app.state.proposals = family_proposals.build(app, TOOLS, call_tool)
-    fam_proposals.install_fastapi(app, app.state.proposals)
-    app.include_router(agent_router(app.state.proposals))
     # What Kafka holds, for any other app, and the changes an assistant leaves for the person to keep or discard.
     family_materials.install(app)
 
