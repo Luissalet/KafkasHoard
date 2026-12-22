@@ -17,6 +17,7 @@ from ..hoard_link import dates as shared
 MIN_YEAR, MAX_YEAR = 1990, 2100
 
 # A paperwork date must carry its year: «15 de octubre» alone is not a date here, whereas the shared reader would place it near today.
+_SPACED = re.compile(r"(?m)^[ \t]*(?:[a-z][a-z /.]{2,40}[: ]\s*)?(\d{2}) (\d{2}) (\d{4})[ \t]*$")
 _EXPLICIT_YEAR = re.compile(r"\d{4}|\d[/.\-]\d{1,2}[/.\-]\d{2}")
 
 
@@ -44,7 +45,14 @@ def find_dates(folded: str) -> list[DateHit]:
         if not _EXPLICIT_YEAR.search(h.text) or not (MIN_YEAR <= h.date.year <= MAX_YEAR):
             continue
         out.append(DateHit(h.date, h.start, h.end, h.text))
-    return out
+    for m in _SPACED.finditer(folded):      # an identity card prints «VALIDEZ» and, under it, «03 04 2027»
+        day, month, year = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if MIN_YEAR <= year <= MAX_YEAR and not any(o.start < m.end() and m.start() < o.end for o in out):
+            try:
+                out.append(DateHit(date(year, month, day), m.start(1), m.end(3), m.group(0).strip()))
+            except ValueError:
+                continue
+    return sorted(out, key=lambda o: o.start)
 
 
 # ---------------------------------------------------------------------------------------------------------- roles

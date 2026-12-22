@@ -717,6 +717,9 @@ def _ref_key(source_ref: str, title: str) -> tuple[str, str]:
 def run_deadline_add(svc: Services, a: DeadlineAddArgs) -> dict[str, Any]:
     day, notes, kind = (a.date or a.due).strip(), a.notes or a.note, _deadline_kind(a.kind)
     source, key = a.source, a.external_key
+    own = re.match(r"hoard://kafka/document/([\w-]+)$", a.source_ref.strip())
+    if own and not a.doc and svc.store.find_document(own.group(1)):       # it comes from a paper filed here: it is that paper's
+        a.doc = own.group(1)
     if a.source_ref.strip() and not (source or key):
         source, key = _ref_key(a.source_ref, a.title)
     if source or key:
@@ -1510,6 +1513,8 @@ def _ws_structured(svc: Services, a: Any, op: str) -> dict[str, Any]:
         read = svc.docsvc.structured(name, data, pages=a.pages, mode=a.mode, tables_as=getattr(a, "tables_as", "markdown"),
                                      math=getattr(a, "math", False), furniture=getattr(a, "furniture", False), progress=job.progress)
         extra = {"engine_report": read["engine_report"], "language": read["language"], "languages": read["languages"], "source": src.label}
+        if op == "pdf_to_markdown" and not read["markdown"].strip():       # an empty file would pass for a page read
+            return {**ws._result(op, [], pages=read["pages_done"], notes=[*read["notes"], "No se lee ningún texto."]), **extra}
         if op == "pdf_to_markdown":
             path = ws._save(read["markdown"].encode("utf-8"), src, suffix="", ext="md", out_dir=a.out_dir)
             return ws._result(op, [ws._entry(path, read["pages_done"])], size_before=len(data), pages=read["pages_done"], notes=read["notes"],

@@ -14,7 +14,7 @@ from typing import Any, Optional
 from .. import model as M
 from ..hoard_link.text import fold
 from ..hoard_link.dates import iso_day as iso
-from . import amounts, dates, issuers, kinds, periods, refs
+from . import amounts, dates, identity, issuers, kinds, occasions, periods, refs
 from .deadlines import build_deadlines
 from .types import Ctx, Extraction, Hints, Meta
 
@@ -128,6 +128,9 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
         issuer = issuers.Issuer(hints.issuer, issuers.issuer_key(hints.issuer), issuers.category_of_name(hints.issuer), "model", 40)
     if ov.get("issuer"):
         issuer = issuers.Issuer(str(ov["issuer"]), issuers.issuer_key(str(ov["issuer"])), issuers.category_of_name(str(ov["issuer"])), "user", 100)
+    person = identity.holder(text) if result.kind == M.IDENTITY else ""
+    if result.kind == M.IDENTITY and issuer.source in ("header", "letterhead", "none", ""):
+        issuer = identity.authority(folded)             # the big words of a card are its labels, not who gives it
     ex.issuer = issuer
     ex.kind, ex.kind_score, ex.kind_reasons = result.kind, result.score, result.reasons
     ex.facts.append(_fact("kind", ex.kind, ", ".join(result.reasons[:4]), None, min(95, 30 + result.score * 4)))
@@ -141,14 +144,15 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
     rel = periods.find_periods(folded)
     if hints:
         _apply_hints(joined, folded, hints, hits, rel)
-    if ov.get("issue_date"):
+    ends = {M.IDENTITY: "expiry", M.INSURANCE: "renewal", M.VEHICLE: "itv_next"}.get(ex.kind, "effect_to")
+    for name, role in (("issue_date", "issue"), ("period_from", "effect_from"), ("period_to", ends)):
         try:
-            forced = date.fromisoformat(str(ov["issue_date"]))
+            forced = date.fromisoformat(str(ov[name])) if ov.get(name) else None
         except ValueError:
             forced = None
         if forced:
-            hits[:] = [h for h in hits if h.role != "issue"]
-            hits.append(dates.DateHit(forced, 0, 0, "", role="issue", label="user", certain=True, evidence="(fecha corregida a mano)", page=1))
+            hits[:] = [h for h in hits if h.role != role]
+            hits.append(dates.DateHit(forced, 0, 0, "", role=role, label="user", certain=True, evidence="(fecha corregida a mano)", page=1))
     hits.sort(key=lambda h: h.start)
     # a page number like «Página 1/2» never is a date; roles that make no sense are dropped by the builder
     ex.dated = dates.Dated(hits)
@@ -204,7 +208,7 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
     if issue is None and ex.kind in (M.INVOICE, M.RECEIPT, M.BILL, M.BANK, M.PAYSLIP, M.OTHER, M.WARRANTY):
         issue = next((h for h in hits if not h.role and h.date <= ctx.today), None)     # a paper is not written tomorrow
     ex.issue_date = iso(issue.date) if issue else ""
-    pf, pt = ex.dated.first("period_from", "effect_from"), ex.dated.first("period_to", "effect_to")
+    pf, pt = ex.dated.first("period_from", "effect_from"), ex.dated.first("period_to", "effect_to", *(["expiry"] if ex.kind == M.IDENTITY else []))
     ex.period_from, ex.period_to = iso(pf.date) if pf else "", iso(pt.date) if pt else ""
 
     # subscription rhythm
@@ -223,8 +227,21 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
         label = named if fold(who) not in fold(named) else ""
     ex.title = ", ".join(x for x in (who or named, label if ex.kind != M.OTHER or who else "", suffix) if x)[:160]
 
+    if ex.kind == M.IDENTITY:
+        what = identity.card_name(folded, ctx.lang)
+        ex.title = identity.title(what, person, ctx.lang)[:160]
+
     # ---- deadlines
     ex.deadlines = build_deadlines(ex, ctx, meta)
+    lease = occasions.is_lease(folded, ex)
+    for d in ex.deadlines:
+        if lease and d.kind == M.RENEWAL:               # its amount is the rent of a month, not what renewing costs
+            d.amount = None
+    known = {(d.kind, d.date) for d in ex.deadlines}
+    ex.deadlines = sorted([*ex.deadlines, *(d for d in occasions.occasions(folded, ex, ctx) if (d.kind, d.date) not in known)], key=lambda d: d.date)
+    event = next((d for d in ex.deadlines if d.key == "event"), None)
+    if event and ex.kind == M.OTHER:
+        ex.title = re.sub(r", \d{1,2}:\d{2}$", "", event.title)[:160]
 
     # ---- confidence and state
     conf = 0

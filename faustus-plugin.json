@@ -158,6 +158,18 @@
           "open": "/#/escritos"
         },
         "words": "recurrir multa alegar carta escrito baja cancelar reclamar plazo"
+      },
+      {
+        "id": "days-of-a-paper",
+        "since": "2026-12-22",
+        "says": {
+          "es": "Un contrato o una convocatoria deja sus días apuntados: la firma, las llaves, el alquiler, la junta",
+          "en": "A contract or a meeting notice leaves its days noted: signing, keys, rent, the meeting"
+        },
+        "try": {
+          "open": "/#/plazos"
+        },
+        "words": "contrato firma llaves fianza alquiler junta convocatoria cita dni caducidad"
       }
     ],
     "materials": {
@@ -500,7 +512,7 @@
             "es": "Dibuja las páginas como imágenes",
             "en": "Draws the pages as images"
           },
-          "time": "seconds"
+          "time": "minutes"
         }
       ],
       "delivers": [

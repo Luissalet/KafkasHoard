@@ -79,7 +79,7 @@ MINUTES_URI = "hoard://talos/minutes/"
 LEDGER_RETRY_DAYS = 45                   # keep looking for the payment of a filed invoice this long
 LEDGER_RETRY_EVERY_S = 20 * 3600.0
 EDITABLE = ("title", "kind", "issuer", "ref", "amount", "issue_date", "period_from", "period_to", "item", "state", "tags", "notes")
-OVERRIDE_FIELDS = ("kind", "issuer", "ref", "amount", "issue_date", "item")
+OVERRIDE_FIELDS = ("kind", "issuer", "ref", "amount", "issue_date", "period_from", "period_to", "item")
 
 
 def _bad_date(value: Any) -> bool:
@@ -1756,6 +1756,7 @@ class Engine:
     def ingest_messages(self, messages: list[dict[str, Any]], *, bootstrap: bool = False) -> dict[str, Any]:
         out = {"docs": 0, "maybe": 0, "noise": 0, "documents_created": 0, "documents": []}
         known = set(self.store.known_message_ids())
+        read: list[dict[str, Any]] = []
         for message in sorted(messages, key=lambda m: m.get("ts") or 0):
             mid = str(message.get("message_id") or "")
             if not mid or mid in known:
@@ -1774,19 +1775,37 @@ class Engine:
                     kind = "maybe"
                     out["maybe"] += 1
             elif result.kind == "maybe":
-                out["maybe"] += 1
+                doc_ids = self._already_filed(message)      # a reminder with the same invoice: there is nothing to decide
+                if doc_ids:
+                    kind, state = "doc", "filed"
+                    out["docs"] += 1
+                else:
+                    out["maybe"] += 1
             else:
                 state = "ignored"
                 out["noise"] += 1
             if doc_ids and message.get("hub_id"):
                 self._claim_mail(message["hub_id"], doc_ids[0])
-            created = [d for d in doc_ids if d not in out["documents"]]
+            created = [d for d in doc_ids if d not in out["documents"] and self.store.document(d).get("source_ref") == mid]
             out["documents"].extend(created)
             out["documents_created"] += len(created)
             self.store.save_mail(message, kind=kind, score=result.score, state=state, doc_ids=doc_ids, reasons=result.reasons)
             if state != "new":
-                self._drop_cached_attachments(message)     # a mail left for review keeps them until it is accepted or ignored
+                read.append(message)     # a mail left for review keeps them until it is accepted or ignored
+        for message in read:             # once all are read: files are named by their content, and a reminder shares its invoice's
+            self._drop_cached_attachments(message)
         return out
+
+    def _already_filed(self, message: dict[str, Any]) -> list[str]:
+        """The papers this mail attaches, when every one of them is already filed; [] when it brings anything new."""
+        found: list[str] = []
+        for att in message.get("attachments") or []:
+            data = self._read_attachment(att)
+            doc = self.store.document_by_sha(sha256_of(data)) if data else None
+            if doc is None:
+                return []
+            found.append(doc["id"])
+        return list(dict.fromkeys(found))
 
     def _claim_mail(self, hub_id: Any, doc_id: str) -> None:
         """Tell the hub this mail became a document, so it leaves the person's «sin dueño» tray."""

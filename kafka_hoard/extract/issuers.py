@@ -162,6 +162,19 @@ def _ayuntamiento(original: str) -> Optional[Issuer]:
     return Issuer(name, issuer_key(name), "admin", "ayuntamiento", 85)
 
 
+COMMUNITY = re.compile(r"(?im)^[ \t]*(comunidad de (?:propietarios|vecinos))\b[ \t:,.-]*([^\n]{0,60})(?:\n[ \t]*((?:c/|calle|avda|avenida|plaza|paseo|edificio|urbanizaci[oó]n)\b[^\n]{3,60}))?")
+
+
+def _community(original: str) -> Optional[Issuer]:
+    """The owners of a building write as «Comunidad de propietarios» and the address of the building."""
+    m = COMMUNITY.search(original[:800])
+    if not m:
+        return None
+    place = re.split(r"\s+[-–—]\s+", (m.group(2) or m.group(3) or "").strip(" .,"))[0]
+    name = f"{m.group(1)[0].upper()}{m.group(1)[1:].lower()}" + (f" {place[0].upper()}{place[1:]}" if place else "")
+    return Issuer(name[:80], issuer_key(name), "other", "community", 70)
+
+
 def _company(original: str) -> Optional[Issuer]:
     lines = original[:8000].split("\n")
     first: Optional[tuple[str, str]] = None
@@ -237,7 +250,7 @@ def detect_issuer(original: str, folded: str, from_name: str = "", from_address:
     town = _ayuntamiento(original)
     if town and re.search(r"ayuntamiento", folded[:800]):
         return town
-    known = _by_text(original, folded)
+    known = _community(original) or _by_text(original, folded)
     if known:
         return known
     if town:

@@ -40,6 +40,19 @@ New goods have a legal guarantee of **3 years** from delivery. Kafka creates a `
 - **Renewal**: the renewal date written in a contract or subscription becomes a `renewal` deadline (yearly when the text says annual). A monthly subscription becomes a recurring monthly `payment` instead.
 - **Payments**: the due date of an invoice or bill, or the date of the next charge of a subscription.
 
+## Leases, meetings and appointments
+
+Read only where the text says what the day is for, and only while it is still to come.
+
+| Day | Read from |
+|---|---|
+| Sign the contract | «En …, a <date>» at the head of a lease |
+| Deposit | the amount of the «fianza» handed over on signing |
+| Keys | «entrega de llaves» |
+| End of the lease | its start plus its stated duration; with no amount, because the rent is not the price of renewing |
+| Rent, monthly | «los N primeros días de cada mes» with an amount a month, for a lease that starts now (up to 31 days ago) |
+| Meeting or appointment | the day beside «Día», «se celebrará», «cita»…, with its hour in the title |
+
 ## Letters
 
 `kafka_hoard/letters.py` composes the letter a paper asks for with fixed Spanish texts. Each one quotes its norm and, once sent, opens a deadline for the answer.
@@ -63,7 +76,7 @@ A document of kind `manual` (given when filing it, chosen in Detalle, or recogni
 
 ## Documents with an expiry
 
-Identity documents (DNI, passport, driving licence, health card, residence card) produce an `expiry` deadline on the date of validity, with 90, 30 and 7 days of notice by default. Other documents get an `expiry` deadline only when the expiry date is stated explicitly (a label such as «válido hasta» or «caducidad»). A vehicle inspection report produces an `itv` deadline on «próxima inspección» (or the expiry date).
+Identity documents (DNI, passport, driving licence, health card, residence card) produce an `expiry` deadline on the date of validity, with 90, 30 and 7 days of notice by default. Other documents get an `expiry` deadline only when the expiry date is stated explicitly (a label such as «válido hasta» or «caducidad»). A vehicle inspection report produces an `itv` deadline on «próxima inspección» (or the expiry date). Correcting the end date of a paper by hand moves its deadline.
 
 ## Calendar
 

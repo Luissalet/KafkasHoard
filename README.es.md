@@ -28,6 +28,7 @@ Es una app de la familia Hoard. Se ejecuta en local, guarda sus datos en `data/`
 
 **Plazos y recordatorios**
 - Vencimientos de pago, renovaciones, último día para cancelar una renovación, fin de garantía (tres años por defecto, con posibilidad de cambiarlo), fin de permanencia, plazos de multas de tráfico (20 días naturales por defecto), plazos de respuesta administrativa, caducidad del documento de identidad y próxima ITV. Cada uno muestra la regla de la que sale su fecha y la cita cuando la hay. Véase [docs/RULES.md](docs/RULES.md).
+- Los días que un papel trae para algo: la firma de un contrato de alquiler con su fianza, la entrega de llaves, el fin del contrato y el alquiler de cada mes, una junta o una cita con su hora. Un DNI o un pasaporte fotografiado dice de quién es y cuándo caduca.
 - Los días de antelación se ajustan por tipo de plazo. En cada ejecución se envía como máximo un aviso por plazo. El aviso de vencimiento se envía una vez, hasta 14 días después. Las horas de silencio son de 23:00 a 07:00 por defecto y pueden dejar pasar los avisos urgentes.
 - Canales: aviso de Windows, el hub de la familia Hoard, ntfy, Telegram y correo. Los plazos recurrentes pasan a la siguiente ocurrencia al marcarlos como hechos.
 - Los calendarios de días hábiles cubren los festivos nacionales y las comunidades de Madrid, Cataluña, Andalucía, Valencia, Galicia y País Vasco, más los festivos extra que añadas.
