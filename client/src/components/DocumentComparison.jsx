@@ -51,18 +51,18 @@ function PageSelection({ initialBefore, initialAfter, copy, invalid, onApply }) 
   const [before, setBefore] = useState(initialBefore);
   const [after, setAfter] = useState(initialAfter);
   return (
-    <details className="k-bloque k-junto" open={invalid || undefined}>
+    <details className="panel panel-tight" open={invalid || undefined}>
       <summary className="cursor-pointer font-semibold">{copy.pages}</summary>
       <form className="mt-2 space-y-2" onSubmit={(event) => {
         event.preventDefault();
         onApply(before.trim(), after.trim());
       }}>
-        <p className="h-sub">{copy.pageHint}</p>
-        <div className="k-campos">
-          <Field label={copy.beforePages}><input className="h-campo" value={before} onChange={(event) => setBefore(event.target.value)} /></Field>
-          <Field label={copy.afterPages}><input className="h-campo" value={after} onChange={(event) => setAfter(event.target.value)} /></Field>
+        <p className="help">{copy.pageHint}</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Field label={copy.beforePages}><input className="field" value={before} onChange={(event) => setBefore(event.target.value)} /></Field>
+          <Field label={copy.afterPages}><input className="field" value={after} onChange={(event) => setAfter(event.target.value)} /></Field>
         </div>
-        <button type="submit" className="h-btn">{copy.apply}</button>
+        <button type="submit" className="btn btn-sm">{copy.apply}</button>
       </form>
     </details>
   );
@@ -77,7 +77,7 @@ function Excerpt({ text, pages, excerpt_truncated: shortened, pages_truncated: p
     <div className="min-w-0 space-y-2 border-l-2 border-[var(--line)] pl-3">
       <h3>{label}</h3>
       {text ? <p className="m-0 whitespace-pre-wrap wrap-anywhere">{text}</p> : <span aria-hidden="true">—</span>}
-      {shortened && <p className="h-sub">{copy.clipped}</p>}
+      {shortened && <p className="help">{copy.clipped}</p>}
       {pages.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {pages.map((page) => <a key={page} href={documentHref(doc.doc_id, page)}>{copy.page} {page}</a>)}
@@ -117,44 +117,44 @@ export default function DocumentComparison({ query }) {
   );
   return (
     <div className="space-y-4">
-      <a className="h-btn" href={returnHref}>{dossier ? copy.backToDossier : t("nav_documents")}</a>
+      <a className="btn btn-sm" href={returnHref}>{dossier ? copy.backToDossier : t("nav_documents")}</a>
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h1>{copy.title}</h1>
-        {selected && <a className="h-btn" href={comparisonHref(after, before, { ...options, beforePages: afterPages, afterPages: beforePages })}>{copy.swap}</a>}
+        {selected && <a className="btn btn-sm" href={comparisonHref(after, before, { ...options, beforePages: afterPages, afterPages: beforePages })}>{copy.swap}</a>}
       </header>
       {!selected && <Empty>{copy.pick}</Empty>}
       {selected && <PageSelection key={JSON.stringify([before, after, beforePages, afterPages])}
         copy={copy} initialBefore={beforePages} initialAfter={afterPages} invalid={invalid}
         onApply={(left, right) => { window.location.hash = comparisonHref(before, after, { ...options, beforePages: left, afterPages: right }); }} />}
-      {invalid && <p className="h-aviso k-aviso-x" role="alert">{copy.invalidPages}</p>}
-      {selected && !invalid && loading && <p className="h-sub" role="status">{copy.loading}</p>}
-      {!invalid && !loading && error && <div className="space-y-2"><ErrorBox error={error} /><button type="button" className="h-btn" onClick={reload}>{t("retry")}</button></div>}
+      {invalid && <p className="banner banner-danger" role="alert">{copy.invalidPages}</p>}
+      {selected && !invalid && loading && <p className="help" role="status">{copy.loading}</p>}
+      {!invalid && !loading && error && <div className="space-y-2"><ErrorBox error={error} /><button type="button" className="btn btn-sm" onClick={reload}>{t("retry")}</button></div>}
       {!invalid && !loading && !error && data && (
         <section className="space-y-3">
-          <div className="k-bloque grid gap-2 sm:grid-cols-2">
+          <div className="panel grid gap-2 sm:grid-cols-2">
             {[["before", copy.before], ["after", copy.after]].map(([side, label]) => (
               <div key={side} className="min-w-0">
-                <p className="h-sub">{label}</p>
+                <p className="help">{label}</p>
                 <a className="wrap-anywhere" href={documentHref(data[side].doc_id)}>{data[side].title}</a>
               </div>
             ))}
           </div>
           {data.same_text === true && <Empty>{copy.same}</Empty>}
           {data.same_text === null && <Empty>{copy.unknown}</Empty>}
-          {data.same_text === false && <p className="h-sub" role="status">{copy.count}, {data.total_changes}</p>}
-          {data.same_text === false && !data.complete_text_available && <p className="h-sub">{copy.incomplete}</p>}
+          {data.same_text === false && <p className="help" role="status">{copy.count} · {data.total_changes}</p>}
+          {data.same_text === false && !data.complete_text_available && <p className="help">{copy.incomplete}</p>}
           {data.changes.map((change) => (
-            <article key={change.index} className="k-bloque space-y-3">
+            <article key={change.index} className="panel space-y-3">
               <h2>{copy.change[change.kind]}</h2>
-              <div className="k-campos">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <Excerpt {...change.before} doc={data.before} label={copy.before} copy={copy} dossier={dossier} />
                 <Excerpt {...change.after} doc={data.after} label={copy.after} copy={copy} dossier={dossier} />
               </div>
             </article>
           ))}
           <div className="flex flex-wrap gap-2">
-            {offset > 0 && <a className="h-btn" href={comparisonHref(before, after, options)}>{copy.first}</a>}
-            {data.next_offset !== null && <a className="h-btn" href={comparisonHref(before, after, { ...options, offset: data.next_offset })}>{copy.next}</a>}
+            {offset > 0 && <a className="btn btn-sm" href={comparisonHref(before, after, options)}>{copy.first}</a>}
+            {data.next_offset !== null && <a className="btn btn-sm" href={comparisonHref(before, after, { ...options, offset: data.next_offset })}>{copy.next}</a>}
           </div>
         </section>
       )}

@@ -34,14 +34,14 @@ export default function DossierProofs({ dossier, focus }) {
   return (
     <section className="space-y-2" aria-label={copy.title} ref={root} tabIndex={-1}>
       <h2>{copy.title}</h2>
-      {loading && <p className="h-sub" role="status">{copy.loading}</p>}
-      {error && <div className="space-y-2"><ErrorBox error={error} /><button className="h-btn" type="button" onClick={reload}>{t("retry")}</button></div>}
+      {loading && <p className="help" role="status">{copy.loading}</p>}
+      {error && <div className="space-y-2"><ErrorBox error={error} /><button className="btn btn-sm" type="button" onClick={reload}>{t("retry")}</button></div>}
       {!loading && !error && data && (data.proofs.length === 0 ? <Empty>{copy.empty}</Empty> : (
         <ul className="m-0 list-none space-y-2 p-0">
           {data.proofs.map(({ deadline, document, occurrence }) => (
-            <li className="k-bloque k-junto space-y-1" key={JSON.stringify([deadline.uri, document.uri, document.locator, occurrence])}>
+            <li className="panel panel-tight space-y-1" key={JSON.stringify([deadline.uri, document.uri, document.locator, occurrence])}>
               <a className="font-semibold wrap-anywhere" href={documentHref(document, dossier)}>{document.title}</a>
-              <div className="h-sub flex flex-wrap items-baseline gap-2">
+              <div className="help flex flex-wrap items-baseline gap-2">
                 <a className="wrap-anywhere" href={deadlineProofHref(deadline.uri.split("/").pop(), dossier)}>{deadline.title}</a>
                 <time dateTime={occurrence}>{dayLabel(occurrence, lang, { year: true })}</time>
                 {document.locator && <span>{copy.page} {document.locator.split(":")[1]}</span>}

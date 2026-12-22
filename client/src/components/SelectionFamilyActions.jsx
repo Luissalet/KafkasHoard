@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { RefLink, useReferenceLinks } from "./FamilyHistory.jsx";
+import { familySearchHref } from "./FamilySearch.jsx";
 import ProjectPicker from "./ProjectPicker.jsx";
 import { Busy, useBusy } from "./ui.jsx";
 
@@ -28,7 +29,7 @@ function BatchResults({ items, documents, summarize }) {
       {items.map((item) => (
         <li key={item.doc_id} className="min-w-0 wrap-anywhere">
           <strong>{documents.find(({ id }) => id === item.doc_id)?.title || item.doc_id}</strong>
-          <p className="h-sub">{summarize(item)}</p>
+          <p className="help">{summarize(item)}</p>
         </li>
       ))}
     </ul>
@@ -51,31 +52,48 @@ function useSelectionAction(documents, tool) {
   return { items, reset: () => setItems([]), busy: busy.batch, retrying: retry.length > 0, start };
 }
 
-export function SendOriginals({ documents, heading, plain }) {
+export function SendOriginals({ documents, heading }) {
   const { t, lang } = useApp();
   const copy = labels[lang] || labels.es;
   const [project, setProject] = useState("");
-  const [opened, setOpened] = useState(!!plain);
+  const [opened, setOpened] = useState(false);
   const { items, reset, busy, retrying, start } = useSelectionAction(documents, "document_send_originals");
   const send = (event) => {
     event.preventDefault();
     start({ project: { uri: project.trim(), revision: "current" } });
   };
-  const body = (
-    <>
-      <form onSubmit={send}>
+  return (
+    <details className="panel panel-tight space-y-2" onToggle={(event) => { if (event.currentTarget.open) setOpened(true); }}>
+      <summary className="cursor-pointer font-semibold">{heading || copy.originals}</summary>
+      <form className="space-y-2" onSubmit={send}>
         <ProjectPicker opened={opened} value={project} onChange={(value) => { setProject(value); reset(); }} disabled={busy} />
-        <div className="h-pie"><Busy className={plain ? "h-btn h-btn-1" : "h-btn"} type="submit" busy={busy}>{retrying ? t("retry") : copy.send}</Busy></div>
+        <Busy className="btn btn-sm" type="submit" busy={busy}>{retrying ? t("retry") : copy.send}</Busy>
       </form>
       <BatchResults items={items} documents={documents} summarize={(item) =>
-        item.status === "done" ? <>{copy.sent}, <RefLink reference={item.result}>{copy.open}</RefLink></> : copy[item.status]} />
-    </>
-  );
-  if (plain) return body;
-  return (
-    <details className="k-bloque k-junto" onToggle={(event) => { if (event.currentTarget.open) setOpened(true); }}>
-      <summary className="font-semibold">{heading || copy.originals}</summary>
-      {body}
+        item.status === "done" ? <>{copy.sent} · <RefLink reference={item.result}>{copy.open}</RefLink></> : copy[item.status]} />
     </details>
   );
+}
+
+function PublishSelection({ documents }) {
+  const { t, lang } = useApp();
+  const copy = labels[lang] || labels.es;
+  const { items, busy, retrying, start } = useSelectionAction(documents, "documents_publish_memory");
+  return (
+    <details className="panel panel-tight space-y-2">
+      <summary className="cursor-pointer font-semibold">{copy.memory}</summary>
+      <Busy className="btn btn-sm" busy={busy} onClick={() => start()}>{retrying ? t("retry") : copy.publish}</Busy>
+      <BatchResults items={items} documents={documents} summarize={(item) => {
+        if (item.status === "done") {
+          const back = window.location.hash.split("?")[1];
+          return <>{copy.indexed} · <a href={familySearchHref(item.details.title, { back })}>{copy.find}</a></>;
+        }
+        return item.status === "failed" ? copy.memoryFailed : copy[item.status];
+      }} />
+    </details>
+  );
+}
+
+export default function SelectionFamilyActions({ documents }) {
+  return <div className="space-y-2"><SendOriginals documents={documents} /><PublishSelection documents={documents} /></div>;
 }

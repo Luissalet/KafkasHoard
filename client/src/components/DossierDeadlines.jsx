@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { dayLabel } from "../format.js";
-import { Busy, Days, Empty, ErrorBox, Field, useBusy, useLoad } from "./ui.jsx";
+import { Busy, DaysChip, Empty, ErrorBox, Field, useBusy, useLoad } from "./ui.jsx";
 
 const labels = {
   es: { title: "Plazos del expediente", closed: "Incluir cerrados", loading: "Cargando plazos…",
@@ -23,9 +23,9 @@ function AddDossierDeadline({ dossier, label }) {
   const [due, setDue] = useState("");
   const [busy, run] = useBusy();
   return (
-    <details className="k-bloque k-junto">
+    <details className="panel panel-tight">
       <summary className="cursor-pointer font-semibold">{label}</summary>
-      <form className="mt-2 k-campos" onSubmit={(event) => {
+      <form className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end" onSubmit={(event) => {
         event.preventDefault();
         const details = event.currentTarget.closest("details");
         run("add", async () => {
@@ -37,9 +37,9 @@ function AddDossierDeadline({ dossier, label }) {
           changed();
         });
       }}>
-        <Field label={t("title")}><input className="h-campo" value={title} onChange={(event) => setTitle(event.target.value)} required /></Field>
-        <Field label={t("date")}><input className="h-campo" type="date" value={due} onChange={(event) => setDue(event.target.value)} required /></Field>
-        <Busy className="h-btn" type="submit" busy={busy.add}>{t("save")}</Busy>
+        <Field label={t("title")}><input className="field" value={title} onChange={(event) => setTitle(event.target.value)} required /></Field>
+        <Field label={t("date")}><input className="field" type="date" value={due} onChange={(event) => setDue(event.target.value)} required /></Field>
+        <Busy className="btn btn-sm" type="submit" busy={busy.add}>{t("save")}</Busy>
       </form>
     </details>
   );
@@ -62,28 +62,28 @@ export default function DossierDeadlines({ dossier, focus }) {
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h2>{copy.title}</h2>
         <label className="flex min-h-11 items-center gap-2">
-          <input type="checkbox" className="h-cas" checked={includeClosed} onChange={(event) => setIncludeClosed(event.target.checked)} />
+          <input type="checkbox" checked={includeClosed} onChange={(event) => setIncludeClosed(event.target.checked)} />
           {copy.closed}
         </label>
       </header>
       <AddDossierDeadline dossier={dossier} label={copy.add} />
       {!loading && !error && data?.deadlines.some(({ state }) => state === "open") && (
-        <a className="h-btn" href={`/api/dossiers/${encodeURIComponent(dossier)}/calendar.ics`}>{copy.calendar}</a>
+        <a className="btn btn-sm" href={`/api/dossiers/${encodeURIComponent(dossier)}/calendar.ics`}>{copy.calendar}</a>
       )}
-      {loading && <p className="h-sub" role="status">{copy.loading}</p>}
-      {error && <div className="space-y-2"><ErrorBox error={error} /><button className="h-btn" type="button" onClick={reload}>{t("retry")}</button></div>}
+      {loading && <p className="help" role="status">{copy.loading}</p>}
+      {error && <div className="space-y-2"><ErrorBox error={error} /><button className="btn btn-sm" type="button" onClick={reload}>{t("retry")}</button></div>}
       {!loading && !error && data && (data.deadlines.length === 0
         ? <Empty>{includeClosed ? copy.emptyAll : copy.empty}</Empty>
         : <ul className="m-0 list-none space-y-2 p-0">
           {data.deadlines.map((deadline) => (
-            <li className="k-bloque k-junto space-y-2" key={deadline.id}>
+            <li className="panel panel-tight space-y-2" key={deadline.id}>
               <div className="flex flex-wrap items-baseline gap-2">
                 <a className="min-w-0 flex-1 font-semibold wrap-anywhere" href={`#/?${new URLSearchParams({ deadline: deadline.id, expediente: dossier })}`}>{deadline.title}</a>
-                <Days d={deadline} />
+                <DaysChip deadline={deadline} />
               </div>
-              <div className="h-sub flex flex-wrap items-baseline gap-2">
+              <div className="help flex flex-wrap items-baseline gap-2">
                 <time dateTime={deadline.date}>{dayLabel(deadline.date, lang, { year: true })}</time>
-                {deadline.document && <a className="min-w-0 wrap-anywhere" href={sourceHref(deadline.document, deadline.page)}>{deadline.document.title}{deadline.page ? `, ${deadline.page}` : ""}</a>}
+                {deadline.document && <a className="min-w-0 wrap-anywhere" href={sourceHref(deadline.document, deadline.page)}>{deadline.document.title}{deadline.page ? ` · ${deadline.page}` : ""}</a>}
               </div>
             </li>
           ))}

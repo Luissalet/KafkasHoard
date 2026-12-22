@@ -29,7 +29,7 @@ export default function SearchPresets({ area, parameters, href, shareHref = href
     }
   };
   return (
-    <details className="k-bloque k-junto space-y-3" onToggle={(event) => {
+    <details className="panel panel-tight space-y-3" onToggle={(event) => {
       if (event.currentTarget.open) setOpened(true);
     }}>
       <summary className="cursor-pointer font-semibold">{copy.title}</summary>
@@ -44,20 +44,20 @@ export default function SearchPresets({ area, parameters, href, shareHref = href
           });
         }}>
           <Field label={copy.name} className="min-w-0 flex-1">
-            <input className="h-campo" value={name} onChange={(event) => setName(event.target.value)} required />
+            <input className="field" value={name} onChange={(event) => setName(event.target.value)} required />
           </Field>
-          <Busy className="h-btn" type="submit" busy={busy.save}>{copy.save}</Busy>
+          <Busy className="btn btn-sm" type="submit" busy={busy.save}>{copy.save}</Busy>
         </form>
       )}
-      {!data && !error && <p className="h-sub" role="status">{copy.loading}</p>}
-      {error && <div className="space-y-2"><ErrorBox error={error} /><button className="h-btn" type="button" onClick={reload}>{t("retry")}</button></div>}
+      {!data && !error && <p className="help" role="status">{copy.loading}</p>}
+      {error && <div className="space-y-2"><ErrorBox error={error} /><button className="btn btn-sm" type="button" onClick={reload}>{t("retry")}</button></div>}
       {!error && data && (data.searches.length === 0 ? <Empty>{copy.empty}</Empty> : (
         <ul className="m-0 list-none space-y-2 p-0">
           {data.searches.map((preset) => (
             <li className="flex flex-wrap items-center gap-2" key={preset.id}>
               <a className="min-w-0 flex-1 wrap-anywhere" href={href(preset.parameters)}>{preset.name}</a>
-              <button type="button" className="h-btn" aria-label={`${copy.copy} ${preset.name}`} onClick={() => copyLink(preset)}>{copy.copy}</button>
-              <Busy className="h-btn" busy={busy[preset.id]} aria-label={`${t("remove")} ${preset.name}`} onClick={() => run(preset.id, async () => {
+              <button type="button" className="btn btn-sm" aria-label={`${copy.copy} ${preset.name}`} onClick={() => copyLink(preset)}>{copy.copy}</button>
+              <Busy className="btn btn-sm" busy={busy[preset.id]} aria-label={`${t("remove")} ${preset.name}`} onClick={() => run(preset.id, async () => {
                 await api.call("search_preset_remove", { id: preset.id });
                 await reload();
               })}>{t("remove")}</Busy>

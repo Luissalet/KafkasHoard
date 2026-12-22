@@ -96,18 +96,13 @@ export function duration(ms) {
   return `${Math.round(ms / 60_000)} min`;
 }
 
-// Titles written before commas joined their parts.
-export const plainTitle = (title) => String(title || "").replaceAll(" · ", ", ");
-
-// "hoy", "mañana", "en 5 días", "en 3 meses", "hace 2 años" from a day count.
+// "hoy", "mañana", "en 5 días", "hace 3 días" from a day count.
 export function daysText(days, t) {
   if (days === null || days === undefined) return "";
   if (days === 0) return t("today");
   if (days === 1) return t("tomorrow");
   if (days === -1) return t("yesterday");
-  const n = Math.abs(days);
-  const [unit, size] = n < 60 ? ["days", 1] : n < 700 ? ["months", 30.44] : ["years", 365.25];
-  return t(days > 0 ? `in_${unit}` : `${unit}_ago`, { n: Math.round(n / size) });
+  return days > 0 ? t("in_days", { n: days }) : t("days_ago", { n: -days });
 }
 
 export function fileSize(bytes) {

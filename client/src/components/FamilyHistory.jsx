@@ -112,21 +112,21 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
     <section className="space-y-2" ref={root} aria-label={receipt ? copy.receiptTitle : browse ? copy.history : title}>
       {!showEmpty && <h2>{title}</h2>}
       {receipt && <>
-        <a className="h-btn" href={deliveryHistoryHref({ dossier, operation: filter, offset })}>{copy.backToHistory}</a>
+        <a className="btn btn-sm" href={deliveryHistoryHref({ dossier, operation: filter, offset })}>{copy.backToHistory}</a>
         <h1>{copy.receiptTitle}</h1>
       </>}
       {browse && !receipt && <>
         <h2>{copy.history}</h2>
         <Field label={copy.operation}>
-          <select className="h-sel max-w-full sm:max-w-sm" value={filter}
+          <select className="field max-w-full sm:max-w-sm" value={filter}
             onChange={(event) => { window.location.hash = deliveryHistoryHref({ dossier, operation: event.target.value }); }}>
             <option value="">{copy.every}</option>
             {Object.entries(operations).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select>
         </Field>
       </>}
-      {error && <><ErrorBox error={error} /><button type="button" className="h-btn" onClick={reload}>{t("retry")}</button></>}
-      {loading && <p className="h-sub" role="status">{copy.loading}</p>}
+      {error && <><ErrorBox error={error} /><button type="button" className="btn btn-sm" onClick={reload}>{t("retry")}</button></>}
+      {loading && <p className="help" role="status">{copy.loading}</p>}
       {!loading && !error && data && !entries.length && <Empty>{receipt ? copy.receiptMissing : filter ? copy.noMatches : copy.empty}</Empty>}
       {entries.map(({ request, response, operation, comparison }) => {
         const { origin, payload } = request;
@@ -138,7 +138,7 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
           ? `/api/family/archive-source?${new URLSearchParams({ uri: origin.uri, revision: payload.source_revision })}`
           : null;
         return (
-          <article className="k-bloque space-y-2" key={request.request_id} ref={receipt ? receiptNode : undefined} tabIndex={receipt ? -1 : undefined}>
+          <article className="panel space-y-2" key={request.request_id} ref={receipt ? receiptNode : undefined} tabIndex={receipt ? -1 : undefined}>
             <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="font-semibold wrap-anywhere">{headings[operation] || `${copy.revision} ${origin.revision}`}</span>
               <RefLink reference={origin}>{copy.source}</RefLink>
@@ -150,18 +150,18 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
               <RefLink reference={payload.project}>{copy.project}</RefLink>
               {dossierId && !dossier && <a href={`#/documentos?entregas=${encodeURIComponent(dossierId)}`}>{copy.view}</a>}
               {!receipt && <a href={href}>{copy.openReceipt}</a>}
-              <button type="button" className="h-btn" onClick={() => copyLink(href)}>{copy.copyReceipt}</button>
+              <button type="button" className="btn btn-sm" onClick={() => copyLink(href)}>{copy.copyReceipt}</button>
             </header>
-            {operation === "archive_revision" && payload.previous && !comparison && <p className="h-sub">{copy.previousUnavailable}</p>}
-            {agreed && <p className="wrap-anywhere">{payload.caption}, <time dateTime={payload.start}>{payload.start.slice(0, 10)}</time>, {copy.commitmentStates[payload.state] || payload.state}</p>}
-            {payload.due && <p className="h-sub">{copy.due} <time dateTime={payload.due}>{payload.due}</time></p>}
-            {payload.source_revision && <p className="h-sub wrap-anywhere">{copy.revision} {payload.source_revision}</p>}
+            {operation === "archive_revision" && payload.previous && !comparison && <p className="help">{copy.previousUnavailable}</p>}
+            {agreed && <p className="wrap-anywhere">{payload.caption} · <time dateTime={payload.start}>{payload.start.slice(0, 10)}</time> · {copy.commitmentStates[payload.state] || payload.state}</p>}
+            {payload.due && <p className="help">{copy.due} <time dateTime={payload.due}>{payload.due}</time></p>}
+            {payload.source_revision && <p className="help wrap-anywhere">{copy.revision} {payload.source_revision}</p>}
             {["dossier_add_citation", "dossier_add_deadline"].includes(operation) && payload.title && <p className="font-medium wrap-anywhere">{payload.title}</p>}
             {payload.purpose && <p className="wrap-anywhere">{payload.purpose}</p>}
             {quotes.map((quote, index) => (
               <blockquote className="m-0 wrap-anywhere" key={index}>
                 {quote.excerpt && <p>{quote.excerpt}</p>}
-                <RefLink reference={quote.source}>{copy.quote}{quote.source.locator ? `, ${quote.source.locator}` : ""}</RefLink>
+                <RefLink reference={quote.source}>{copy.quote}{quote.source.locator ? ` · ${quote.source.locator}` : ""}</RefLink>
               </blockquote>
             ))}
           </article>
@@ -169,8 +169,8 @@ export default function FamilyHistory({ uri = "", dossier = "", showEmpty = fals
       })}
       {browse && !receipt && data && !loading && !error && (
         <div className="flex flex-wrap gap-2">
-          {data.previous_offset !== null && <a className="h-btn" href={deliveryHistoryHref({ dossier, operation: filter, offset: data.previous_offset })}>{copy.previousPage}</a>}
-          {data.next_offset !== null && <a className="h-btn" href={deliveryHistoryHref({ dossier, operation: filter, offset: data.next_offset })}>{copy.nextPage}</a>}
+          {data.previous_offset !== null && <a className="btn btn-sm" href={deliveryHistoryHref({ dossier, operation: filter, offset: data.previous_offset })}>{copy.previousPage}</a>}
+          {data.next_offset !== null && <a className="btn btn-sm" href={deliveryHistoryHref({ dossier, operation: filter, offset: data.next_offset })}>{copy.nextPage}</a>}
         </div>
       )}
     </section>

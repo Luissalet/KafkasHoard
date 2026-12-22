@@ -30,18 +30,18 @@ export function CitationDeadline({ hit, dossier }) {
   return (
     <details className="space-y-2">
       <summary className="cursor-pointer font-medium">{copy.deadline}</summary>
-      <form className="k-campos" onSubmit={(event) => {
+      <form className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end" onSubmit={(event) => {
         event.preventDefault();
         run("deadline", async () => {
           setReceipt(await api.call("deadline_from_citation", { title, due, citation: citationFromHit(hit), dossier }));
           changed();
         });
       }}>
-        <Field label={t("title")}><input className="h-campo" value={title} onChange={(event) => setTitle(event.target.value)} required /></Field>
-        <Field label={t("date")}><input className="h-campo" type="date" value={due} onChange={(event) => setDue(event.target.value)} required /></Field>
-        <Busy className="h-btn" type="submit" busy={busy.deadline}>{t("save")}</Busy>
+        <Field label={t("title")}><input className="field" value={title} onChange={(event) => setTitle(event.target.value)} required /></Field>
+        <Field label={t("date")}><input className="field" type="date" value={due} onChange={(event) => setDue(event.target.value)} required /></Field>
+        <Busy className="btn btn-sm" type="submit" busy={busy.deadline}>{t("save")}</Busy>
       </form>
-      {receipt && <p role="status" className="h-sub">{dossier
+      {receipt && <p role="status" className="help">{dossier
         ? <a href={`#/?${new URLSearchParams({ deadline: receipt.details.deadline, expediente: dossier })}`}>{copy.openDeadline}</a>
         : <RefLink reference={receipt.result}>{copy.openDeadline}</RefLink>}</p>}
     </details>
@@ -65,11 +65,11 @@ export function CitationDossier({ hit, defaultDossier }) {
     changed();
   });
   const savedLink = receipt && (
-    <p role="status" className="h-sub"><a href={`#/documentos?entregas=${encodeURIComponent(receipt.details.dossier)}`}>{copy.openDossier}</a></p>
+    <p role="status" className="help"><a href={`#/documentos?entregas=${encodeURIComponent(receipt.details.dossier)}`}>{copy.openDossier}</a></p>
   );
   if (defaultDossier) return (
     <div className="flex flex-wrap items-center gap-2">
-      <Busy className="h-btn" busy={busy.dossier} onClick={() => save(defaultDossier)}>{copy.saveHere}</Busy>
+      <Busy className="btn btn-sm" busy={busy.dossier} onClick={() => save(defaultDossier)}>{copy.saveHere}</Busy>
       {savedLink}
     </div>
   );
@@ -78,10 +78,10 @@ export function CitationDossier({ hit, defaultDossier }) {
       if (event.currentTarget.open) setOpened(true);
     }}>
       <summary className="cursor-pointer font-medium">{copy.dossier}</summary>
-      {!data && !error && <p className="h-sub" role="status">{copy.loading}</p>}
-      {error && <><ErrorBox error={error} /><button type="button" className="h-btn" onClick={reload}>{t("retry")}</button></>}
+      {!data && !error && <p className="help" role="status">{copy.loading}</p>}
+      {error && <><ErrorBox error={error} /><button type="button" className="btn btn-sm" onClick={reload}>{t("retry")}</button></>}
       {!error && data && !dossiers.length && (
-        <p className="h-sub">{copy.empty} <a href="#/documentos?entregas=1">{copy.prepare}</a></p>
+        <p className="help">{copy.empty} <a href="#/documentos?entregas=1">{copy.prepare}</a></p>
       )}
       {!error && dossiers.length > 0 && (
         <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
@@ -89,12 +89,12 @@ export function CitationDossier({ hit, defaultDossier }) {
           save(dossier);
         }}>
           <Field label={copy.destination} className="min-w-0 flex-1">
-            <select className="h-sel max-w-full" value={dossier} onChange={(event) => setDossier(event.target.value)} required>
+            <select className="field max-w-full" value={dossier} onChange={(event) => setDossier(event.target.value)} required>
               <option value="">{copy.choose}</option>
               {dossiers.map((item) => <option key={item.id} value={item.id}>{item.question}</option>)}
             </select>
           </Field>
-          <Busy className="h-btn" type="submit" busy={busy.dossier}>{t("save")}</Busy>
+          <Busy className="btn btn-sm" type="submit" busy={busy.dossier}>{t("save")}</Busy>
         </form>
       )}
       {savedLink}
