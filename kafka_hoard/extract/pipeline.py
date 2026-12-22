@@ -14,7 +14,7 @@ from typing import Any, Optional
 from .. import model as M
 from ..hoard_link.text import fold
 from ..hoard_link.dates import iso_day as iso
-from . import amounts, dates, identity, issuers, kinds, occasions, periods, refs
+from . import amounts, bought, dates, identity, issuers, kinds, occasions, periods, refs
 from .deadlines import build_deadlines
 from .types import Ctx, Extraction, Hints, Meta
 
@@ -207,6 +207,8 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
     issue = ex.dated.first("issue", "purchase", "delivery")
     if issue is None and ex.kind in (M.INVOICE, M.RECEIPT, M.BILL, M.BANK, M.PAYSLIP, M.OTHER, M.WARRANTY):
         issue = next((h for h in hits if not h.role and h.date <= ctx.today), None)     # a paper is not written tomorrow
+    if issue is not None and issue.date > ctx.today and bought.is_ticket(folded, ex):      # the day of the concert is not the day of the ticket
+        issue = next((h for h in hits if h.role in ("purchase", "issue", "") and h.date <= ctx.today), None)
     ex.issue_date = iso(issue.date) if issue else ""
     pf, pt = ex.dated.first("period_from", "effect_from"), ex.dated.first("period_to", "effect_to", *(["expiry"] if ex.kind == M.IDENTITY else []))
     ex.period_from, ex.period_to = iso(pf.date) if pf else "", iso(pt.date) if pt else ""
@@ -232,15 +234,20 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
         ex.title = identity.title(what, person, ctx.lang)[:160]
 
     # ---- deadlines
+    ex.lasts, ex.thing = bought.lasts(folded, ex), bought.main_thing(text)
     ex.deadlines = build_deadlines(ex, ctx, meta)
     lease = occasions.is_lease(folded, ex)
     for d in ex.deadlines:
         if lease and d.kind == M.RENEWAL:               # its amount is the rent of a month, not what renewing costs
             d.amount = None
     known = {(d.kind, d.date) for d in ex.deadlines}
-    ex.deadlines = sorted([*ex.deadlines, *(d for d in occasions.occasions(folded, ex, ctx) if (d.kind, d.date) not in known)], key=lambda d: d.date)
+    ex.deadlines = sorted([*ex.deadlines, *(d for d in occasions.occasions(text, folded, ex, ctx) if (d.kind, d.date) not in known)], key=lambda d: d.date)
     event = next((d for d in ex.deadlines if d.key == "event"), None)
-    if event and ex.kind == M.OTHER:
+    ticket = event is not None and bought.is_ticket(folded, ex) and not bought.is_stay(folded)
+    if ticket and ex.kind == M.OTHER and not ov.get("kind"):        # a train or a concert ticket: it was bought
+        ex.kind, ex.kind_score = M.RECEIPT, max(ex.kind_score, 6)
+        ex.facts[0] = _fact("kind", ex.kind, event.evidence, event.page, 60)
+    if event and (ticket or ex.kind == M.OTHER):
         ex.title = re.sub(r", \d{1,2}:\d{2}$", "", event.title)[:160]
 
     # ---- confidence and state

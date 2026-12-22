@@ -223,7 +223,8 @@ def _header(original: str) -> Optional[Issuer]:
     return None
 
 
-ADDRESS = re.compile(r"(?i)^(?:c/|calle\b|av(?:da|enida)?\b|plaza\b|pza\b|paseo\b|p\.º|camino\b|carretera\b|ctra\b|apartado\b|\d)|\b\d{5}\b")
+ADDRESS = re.compile(r"(?i)^(?:c/|calle\b|av(?:da|enida)?\b|plaza\b|pza\b|paseo\b|p\.º|camino\b|carretera\b|ctra\b|apartado\b|\d)|\b(?:0[1-9]|[1-4]\d|5[0-2])\d{3}\b")
+NUMBERED = re.compile(r"(?i)\b(?:reserva|pedido|factura|ticket|localizador|referencia|expediente|n[uú]mero|booking|order|invoice)\b")      # its five digits are no postcode
 WORD = re.compile(r"^[A-ZÁÉÍÓÚÜÑ][\wáéíóúüñ&.'\-]*$")
 TITLE_STOP = re.compile(r"(?i)^(?:matr[ií]cula|manual|gu[ií]a|programa|curso|garant[ií]a|acta|convocatoria|nota|seguro|p[aá]gina|cliente|titular|destinatari[oa]|"
                         r"estimad[oa]|sr|sra|don|do[nñ]a|d|dña|asunto|para|de)\b")
@@ -237,7 +238,7 @@ def _letterhead(original: str) -> Optional[Issuer]:
         if not 2 <= len(words) <= 5 or len(line) > 42 or re.search(r"[\d:€|]|[.,;]$", line) or HEADER_STOP.search(line) or TITLE_STOP.match(line):
             continue
         plain = [w for w in words if not WORD.match(w) and w.lower() not in CONNECTORS]
-        if len(plain) > 1 or (plain and (plain[0] in (words[0], words[-1]) or not plain[0].isalpha())) or (i + 1 < len(lines) and ADDRESS.search(lines[i + 1])):
+        if len(plain) > 1 or (plain and (plain[0] in (words[0], words[-1]) or not plain[0].isalpha())) or (i + 1 < len(lines) and ADDRESS.search(lines[i + 1]) and not NUMBERED.search(lines[i + 1])):
             continue
         return Issuer(line, issuer_key(line), "other", "letterhead", 40)
     return None

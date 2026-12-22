@@ -163,13 +163,13 @@
         "id": "days-of-a-paper",
         "since": "2026-12-22",
         "says": {
-          "es": "Un contrato o una convocatoria deja sus días apuntados: la firma, las llaves, el alquiler, la junta",
-          "en": "A contract or a meeting notice leaves its days noted: signing, keys, rent, the meeting"
+          "es": "Un contrato, una convocatoria, un billete o una entrada dejan sus días apuntados",
+          "en": "A contract, a meeting notice, a train or a concert ticket leave their days noted"
         },
         "try": {
           "open": "/#/plazos"
         },
-        "words": "contrato firma llaves fianza alquiler junta convocatoria cita dni caducidad"
+        "words": "contrato firma llaves fianza alquiler junta convocatoria cita dni caducidad billete tren vuelo entrada concierto reserva hotel"
       }
     ],
     "materials": {

@@ -1107,7 +1107,7 @@ Annotations: readOnlyHint, idempotentHint.
 
 ## `mail_scan`
 
-Read paperwork mail now (or search back N days / a query) and file its attachments. Leer el correo ya.
+Read paperwork mail now (or N days back, or a query) and file it; see `filed`. Leer el correo ya.
 
 Sinónimos: revisa el correo, importar facturas del correo, busca en el correo, adjuntos
 
@@ -1210,7 +1210,7 @@ Undo: yes.
 
 ## `folder_scan`
 
-Scan the watched folders now. Escanear carpetas ya.
+Scan the watched folders now; `filed` lists each new paper and its deadlines. Escanear carpetas ya.
 
 Sinónimos: busca documentos nuevos, revisa la carpeta
 

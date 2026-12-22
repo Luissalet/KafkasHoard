@@ -115,7 +115,7 @@ ROLE_PATTERNS: list[tuple[str, _Alts]] = [
                    r"vencimiento\s+de\s+la\s+(?:poliza|cobertura)|prorroga\s+el|proxima\s+prorroga")),
     ("purchase", _p(r"fecha\s+de\s+(?:la\s+)?(?:compra|venta|pedido|operacion)|fecha\s+compra|order\s+date|date\s+of\s+purchase|purchase\s+date|"
                     r"comprad[oa]\s+el|pedido\s+realizado\s+el|fecha\s+del\s+pedido")),
-    ("delivery", _p(r"fecha\s+de\s+entrega|entregad[oa]\s+el|delivered\s+on|delivery\s+date")),
+    ("delivery", _p(r"fecha\s+de\s+entrega|\bentrega\s*:|entregad[oa]\s+el|delivered\s+on|delivery\s+date")),
     ("expiry", _p(r"valid[oa]\s+hasta|vigente\s+hasta|fecha\s+de\s+caducidad|fecha\s+caducidad|caducidad|caduca(?:\s+el)?|validez|valid\s+until|"
                   r"expires?(?:\s+on)?|expiry(?:\s+date)?|fecha\s+de\s+expiracion|fecha\s+de\s+validez|expiration(?:\s+date)?")),
     ("notified", _p(r"fecha\s+de\s+(?:la\s+)?notificacion|puesta\s+a\s+disposicion|notificad[oa]\s+(?:a\s+usted\s+)?el|fecha\s+de\s+recepcion|"

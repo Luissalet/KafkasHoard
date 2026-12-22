@@ -11,7 +11,7 @@ from typing import Iterator, Optional
 
 from .. import model as M
 from ..util import human_day
-from . import rules
+from . import bought, rules
 from .dates import DateHit
 from .texts import tr
 from .types import Ctx, DeadlineDraft, Extraction
@@ -22,7 +22,12 @@ _N = r"(\d{1,2}|" + "|".join(NUMBERS) + r")"
 MEETING = re.compile(r"\bconvo(?:catoria|ca|camos)\b[^\n]{0,60}\b(?:junta|asamblea|reunion)\b|\b(?:junta|asamblea)\s+(?:general\s+)?(?:extra)?ordinaria\b")
 APPOINTMENT = re.compile(r"\bcita\s+(?:previa|medica|para|con|de)\b|\btiene\s+(?:una\s+)?cita\b|\bcitacion\b|\bappointment\b")
 WHEN = re.compile(r"\b(?:dia|fecha(?:\s+y\s+hora)?|date|el)\s*:?\s*$|\b(?:celebrara|tendra\s+lugar|cita|appointment)\b[^\n]{0,40}$")
-HOUR = re.compile(r"\b(?:hora|horas|a\s+las|time|at)\b\s*:?\s*(?:a\s+las\s*)?(\d{1,2})[:.](\d{2})|\b(\d{1,2})[:.](\d{2})\s*h(?:oras?)?\b")
+HOUR = re.compile(r"\b(?:hora|horas|a\s+las|a\s+partir\s+de\s+las|time|at|from)\b\s*:?\s*(?:a\s+las\s*)?(\d{1,2})[:.](\d{2})|\b(\d{1,2})[:.](\d{2})\s*h(?:oras?)?\b")
+GOING = re.compile(r"\b(?:viaje|salida|ida|embarque|vuelo|tren|autobus|barco|ferry|departure|departs|flight|train|boarding)\b")
+GO_WHEN = re.compile(r"\b(?:viaje|salida|ida|embarque|vuelo|evento|funcion|sesion|concierto|espectaculo|partido|dia|fecha|visita|departure|date|show|event)\b[^\n]{0,40}$")
+GO_HOUR = re.compile(r"\b(?:salida|ida|hora|horas|inicio|comienzo|sesion|departure|departs|time|starts?)\b[^\n]{0,40}?\b(\d{1,2})[:.](\d{2})\b")
+SHOW_NAME = re.compile(r"(?im)^\s*(?:concierto|espect[aá]culo|obra|evento|partido|pel[ií]cula|funci[oó]n|exposici[oó]n|visita|concert|show|event|film|movie|match)\s*:\s*([^\n]{2,70})$")
+FROM_TO = re.compile(r"\b(?i:salida|origen|desde|from|departure)\s*:?\s+([A-ZÁÉÍÓÚÑ][\w .'’-]{1,30}?)\s*(?:\d{1,2}[:.]\d{2})?\s*(?:h\s*)?[\n,;/-]*\s*(?i:llegada|destino|hasta|to|arrival)\s*:?\s+([A-ZÁÉÍÓÚÑ][\w .'’-]{1,30}?)(?=\s+\d|\s*[\n,;]|\s*$)")
 LEASE = re.compile(r"\barrendamiento\b|\balquiler\b|\barrendador|\blease\b|\blandlord\b")
 SIGNED_AT = re.compile(r"^\s*en\s+[a-z][a-z .'-]{1,40},\s*a\s*$")
 KEYS = re.compile(r"\bentrega\s+de\s+(?:las\s+)?llaves\b|\bhandover\s+of\s+the\s+keys\b")
@@ -53,6 +58,42 @@ def _line(folded: str, hit: DateHit) -> tuple[str, str]:
     end = len(folded) if end < 0 else end
     after = folded.find("\n", end + 1)
     return folded[start:hit.start], folded[hit.end:len(folded) if after < 0 else after]
+
+
+def _place(name: str) -> str:
+    name = name.strip()
+    return name.title() if name.isupper() else name
+
+
+def _ticket(text: str, folded: str, ex: Extraction, ctx: Ctx) -> Optional[DeadlineDraft]:
+    """The day of the train or of the concert the ticket is for, or the day the room is taken."""
+    stay = bought.is_stay(folded) and ex.kind in (M.RECEIPT, M.INVOICE, M.OTHER)
+    if not stay and not bought.is_ticket(folded, ex):
+        return None
+    for hit in ex.dated.hits:
+        before, after = _line(folded, hit)
+        if stay and not bought.CHECK_IN.search(before):
+            continue
+        if hit.date < ctx.today or hit.role in ("purchase", "due", "expiry", "effect_to", "renewal"):
+            continue
+        hour = HOUR.search(after) or re.match(r"\s*,?\s*(?:-\s*)?(\d{1,2})[:.](\d{2})\b", after) or GO_HOUR.search(folded)
+        if not (stay or GO_WHEN.search(before) or hour):
+            continue
+        clock = "{}:{}".format(*(g for g in hour.groups() if g)) if hour else ""
+        route, name = FROM_TO.search(text), SHOW_NAME.search(text)
+        if stay:
+            title = tr(ctx.lang, "event_stay", who=ex.issuer.name) if ex.issuer.name else tr(ctx.lang, "event_stay_alone")
+        elif route and GOING.search(folded):
+            title = tr(ctx.lang, "event_trip", a=_place(route.group(1)), b=_place(route.group(2)))
+        elif name:
+            title = name.group(1).strip(" .")
+        else:
+            key = "event_ride" if GOING.search(folded) else "event_ticket"
+            title = tr(ctx.lang, key, who=ex.issuer.name) if ex.issuer.name else tr(ctx.lang, f"{key}_alone")
+        clock = re.sub(r"^0(?=\d:)", "", clock)
+        return DeadlineDraft("event", M.CUSTOM, f"{title}, {clock}" if clock else title, hit.date,
+                             tr(ctx.lang, "event_basis", date=_day(hit.date, ctx)), hit.evidence, hit.page, 80, [7, 1])
+    return None
 
 
 def _event(folded: str, ex: Extraction, ctx: Ctx) -> Optional[DeadlineDraft]:
@@ -119,6 +160,6 @@ def _lease(folded: str, ex: Extraction, ctx: Ctx) -> Iterator[DeadlineDraft]:
                                 list(ctx.leads.get(M.PAYMENT) or M.DEFAULT_LEADS[M.PAYMENT]), rent, "monthly")
 
 
-def occasions(folded: str, ex: Extraction, ctx: Ctx) -> list[DeadlineDraft]:
-    event = _event(folded, ex, ctx)
+def occasions(text: str, folded: str, ex: Extraction, ctx: Ctx) -> list[DeadlineDraft]:
+    event = _event(folded, ex, ctx) or _ticket(text, folded, ex, ctx)
     return [*([event] if event else []), *_lease(folded, ex, ctx)]

@@ -182,12 +182,15 @@ def build_deadlines(ex: Extraction, ctx: Ctx, meta: Meta) -> list[DeadlineDraft]
             break
 
     # ---- legal guarantee
-    if _warranty_applies(ex):
+    if _warranty_applies(ex, ctx):
         base_hit = dated.first("delivery") or dated.first("purchase") or dated.first("issue")
         base_date, base_name = None, ""
         if base_hit:
             base_date = base_hit.date
             base_name = {"delivery": "delivery", "purchase": "purchase"}.get(base_hit.role, "issue")
+        elif ex.issue_date:                             # a till prints the day with no word before it
+            base_date, base_name = date.fromisoformat(ex.issue_date), "purchase" if ex.kind == M.RECEIPT else "issue"
+            base_hit = next((h for h in dated.hits if h.date == base_date), None)
         elif meta.received:
             base_date, base_name = meta.received, "received"
         explicit = next((p for p in ex.periods if p.purpose == "warranty" and p.unit in ("month", "year")), None)
@@ -200,12 +203,12 @@ def build_deadlines(ex: Extraction, ctx: Ctx, meta: Meta) -> list[DeadlineDraft]
         if base_date and months > 0:
             end = rules.warranty_end(base_date, months=months)
             if _future(end, ctx):
-                what = ex.item or who
+                what = ex.item or ex.thing or who
                 basis = tr(lang, "warranty_basis_text" if from_text else "warranty_basis", years=years_text(lang, months),
                            base_es=tr("es", f"base_{base_name}"), base_en=tr("en", f"base_{base_name}"), date=_fmt(base_date, ctx))
                 add(DeadlineDraft("warranty", M.WARRANTY_END, tr(lang, "warranty_title", what=what), end, basis,
                                   base_hit.evidence if base_hit else "", base_hit.page if base_hit else None,
-                                  80 if base_hit and base_hit.role in ("delivery", "purchase") else 60, _lead(ctx, M.WARRANTY_END), ex.amount, "none"))
+                                  80 if base_name in ("delivery", "purchase") else 60, _lead(ctx, M.WARRANTY_END), ex.amount, "none"))
 
     # ---- fines: 20 natural days from the notification (or the period the text states)
     if kind == M.FINE:
@@ -248,12 +251,17 @@ def _plus_year(day: date) -> date:
     return rules.period_end(day, 1, "year")
 
 
-def _warranty_applies(ex: Extraction) -> bool:
+def _warranty_applies(ex: Extraction, ctx: Ctx) -> bool:
+    if ctx.warranty_months:                             # the person said how long
+        return True
     if ex.issuer.category in NO_WARRANTY_CATEGORIES:
         return False
-    if ex.kind in (M.RECEIPT, M.WARRANTY):
+    stated = any(p.purpose == "warranty" for p in ex.periods)
+    if ex.kind == M.WARRANTY or (stated and ex.kind in (M.RECEIPT, M.INVOICE)):
         return True
-    if ex.kind == M.INVOICE and (ex.issuer.category == "shop" or any(p.purpose == "warranty" for p in ex.periods)):
+    if ex.lasts is False:                               # a coffee, a tank of petrol, the ticket to a fair
+        return False
+    if ex.kind == M.RECEIPT or (ex.kind == M.INVOICE and (ex.issuer.category == "shop" or ex.lasts)):
         return True
     return bool(ex.item) and ex.kind in (M.INVOICE, M.RECEIPT, M.WARRANTY, M.OTHER)
 

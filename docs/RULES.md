@@ -34,6 +34,8 @@ Pure payments (the premium receipt) are a separate `payment` deadline.
 
 New goods have a legal guarantee of **3 years** from delivery. Kafka creates a `warranty_end` deadline for purchases (receipts, warranty certificates, shop invoices and any document with an item) counting from the delivery date, else the purchase date, else the issue date. The number of years is a setting (`warranty.years`, 1–10); a period written in the document («garantía de 2 años») wins. Utilities, telecom, insurers, banks and public bodies get no warranty deadline.
 
+Only things that last have one. A receipt for food, fuel, parking, a haircut, a medicine, a room or a ticket gets none, read from its lines and from the name of the shop (`extract/bought.py`); neither does a repair. An appliance, shoes or a tool get theirs wherever they were bought. The deadline carries the name of the dearest line («Fin de la garantía de Lavadora Norda 8 kg») and counts from the day printed on the till, even with no word before it. A period stated in the paper, or years set by hand on it, always count. Papers filed before this rule are settled once, in the hourly tidy-up: a wrong warranty is dismissed with its reason and can be brought back.
+
 ## Contracts and subscriptions
 
 - **Commitment** («permanencia de 12 meses»): `permanence_end` = effective date + n months, calendar arithmetic, no working-day shift.
@@ -51,6 +53,7 @@ Read only where the text says what the day is for, and only while it is still to
 | Keys | «entrega de llaves» |
 | End of the lease | its start plus its stated duration; with no amount, because the rent is not the price of renewing |
 | Rent, monthly | «los N primeros días de cada mes» with an amount a month, for a lease that starts now (up to 31 days ago) |
+| Trip, show or stay | the day a ticket or a booking is for: «Viaje de Valdemar a Lisboa, 7:05», «La marea, 19:15», «Estancia en Hotel Mirador, 14:00» |
 | Meeting or appointment | the day beside «Día», «se celebrará», «cita»…, with its hour in the title |
 
 ## Letters

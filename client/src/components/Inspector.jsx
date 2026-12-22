@@ -61,7 +61,7 @@ function DeadlineForm({ d, doc, store, locate, report }) {
   );
 }
 
-function DocFields({ doc, store, report, amountFact, locate }) {
+function DocFields({ doc, deadlines, store, report, amountFact, locate }) {
   const { t, lang } = useApp();
   const draft = useDraft(doc, docInit, { kind: "document-form" });
   const { form, set } = draft;
@@ -92,7 +92,7 @@ function DocFields({ doc, store, report, amountFact, locate }) {
       {line("ref", t("f_ref"))}
       {line("item", t("f_item"))}
       {(form.period_from || form.period_to || ["bill", "insurance", "subscription", "payslip", "contract"].includes(form.kind)) && <>{line("period_from", t("f_period_from"), "date")}{line("period_to", t("f_period_to"), "date")}</>}
-      {WARRANTY_KINDS.has(form.kind) && line("warranty_years", t("warranty_years"), "text", { input: { inputMode: "decimal", placeholder: "3" } })}
+      {WARRANTY_KINDS.has(form.kind) && line("warranty_years", t("warranty_years"), "text", { input: { inputMode: "decimal", placeholder: deadlines.some((d) => d.kind === "warranty_end") ? "3" : "" } })}
       {line("tags", t("tags"), "text", { input: { placeholder: t("tags_ph") } })}
       <Field label={label("notes", t("notes"))} tall><textarea className="h-campo" rows={3} value={form.notes} onChange={(e) => set("notes", e.target.value)} /></Field>
       <ProposalAt store={store} path="notes" />
@@ -211,7 +211,7 @@ function Panel({ data, deadline, item, opened, request, onLocate, initialPage, f
             {doc && <LetterOffer doc={doc} deadline={current?.state === "open" ? current : null} />}
             <ProposalItems store={store} list="deadlines" label={(c) => t(c.op === "insert" ? "deadline_new" : "deadline_gone")} />
             {doc && <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => dialog({ kind: "deadline", docId: doc.id })}><Icon16 n="mas" />{t("add_deadline")}</button>}
-            {doc && <div className="k-parte"><DocFields doc={doc} store={store} report={report} locate={locate} amountFact={facts.find((f) => f.field === "amount" && f.page && f.evidence)} /></div>}
+            {doc && <div className="k-parte"><DocFields deadlines={deadlines} doc={doc} store={store} report={report} locate={locate} amountFact={facts.find((f) => f.field === "amount" && f.page && f.evidence)} /></div>}
             {doc && <LedgerLink doc={doc} onChanged={async () => { changed(); await reload(); }} />}
           </div>
           {tab === "paper" && <>

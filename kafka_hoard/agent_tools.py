@@ -1280,12 +1280,28 @@ def run_price_history(svc: Services, a: PriceArgs) -> dict[str, Any]:
                                   for s in series]})
 
 
+FILED_SHOWN = 60
+
+
+def _with_filed(svc: Services, result: Any) -> dict[str, Any]:
+    """What a reading filed, said at once: each paper with its amount and the days it leaves noted."""
+    if not isinstance(result, dict):
+        return {"result": result}
+    ids = result.get("documents") or []
+    papers = [d for d in (svc.store.find_document(i) for i in ids[:FILED_SHOWN]) if d]
+    if not papers:
+        return result
+    return cap_result({**result, "filed": [{**{k: d[k] for k in ("id", "title", "kind", "issuer", "amount", "state")},
+                                            "deadlines": [{"title": t["title"], "date": t["date"], "amount": t["amount"]} for t in svc.store.doc_deadlines(d["id"]) if t["state"] == M.OPEN]}
+                                           for d in papers]})
+
+
 def run_scan(svc: Services, a: ScanArgs) -> dict[str, Any]:
     if a.since_days or a.query:
         result = svc.engine.scan_mail(since_days=a.since_days, query=a.query)
     else:
         result = svc.scheduler.run_now("mail", "", timeout=300)
-    return result if isinstance(result, dict) else {"result": result}
+    return _with_filed(svc, result)
 
 
 def run_mail_list(svc: Services, a: MailListArgs) -> dict[str, Any]:
@@ -1324,8 +1340,7 @@ def run_folder_remove(svc: Services, a: FolderArgs) -> dict[str, Any]:
 
 
 def run_folder_scan(svc: Services, a: FolderScanArgs) -> dict[str, Any]:
-    result = svc.scheduler.run_now("folders", a.folder, timeout=300)
-    return result if isinstance(result, dict) else {"result": result}
+    return _with_filed(svc, svc.scheduler.run_now("folders", a.folder, timeout=300))
 
 
 def run_phileas(svc: Services, _: Empty) -> dict[str, Any]:
@@ -1871,7 +1886,7 @@ TOOLS: list[Tool] = [
                            synonyms="mi seguro cada año, histórico de recibos, suscripciones, evolución"), SeriesArgs, _ann(True), run_series_list),
     Tool("price_history", _d("Amounts of a series over time with the % change between periods. Histórico de precios.",
                              synonyms="cuánto sube, subida de la prima, precio de la luz, evolución del precio, cuota"), PriceArgs, _ann(True), run_price_history),
-    Tool("mail_scan", _d("Read paperwork mail now (or search back N days / a query) and file its attachments. Leer el correo ya.",
+    Tool("mail_scan", _d("Read paperwork mail now (or N days back, or a query) and file it; see `filed`. Leer el correo ya.",
                          synonyms="revisa el correo, importar facturas del correo, busca en el correo, adjuntos"),
          ScanArgs, _ann(False, idempotent=True, open_world=True), run_scan),
     Tool("mail_list", _d("Mails Kafka read: to review (maybe), with documents (doc), noise. Correos leídos y dudosos.",
@@ -1888,7 +1903,7 @@ TOOLS: list[Tool] = [
          FolderArgs, _ann(False, idempotent=True), run_folder_add),
     Tool("folder_remove", _d("Stop watching a folder (its files are untouched). Dejar de vigilar una carpeta.", synonyms="quitar carpeta"),
          FolderArgs, _ann(False, idempotent=True), run_folder_remove),
-    Tool("folder_scan", _d("Scan the watched folders now. Escanear carpetas ya.", synonyms="busca documentos nuevos, revisa la carpeta"),
+    Tool("folder_scan", _d("Scan the watched folders now; `filed` lists each new paper and its deadlines. Escanear carpetas ya.", synonyms="busca documentos nuevos, revisa la carpeta"),
          FolderScanArgs, _ann(False, idempotent=True), run_folder_scan),
     Tool("phileas_sync", _d("Create warranties from delivered parcels in Phileas's Hoard. Garantías de compras entregadas.",
                             synonyms="paquetes entregados, compras, sincronizar envíos, garantía legal 3 años"),

@@ -2266,6 +2266,7 @@ class Engine:
                 self._join_series(doc, ex, quiet=True)
                 relinked += 1
         self.store.drop_empty_series()
+        self._settle_warranties()
         cutoffs = [(self.page_cache_dir, 30 * DAY), (self.mail_cache_dir, DAY)]
         protected = self._protected_review_files(now)
         for folder, age in cutoffs:
@@ -2282,6 +2283,29 @@ class Engine:
         jobs_purged = workshop_jobs.purge(self.data_dir / "workshop", now) if self.data_dir else 0
         return {"archived_deadlines": archived, "rolled_recurring": rolled, "series_relinked": relinked, "cache_files_purged": purged,
                 "workshop_jobs_purged": jobs_purged, "ledger_lookups": self.retry_ledger_links()}
+
+    def _settle_warranties(self) -> int:
+        """Once: papers filed when every receipt had a guarantee. A coffee loses it, with its reason, and a thing gets its own day and name."""
+        if self.setting("warranty.settled") == "1":
+            return 0
+        settled = 0
+        for t in self.store.deadlines(states=[M.OPEN], limit=5000):
+            doc = self.store.find_document(t["doc_id"]) if t["key"] == "warranty" and t["auto"] and not t["edited"] and t.get("doc_id") else None
+            facts = (doc or {}).get("facts") or {}
+            if doc is None or doc["source"] == "phileas" or facts.get("warranty_months") or (facts.get("llm") or {}).get("used"):
+                continue
+            ex = extract([p["text"] for p in self.store.pages(doc["id"])], self._meta(doc), self.ctx(doc))
+            draft = next((d for d in ex.deadlines if d.key == "warranty"), None)
+            if draft is not None:
+                self._refresh_deadline(t, draft, date_changed=draft.date.isoformat() != t["date"])
+            elif ex.lasts is False:
+                note = "No es una compra con garantía." if self.lang() == "es" else "Nothing with a guarantee was bought."
+                self.store.update_deadline(t["id"], state=M.DISMISSED, done_ts=self.clock(), notes=note)
+            else:
+                continue
+            settled += 1
+        self.set("warranty.settled", "1")
+        return settled
 
     # ------------------------------------------------------------------ dossiers (a question over several sources already filed)
     def _dossier_pages(self, doc_id: str) -> tuple[Optional[dict[str, Any]], list[dict[str, Any]]]:

@@ -92,6 +92,8 @@ class Extraction:
     state: str = "review"
     period_hint: str = ""        # monthly | yearly | "" (subscriptions)
     text_length: int = 0
+    thing: str = ""              # what a receipt paid for, as its line says it
+    lasts: Optional[bool] = None # a thing with a guarantee, or something used up; None when the paper does not say
 
     def to_dict(self) -> dict[str, Any]:
         return {
