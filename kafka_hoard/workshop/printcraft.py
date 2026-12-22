@@ -22,6 +22,7 @@ from ..errors import KafkaError
 from ..files import sha256_file
 from . import external
 from .names import safe_stem, write_unique
+from .pdf_words import PDF_WORDS
 
 _MANIFEST_PATH = Path(__file__).with_name("printcraft-tools-0.2.1.json")
 _MAX_FILE_BYTES = 200 * 1024 * 1024
@@ -417,9 +418,7 @@ def printcraft_catalog_rows() -> list[dict[str, Any]]:
     rows = []
     for native in manifest["tools"]:
         name = native["name"]
-        first = f"Kafka PDF {name}. Operación PDF {name}."
-        if len(first) > 110:
-            first = f"PDF {name}. Operación PDF {name}."
+        first = "{}. {}.".format(*PDF_WORDS[name])
         detail = str(native.get("description") or "").replace("PrintCraft", "Kafka PDF")
         schema = KafkaPdf.tool_schema(name, native)
         rows.append({"native_name": name, "name": f"printcraft_{name}", "description": first + ("\n" + detail if detail else ""),

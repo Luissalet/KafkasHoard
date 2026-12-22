@@ -1784,11 +1784,11 @@ Undo: no.
 | `wait_s` (number) | no | With rebuild: wait up to this many seconds (clamped to 150). |
 | `reveal` (boolean) | no | Show personal identifiers unmasked (only when the user asks for that exact number). |
 
-## `printcraft_doc_open`
+## `pdf_doc_open`
 
-Kafka PDF doc_open. Operación PDF doc_open.
+Open a PDF: pages and whether it can be edited. Abre un PDF: páginas y si se puede editar.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -1801,11 +1801,11 @@ Undo: no.
 | `path` (string) | no | Absolute path to a PDF, or use doc for a filed Kafka document. |
 | `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
 
-## `printcraft_doc_list`
+## `pdf_doc_list`
 
-Kafka PDF doc_list. Operación PDF doc_list.
+List the PDFs that are open. Lista los PDF abiertos.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: readOnlyHint, idempotentHint.
@@ -1814,11 +1814,11 @@ Annotations: readOnlyHint, idempotentHint.
 |---|---|---|
 | `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
 
-## `printcraft_doc_info`
+## `pdf_doc_info`
 
-Kafka PDF doc_info. Operación PDF doc_info.
+Read a PDF's fonts, fields, links and security. Lee fuentes, campos, enlaces y seguridad de un PDF.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: readOnlyHint, idempotentHint.
@@ -1827,11 +1827,11 @@ Annotations: readOnlyHint, idempotentHint.
 |---|---|---|
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 
-## `printcraft_doc_close`
+## `pdf_doc_close`
 
-Kafka PDF doc_close. Operación PDF doc_close.
+Close a PDF. Cierra un PDF.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -1843,11 +1843,11 @@ Undo: no.
 | `discard_changes` (boolean) | no |  |
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 
-## `printcraft_doc_save`
+## `pdf_doc_save`
 
-Kafka PDF doc_save. Operación PDF doc_save.
+Save the changes of a PDF. Guarda los cambios de un PDF.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -1860,11 +1860,11 @@ Undo: no.
 | `full` (boolean) | no | Force a full rewrite (or, with false, an incremental update). |
 | `path` (string) | no | Save as this file. Omit to save in place. |
 
-## `printcraft_doc_set_info`
+## `pdf_doc_set_info`
 
-Kafka PDF doc_set_info. Operación PDF doc_set_info.
+Change the title, author or keywords. Cambia el título, el autor o las palabras clave.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -1877,12 +1877,12 @@ Undo: no.
 | `key` (string) | yes |  |
 | `value` (string) | yes |  |
 
-## `printcraft_page_render`
+## `pdf_page_render`
 
-Kafka PDF page_render. Operación PDF page_render.
+Draw a page as a PNG. Dibuja una página como PNG.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: hojas, páginas de un PDF, pages
 
 Annotations: readOnlyHint, idempotentHint.
 
@@ -1892,12 +1892,12 @@ Annotations: readOnlyHint, idempotentHint.
 | `dpi` (number) | no |  |
 | `page` (integer) | yes |  |
 
-## `printcraft_text_extract`
+## `pdf_text_extract`
 
-Kafka PDF text_extract. Operación PDF text_extract.
+Extract the text in reading order. Saca el texto en orden de lectura.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: editar el texto de un PDF, corregir, edit text
 
 Annotations: readOnlyHint, idempotentHint.
 
@@ -1906,12 +1906,12 @@ Annotations: readOnlyHint, idempotentHint.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `pages` (array) | no | 1-based page numbers to extract (default: all). |
 
-## `printcraft_text_find`
+## `pdf_text_find`
 
-Kafka PDF text_find. Operación PDF text_find.
+Find a phrase and where it is on the page. Busca una frase y dónde está en la página.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: editar el texto de un PDF, corregir, edit text
 
 Annotations: readOnlyHint, idempotentHint.
 
@@ -1921,12 +1921,12 @@ Annotations: readOnlyHint, idempotentHint.
 | `limit` (integer) | no | Maximum matches (default 500). |
 | `query` (string) | yes |  |
 
-## `printcraft_page_rotate`
+## `pdf_page_rotate`
 
-Kafka PDF page_rotate. Operación PDF page_rotate.
+Rotate pages. Gira páginas.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: hojas, páginas de un PDF, pages
 
 Annotations: none.
 
@@ -1940,12 +1940,12 @@ Undo: no.
 | `pages` (array) | no | 1-based page numbers to rotate (default: all). |
 | `subset` (all \| even \| odd) | no |  |
 
-## `printcraft_page_delete`
+## `pdf_page_delete`
 
-Kafka PDF page_delete. Operación PDF page_delete.
+Delete pages. Quita páginas.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: hojas, páginas de un PDF, pages
 
 Annotations: none.
 
@@ -1956,12 +1956,12 @@ Undo: no.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `pages` (array) | yes | 1-based page numbers to delete. |
 
-## `printcraft_page_move`
+## `pdf_page_move`
 
-Kafka PDF page_move. Operación PDF page_move.
+Move pages to another place. Mueve páginas a otro sitio.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: hojas, páginas de un PDF, pages
 
 Annotations: none.
 
@@ -1973,12 +1973,12 @@ Undo: no.
 | `pages` (array) | yes | 1-based page numbers to move. |
 | `to` (integer) | yes |  |
 
-## `printcraft_page_insert_blank`
+## `pdf_page_insert_blank`
 
-Kafka PDF page_insert_blank. Operación PDF page_insert_blank.
+Insert a blank page. Inserta una página en blanco.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: hojas, páginas de un PDF, pages
 
 Annotations: none.
 
@@ -1991,12 +1991,12 @@ Undo: no.
 | `height` (number) | no | Points. |
 | `width` (number) | no | Points. |
 
-## `printcraft_page_insert_file`
+## `pdf_page_insert_file`
 
-Kafka PDF page_insert_file. Operación PDF page_insert_file.
+Insert pages of another PDF. Inserta páginas de otro PDF.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: hojas, páginas de un PDF, pages
 
 Annotations: none.
 
@@ -2009,12 +2009,12 @@ Undo: no.
 | `pages` (array) | no | 1-based page numbers of the source file (default: all). |
 | `path` (string) | yes |  |
 
-## `printcraft_page_extract`
+## `pdf_page_extract`
 
-Kafka PDF page_extract. Operación PDF page_extract.
+Copy pages into a new PDF. Copia páginas a un PDF nuevo.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: hojas, páginas de un PDF, pages
 
 Annotations: none.
 
@@ -2030,11 +2030,11 @@ Undo: no.
 | `pages` (array) | yes | 1-based page numbers to extract. |
 | `separate` (boolean) | no |  |
 
-## `printcraft_doc_combine`
+## `pdf_doc_combine`
 
-Kafka PDF doc_combine. Operación PDF doc_combine.
+Join several PDFs into one, keeping their bookmarks. Une varios PDF en uno y conserva sus marcadores.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -2049,11 +2049,11 @@ Undo: no.
 | `paths` (array) | yes |  |
 | `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
 
-## `printcraft_doc_split`
+## `pdf_doc_split`
 
-Kafka PDF doc_split. Operación PDF doc_split.
+Split a PDF by pages, bookmarks or size. Parte un PDF por páginas, marcadores o tamaño.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -2069,12 +2069,12 @@ Undo: no.
 | `max_mb` (number) | no |  |
 | `out_dir` (string) | yes |  |
 
-## `printcraft_bookmark_list`
+## `pdf_bookmark_list`
 
-Kafka PDF bookmark_list. Operación PDF bookmark_list.
+List the bookmarks. Lista los marcadores.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: índice del PDF, esquema, outline
 
 Annotations: readOnlyHint, idempotentHint.
 
@@ -2082,12 +2082,12 @@ Annotations: readOnlyHint, idempotentHint.
 |---|---|---|
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 
-## `printcraft_bookmark_add`
+## `pdf_bookmark_add`
 
-Kafka PDF bookmark_add. Operación PDF bookmark_add.
+Add a bookmark to a page. Añade un marcador a una página.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: índice del PDF, esquema, outline
 
 Annotations: none.
 
@@ -2101,12 +2101,12 @@ Undo: no.
 | `position` (integer) | no | 1-based position among the parent's children (default: last). |
 | `title` (string) | yes |  |
 
-## `printcraft_bookmark_rename`
+## `pdf_bookmark_rename`
 
-Kafka PDF bookmark_rename. Operación PDF bookmark_rename.
+Rename a bookmark. Cambia el nombre de un marcador.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: índice del PDF, esquema, outline
 
 Annotations: none.
 
@@ -2118,12 +2118,12 @@ Undo: no.
 | `path` (array) | yes | The bookmark: 1-based positions from the top level, e.g. [2, 1] = the first child of the second bookmark. |
 | `title` (string) | yes |  |
 
-## `printcraft_bookmark_delete`
+## `pdf_bookmark_delete`
 
-Kafka PDF bookmark_delete. Operación PDF bookmark_delete.
+Delete a bookmark and those under it. Quita un marcador y los que cuelgan de él.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: índice del PDF, esquema, outline
 
 Annotations: none.
 
@@ -2134,12 +2134,12 @@ Undo: no.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `path` (array) | yes | The bookmark: 1-based positions from the top level, e.g. [2, 1] = the first child of the second bookmark. |
 
-## `printcraft_bookmark_move`
+## `pdf_bookmark_move`
 
-Kafka PDF bookmark_move. Operación PDF bookmark_move.
+Move a bookmark. Mueve un marcador.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: índice del PDF, esquema, outline
 
 Annotations: none.
 
@@ -2152,12 +2152,12 @@ Undo: no.
 | `path` (array) | yes | The bookmark to move: 1-based positions from the top level, e.g. [2, 1] = the first child of the second bookmark. |
 | `position` (integer) | no | 1-based position among the new parent's children, counted after the bookmark is removed (default: last). |
 
-## `printcraft_bookmark_set_page`
+## `pdf_bookmark_set_page`
 
-Kafka PDF bookmark_set_page. Operación PDF bookmark_set_page.
+Point a bookmark at another page. Lleva un marcador a otra página.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: índice del PDF, esquema, outline
 
 Annotations: none.
 
@@ -2169,12 +2169,12 @@ Undo: no.
 | `page` (integer) | yes |  |
 | `path` (array) | yes | The bookmark: 1-based positions from the top level, e.g. [2, 1] = the first child of the second bookmark. |
 
-## `printcraft_page_number`
+## `pdf_page_number`
 
-Kafka PDF page_number. Operación PDF page_number.
+Label pages: i, ii, iii or A-1, A-2. Numera páginas: i, ii, iii o A-1, A-2.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: hojas, páginas de un PDF, pages
 
 Annotations: none.
 
@@ -2189,12 +2189,12 @@ Undo: no.
 | `style` (decimal \| upper-roman \| lower-roman \| upper-alpha \| lower-alpha \| none) | no | Numbering style (default decimal; none = prefix only). |
 | `to` (integer) | yes |  |
 
-## `printcraft_form_fields`
+## `pdf_form_fields`
 
-Kafka PDF form_fields. Operación PDF form_fields.
+List the fields of a form with their values. Lista los campos de un formulario con sus valores.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: impreso, rellenar un formulario, fill in
 
 Annotations: readOnlyHint, idempotentHint.
 
@@ -2202,12 +2202,12 @@ Annotations: readOnlyHint, idempotentHint.
 |---|---|---|
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 
-## `printcraft_form_fill`
+## `pdf_form_fill`
 
-Kafka PDF form_fill. Operación PDF form_fill.
+Fill in several fields at once. Rellena varios campos de un formulario a la vez.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: impreso, rellenar un formulario, fill in
 
 Annotations: none.
 
@@ -2218,12 +2218,12 @@ Undo: no.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `values` (object) | yes | Field name → value. |
 
-## `printcraft_form_reset`
+## `pdf_form_reset`
 
-Kafka PDF form_reset. Operación PDF form_reset.
+Put fields back to their default values. Devuelve los campos a su valor inicial.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: impreso, rellenar un formulario, fill in
 
 Annotations: none.
 
@@ -2234,12 +2234,12 @@ Undo: no.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `fields` (array) | no |  |
 
-## `printcraft_form_add_field`
+## `pdf_form_add_field`
 
-Kafka PDF form_add_field. Operación PDF form_add_field.
+Add a field: text, date, box, list, signature. Añade un campo: texto, fecha, casilla, lista, firma.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: impreso, rellenar un formulario, fill in
 
 Annotations: none.
 
@@ -2260,11 +2260,11 @@ Undo: no.
 | `rect` (array) | yes |  |
 | `type` (text \| date \| checkbox \| radio \| combo \| list \| button \| image \| signature) | yes |  |
 
-## `printcraft_stamp_custom`
+## `pdf_stamp_custom`
 
-Kafka PDF stamp_custom. Operación PDF stamp_custom.
+Stamp a picture or a PDF page. Estampa una imagen o una página de otro PDF.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -2281,12 +2281,12 @@ Undo: no.
 | `page` (integer) | yes |  |
 | `path` (string) | yes |  |
 
-## `printcraft_form_set_image`
+## `pdf_form_set_image`
 
-Kafka PDF form_set_image. Operación PDF form_set_image.
+Put a picture in an image field. Pone una imagen en un campo de imagen.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: impreso, rellenar un formulario, fill in
 
 Annotations: none.
 
@@ -2298,12 +2298,12 @@ Undo: no.
 | `field` (string) | yes |  |
 | `path` (string) | yes |  |
 
-## `printcraft_form_set_props`
+## `pdf_form_set_props`
 
-Kafka PDF form_set_props. Operación PDF form_set_props.
+Change how a field behaves: name, required, options. Cambia un campo: nombre, obligatorio, opciones.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: impreso, rellenar un formulario, fill in
 
 Annotations: none.
 
@@ -2331,12 +2331,12 @@ Undo: no.
 | `tooltip` (string) | no |  |
 | `validate` () | no | Validate tab: {"min": 0, "max": 100} (either may be left out) or "none". |
 
-## `printcraft_form_tab_order`
+## `pdf_form_tab_order`
 
-Kafka PDF form_tab_order. Operación PDF form_tab_order.
+Set the order the Tab key follows. Ordena los campos para el tabulador.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: impreso, rellenar un formulario, fill in
 
 Annotations: none.
 
@@ -2350,12 +2350,12 @@ Undo: no.
 | `order` (row \| column \| structure \| annotations) | no |  |
 | `pages` (array) | no | 1-based page numbers to set (default: all). |
 
-## `printcraft_doc_export_data`
+## `pdf_doc_export_data`
 
-Kafka PDF doc_export_data. Operación PDF doc_export_data.
+Write comments or form data to a file. Saca los comentarios o los datos de un formulario.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: convertir un PDF, exportar, convert
 
 Annotations: readOnlyHint, idempotentHint.
 
@@ -2365,11 +2365,11 @@ Annotations: readOnlyHint, idempotentHint.
 | `path` (string) | yes |  |
 | `what` (all \| comments \| fields) | no |  |
 
-## `printcraft_doc_import_data`
+## `pdf_doc_import_data`
 
-Kafka PDF doc_import_data. Operación PDF doc_import_data.
+Bring comments or form data from a file. Trae comentarios o datos de formulario de un archivo.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -2381,12 +2381,12 @@ Undo: no.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `path` (string) | yes |  |
 
-## `printcraft_form_delete_field`
+## `pdf_form_delete_field`
 
-Kafka PDF form_delete_field. Operación PDF form_delete_field.
+Delete a field. Quita un campo del formulario.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: impreso, rellenar un formulario, fill in
 
 Annotations: none.
 
@@ -2397,12 +2397,12 @@ Undo: no.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `field` (string) | yes |  |
 
-## `printcraft_redact_mark`
+## `pdf_redact_mark`
 
-Kafka PDF redact_mark. Operación PDF redact_mark.
+Mark what will be blacked out. Marca lo que se va a tachar.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: censurar, ocultar datos, black out
 
 Annotations: none.
 
@@ -2421,12 +2421,12 @@ Undo: no.
 | `rect` (array) | no |  |
 | `whole_pages` (boolean) | no |  |
 
-## `printcraft_redact_apply`
+## `pdf_redact_apply`
 
-Kafka PDF redact_apply. Operación PDF redact_apply.
+Black out what is marked, for good. Tacha lo marcado, sin vuelta atrás.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: censurar, ocultar datos, black out
 
 Annotations: destructiveHint.
 
@@ -2437,12 +2437,12 @@ Undo: no.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `pages` (array) | no | 1-based page numbers whose marks to apply (default: all). |
 
-## `printcraft_redact_clear`
+## `pdf_redact_clear`
 
-Kafka PDF redact_clear. Operación PDF redact_clear.
+Remove the marks without blacking out. Quita las marcas sin tachar nada.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: censurar, ocultar datos, black out
 
 Annotations: none.
 
@@ -2452,11 +2452,11 @@ Undo: no.
 |---|---|---|
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 
-## `printcraft_doc_hidden_info`
+## `pdf_doc_hidden_info`
 
-Kafka PDF doc_hidden_info. Operación PDF doc_hidden_info.
+List the hidden information a PDF carries. Dice qué información oculta lleva un PDF.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: readOnlyHint, idempotentHint.
@@ -2465,11 +2465,11 @@ Annotations: readOnlyHint, idempotentHint.
 |---|---|---|
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 
-## `printcraft_doc_remove_hidden`
+## `pdf_doc_remove_hidden`
 
-Kafka PDF doc_remove_hidden. Operación PDF doc_remove_hidden.
+Remove hidden information: metadata, layers. Quita la información oculta: metadatos, capas.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -2481,11 +2481,11 @@ Undo: no.
 | `categories` (array) | no |  |
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 
-## `printcraft_printers`
+## `pdf_printers`
 
-Kafka PDF printers. Operación PDF printers.
+List the printers. Lista las impresoras.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: readOnlyHint, idempotentHint.
@@ -2494,11 +2494,11 @@ Annotations: readOnlyHint, idempotentHint.
 |---|---|---|
 | `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
 
-## `printcraft_doc_print`
+## `pdf_doc_print`
 
-Kafka PDF doc_print. Operación PDF doc_print.
+Print, or save the print-ready PDF. Imprime, o guarda el PDF listo para imprimir.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -2531,11 +2531,11 @@ Undo: no.
 | `scale` (number) | no |  |
 | `subset` (all \| odd \| even) | no |  |
 
-## `printcraft_content_list`
+## `pdf_content_list`
 
-Kafka PDF content_list. Operación PDF content_list.
+List the text and pictures that were added. Lista los textos y las imágenes añadidos.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: readOnlyHint, idempotentHint.
@@ -2544,12 +2544,12 @@ Annotations: readOnlyHint, idempotentHint.
 |---|---|---|
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 
-## `printcraft_page_add_text`
+## `pdf_page_add_text`
 
-Kafka PDF page_add_text. Operación PDF page_add_text.
+Add text to a page. Añade texto a una página.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: hojas, páginas de un PDF, pages
 
 Annotations: none.
 
@@ -2570,12 +2570,12 @@ Undo: no.
 | `text` (string) | yes |  |
 | `width` (number) | no |  |
 
-## `printcraft_page_add_image`
+## `pdf_page_add_image`
 
-Kafka PDF page_add_image. Operación PDF page_add_image.
+Add a picture to a page. Añade una imagen a una página.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: hojas, páginas de un PDF, pages
 
 Annotations: none.
 
@@ -2588,11 +2588,11 @@ Undo: no.
 | `path` (string) | yes |  |
 | `rect` (array) | no |  |
 
-## `printcraft_content_update`
+## `pdf_content_update`
 
-Kafka PDF content_update. Operación PDF content_update.
+Move, resize or restyle something added. Mueve, cambia de tamaño o de estilo algo añadido.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -2618,11 +2618,11 @@ Undo: no.
 | `size` (number) | no |  |
 | `text` (string) | no |  |
 
-## `printcraft_content_delete`
+## `pdf_content_delete`
 
-Kafka PDF content_delete. Operación PDF content_delete.
+Delete something added. Quita algo añadido.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -2635,12 +2635,12 @@ Undo: no.
 | `index` (integer) | yes |  |
 | `page` (integer) | yes |  |
 
-## `printcraft_link_list`
+## `pdf_link_list`
 
-Kafka PDF link_list. Operación PDF link_list.
+List the links. Lista los enlaces.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: hipervínculo, dirección, hyperlink
 
 Annotations: readOnlyHint, idempotentHint.
 
@@ -2648,12 +2648,12 @@ Annotations: readOnlyHint, idempotentHint.
 |---|---|---|
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 
-## `printcraft_link_add`
+## `pdf_link_add`
 
-Kafka PDF link_add. Operación PDF link_add.
+Add a link to an address or a page. Añade un enlace a una dirección o a una página.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: hipervínculo, dirección, hyperlink
 
 Annotations: none.
 
@@ -2671,12 +2671,12 @@ Undo: no.
 | `visible` (boolean) | no |  |
 | `width` (number) | no |  |
 
-## `printcraft_link_edit`
+## `pdf_link_edit`
 
-Kafka PDF link_edit. Operación PDF link_edit.
+Change a link. Cambia un enlace.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: hipervínculo, dirección, hyperlink
 
 Annotations: none.
 
@@ -2695,12 +2695,12 @@ Undo: no.
 | `visible` (boolean) | no |  |
 | `width` (number) | no |  |
 
-## `printcraft_link_delete`
+## `pdf_link_delete`
 
-Kafka PDF link_delete. Operación PDF link_delete.
+Delete a link. Quita un enlace.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: hipervínculo, dirección, hyperlink
 
 Annotations: none.
 
@@ -2712,27 +2712,12 @@ Undo: no.
 | `index` (integer) | yes |  |
 | `page` (integer) | yes |  |
 
-## `printcraft_links_from_urls`
+## `pdf_links_from_urls`
 
-Kafka PDF links_from_urls. Operación PDF links_from_urls.
+Make the addresses in the text clickable. Convierte en enlaces las direcciones del texto.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-
-## `printcraft_links_remove`
-
-Kafka PDF links_remove. Operación PDF links_remove.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: hipervínculo, dirección, hyperlink
 
 Annotations: none.
 
@@ -2742,12 +2727,27 @@ Undo: no.
 |---|---|---|
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 
-## `printcraft_comment_list`
+## `pdf_links_remove`
 
-Kafka PDF comment_list. Operación PDF comment_list.
+Remove every link. Quita todos los enlaces.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: hipervínculo, dirección, hyperlink
+
+Annotations: none.
+
+Undo: no.
+
+| Argument | Required | Description |
+|---|---|---|
+| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
+
+## `pdf_comment_list`
+
+List the comments. Lista los comentarios.
+
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: notas, anotaciones, annotations
 
 Annotations: readOnlyHint, idempotentHint.
 
@@ -2756,12 +2756,12 @@ Annotations: readOnlyHint, idempotentHint.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `page` (integer) | no | Only this page. |
 
-## `printcraft_comment_add`
+## `pdf_comment_add`
 
-Kafka PDF comment_add. Operación PDF comment_add.
+Add a comment, highlight, shape or stamp. Añade un comentario, un subrayado, una forma o un sello.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: notas, anotaciones, annotations
 
 Annotations: none.
 
@@ -2794,12 +2794,12 @@ Undo: no.
 | `type` (note \| highlight \| underline \| strikeout \| squiggly \| replace \| rectangle \| oval \| line \| arrow \| ink \| textbox \| stamp \| polygon \| cloud \| polyline \| callout \| caret \| attachment) | yes |  |
 | `width` (number) | no | Line width in points. |
 
-## `printcraft_comment_reply`
+## `pdf_comment_reply`
 
-Kafka PDF comment_reply. Operación PDF comment_reply.
+Reply to a comment. Contesta a un comentario.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: notas, anotaciones, annotations
 
 Annotations: none.
 
@@ -2814,12 +2814,12 @@ Undo: no.
 | `page` (integer) | no | With `index`, instead of `id`. |
 | `text` (string) | yes |  |
 
-## `printcraft_comment_set_status`
+## `pdf_comment_set_status`
 
-Kafka PDF comment_set_status. Operación PDF comment_set_status.
+Set the review status of a comment. Pone el estado de revisión de un comentario.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: notas, anotaciones, annotations
 
 Annotations: none.
 
@@ -2834,12 +2834,12 @@ Undo: no.
 | `page` (integer) | no | With `index`, instead of `id`. |
 | `status` (none \| accepted \| rejected \| cancelled \| completed) | yes |  |
 
-## `printcraft_sign_list`
+## `pdf_sign_list`
 
-Kafka PDF sign_list. Operación PDF sign_list.
+List the signatures and whether they are valid. Lista las firmas y dice si son válidas.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: firma electrónica, certificado digital, e-signature
 
 Annotations: readOnlyHint, idempotentHint.
 
@@ -2847,12 +2847,12 @@ Annotations: readOnlyHint, idempotentHint.
 |---|---|---|
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 
-## `printcraft_sign_id_create`
+## `pdf_sign_id_create`
 
-Kafka PDF sign_id_create. Operación PDF sign_id_create.
+Create a self-signed digital ID. Crea un certificado propio para firmar.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: firma electrónica, certificado digital, e-signature
 
 Annotations: none.
 
@@ -2871,12 +2871,12 @@ Undo: no.
 | `years` (integer) | no |  |
 | `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
 
-## `printcraft_sign_keychain_ids`
+## `pdf_sign_keychain_ids`
 
-Kafka PDF sign_keychain_ids. Operación PDF sign_keychain_ids.
+List the digital IDs of a Mac. Lista los certificados de un Mac.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: firma electrónica, certificado digital, e-signature
 
 Annotations: readOnlyHint, idempotentHint.
 
@@ -2884,12 +2884,12 @@ Annotations: readOnlyHint, idempotentHint.
 |---|---|---|
 | `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
 
-## `printcraft_sign_document`
+## `pdf_sign_document`
 
-Kafka PDF sign_document. Operación PDF sign_document.
+Sign a PDF with a digital ID. Firma un PDF con un certificado.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: firma electrónica, certificado digital, e-signature
 
 Annotations: none.
 
@@ -2909,12 +2909,12 @@ Undo: no.
 | `reason` (string) | no |  |
 | `rect` (array) | no |  |
 
-## `printcraft_sign_trust`
+## `pdf_sign_trust`
 
-Kafka PDF sign_trust. Operación PDF sign_trust.
+Choose which certificates are trusted. Elige en qué certificados se confía.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: firma electrónica, certificado digital, e-signature
 
 Annotations: none.
 
@@ -2927,12 +2927,12 @@ Undo: no.
 | `paths` (array) | no |  |
 | `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
 
-## `printcraft_comment_mark`
+## `pdf_comment_mark`
 
-Kafka PDF comment_mark. Operación PDF comment_mark.
+Tick a comment. Marca un comentario como visto.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: notas, anotaciones, annotations
 
 Annotations: none.
 
@@ -2947,12 +2947,12 @@ Undo: no.
 | `marked` (boolean) | no | Default true. |
 | `page` (integer) | no | With `index`, instead of `id`. |
 
-## `printcraft_comment_lock`
+## `pdf_comment_lock`
 
-Kafka PDF comment_lock. Operación PDF comment_lock.
+Lock or unlock a comment. Bloquea o desbloquea un comentario.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: notas, anotaciones, annotations
 
 Annotations: none.
 
@@ -2966,12 +2966,12 @@ Undo: no.
 | `locked` (boolean) | no | Default true. |
 | `page` (integer) | no | With `index`, instead of `id`. |
 
-## `printcraft_comments_hide`
+## `pdf_comments_hide`
 
-Kafka PDF comments_hide. Operación PDF comments_hide.
+Hide or show the comments on the page. Oculta o enseña los comentarios en la página.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: notas, anotaciones, annotations
 
 Annotations: none.
 
@@ -2982,12 +2982,12 @@ Undo: no.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `hidden` (boolean) | no | Default true. |
 
-## `printcraft_comments_summarize`
+## `pdf_comments_summarize`
 
-Kafka PDF comments_summarize. Operación PDF comments_summarize.
+Make a PDF that sums up the comments. Hace un PDF con el resumen de los comentarios.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: notas, anotaciones, annotations
 
 Annotations: none.
 
@@ -3000,12 +3000,12 @@ Undo: no.
 | `out` (string) | no | File to write. Omit to open the result as a new unsaved document instead. |
 | `sort` (page \| author \| date \| type) | no |  |
 
-## `printcraft_comment_edit`
+## `pdf_comment_edit`
 
-Kafka PDF comment_edit. Operación PDF comment_edit.
+Change the text, colour or place of a comment. Cambia el texto, color o sitio de un comentario.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: notas, anotaciones, annotations
 
 Annotations: none.
 
@@ -3024,12 +3024,12 @@ Undo: no.
 | `rect` (array) | no |  |
 | `width` (number) | no |  |
 
-## `printcraft_comment_delete`
+## `pdf_comment_delete`
 
-Kafka PDF comment_delete. Operación PDF comment_delete.
+Delete a comment and its replies. Quita un comentario y sus respuestas.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: notas, anotaciones, annotations
 
 Annotations: none.
 
@@ -3042,12 +3042,12 @@ Undo: no.
 | `index` (integer) | no | 1-based position on the page, as comment_list reports. |
 | `page` (integer) | no | With `index`, instead of `id`. |
 
-## `printcraft_doc_protect`
+## `pdf_doc_protect`
 
-Kafka PDF doc_protect. Operación PDF doc_protect.
+Put a password and limit what may be done. Pone contraseña y limita lo que se puede hacer.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: cifrar, contraseña, password
 
 Annotations: none.
 
@@ -3065,12 +3065,12 @@ Undo: no.
 | `permissions_password` (string) | no |  |
 | `printing` (none \| low \| high) | no | Default high. |
 
-## `printcraft_doc_unprotect`
+## `pdf_doc_unprotect`
 
-Kafka PDF doc_unprotect. Operación PDF doc_unprotect.
+Remove the password. Quita la contraseña.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: descifrar, quitar contraseña, password
 
 Annotations: none.
 
@@ -3080,12 +3080,12 @@ Undo: no.
 |---|---|---|
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 
-## `printcraft_page_replace`
+## `pdf_page_replace`
 
-Kafka PDF page_replace. Operación PDF page_replace.
+Replace pages with those of another PDF. Cambia páginas por las de otro PDF.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: hojas, páginas de un PDF, pages
 
 Annotations: none.
 
@@ -3098,12 +3098,12 @@ Undo: no.
 | `pages` (array) | yes | 1-based page numbers to replace. |
 | `path` (string) | yes | A file path (relative to --root when set). |
 
-## `printcraft_page_duplicate`
+## `pdf_page_duplicate`
 
-Kafka PDF page_duplicate. Operación PDF page_duplicate.
+Duplicate pages. Duplica páginas.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: hojas, páginas de un PDF, pages
 
 Annotations: none.
 
@@ -3114,12 +3114,12 @@ Undo: no.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `pages` (array) | yes | 1-based page numbers to duplicate. |
 
-## `printcraft_page_set_box`
+## `pdf_page_set_box`
 
-Kafka PDF page_set_box. Operación PDF page_set_box.
+Crop pages or set their trim and bleed. Recorta páginas o pone su corte y su sangrado.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: hojas, páginas de un PDF, pages
 
 Annotations: none.
 
@@ -3133,11 +3133,11 @@ Undo: no.
 | `pages` (array) | no | 1-based page numbers to change (default: all). |
 | `rect` (array) | no |  |
 
-## `printcraft_doc_header_footer`
+## `pdf_doc_header_footer`
 
-Kafka PDF doc_header_footer. Operación PDF doc_header_footer.
+Add a header or a footer, with page numbers. Añade cabecera o pie, con número de página.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -3160,11 +3160,11 @@ Undo: no.
 | `replace` (boolean) | no |  |
 | `start_number` (integer) | no |  |
 
-## `printcraft_doc_watermark`
+## `pdf_doc_watermark`
 
-Kafka PDF doc_watermark. Operación PDF doc_watermark.
+Add a watermark. Añade una marca de agua.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -3186,11 +3186,11 @@ Undo: no.
 | `scale` (number) | no |  |
 | `text` (string) | no |  |
 
-## `printcraft_doc_background`
+## `pdf_doc_background`
 
-Kafka PDF doc_background. Operación PDF doc_background.
+Fill the background of the pages. Pone fondo a las páginas.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -3208,11 +3208,11 @@ Undo: no.
 | `replace` (boolean) | no |  |
 | `scale` (number) | no |  |
 
-## `printcraft_doc_remove_marks`
+## `pdf_doc_remove_marks`
 
-Kafka PDF doc_remove_marks. Operación PDF doc_remove_marks.
+Remove headers, watermarks or backgrounds. Quita cabeceras, marcas de agua o fondos.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -3224,12 +3224,12 @@ Undo: no.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `kind` (header_footer \| watermark \| background) | yes |  |
 
-## `printcraft_doc_export_images`
+## `pdf_doc_export_images`
 
-Kafka PDF doc_export_images. Operación PDF doc_export_images.
+Save pages as PNG, JPEG or TIFF. Guarda páginas como PNG, JPEG o TIFF.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: convertir un PDF, exportar, convert
 
 Annotations: none.
 
@@ -3244,12 +3244,12 @@ Undo: no.
 | `pages` (array) | no | 1-based page numbers to export (default: all). |
 | `quality` (integer) | no | JPEG quality (default 85). |
 
-## `printcraft_accessibility_check`
+## `pdf_accessibility_check`
 
-Kafka PDF accessibility_check. Operación PDF accessibility_check.
+Check whether a PDF can be read by everyone. Comprueba si un PDF es accesible.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: lector de pantalla, etiquetas, screen reader
 
 Annotations: readOnlyHint, idempotentHint.
 
@@ -3261,12 +3261,12 @@ Annotations: readOnlyHint, idempotentHint.
 | `pages` (array) | no | 1-based page numbers for the page rules (default: all). |
 | `rules` (array) | no |  |
 
-## `printcraft_accessibility_report`
+## `pdf_accessibility_report`
 
-Kafka PDF accessibility_report. Operación PDF accessibility_report.
+Write the accessibility report. Escribe el informe de accesibilidad.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: lector de pantalla, etiquetas, screen reader
 
 Annotations: readOnlyHint, idempotentHint.
 
@@ -3279,12 +3279,12 @@ Annotations: readOnlyHint, idempotentHint.
 | `path` (string) | yes |  |
 | `rules` (array) | no |  |
 
-## `printcraft_accessibility_fix`
+## `pdf_accessibility_fix`
 
-Kafka PDF accessibility_fix. Operación PDF accessibility_fix.
+Mend an accessibility problem. Arregla un problema de accesibilidad.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: lector de pantalla, etiquetas, screen reader
 
 Annotations: none.
 
@@ -3296,12 +3296,12 @@ Undo: no.
 | `rule` (primary-language \| title \| tab-order) | yes |  |
 | `value` (string) | no |  |
 
-## `printcraft_accessibility_figures`
+## `pdf_accessibility_figures`
 
-Kafka PDF accessibility_figures. Operación PDF accessibility_figures.
+List the figures and their alternate text. Lista las figuras y su texto alternativo.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: lector de pantalla, etiquetas, screen reader
 
 Annotations: readOnlyHint, idempotentHint.
 
@@ -3309,12 +3309,12 @@ Annotations: readOnlyHint, idempotentHint.
 |---|---|---|
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 
-## `printcraft_accessibility_set_alt`
+## `pdf_accessibility_set_alt`
 
-Kafka PDF accessibility_set_alt. Operación PDF accessibility_set_alt.
+Write the alternate text of a figure. Escribe el texto alternativo de una figura.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: lector de pantalla, etiquetas, screen reader
 
 Annotations: none.
 
@@ -3327,12 +3327,12 @@ Undo: no.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `figure` (integer) | yes |  |
 
-## `printcraft_form_merge_data`
+## `pdf_form_merge_data`
 
-Kafka PDF form_merge_data. Operación PDF form_merge_data.
+Gather many filled-in forms into one CSV. Junta muchos formularios rellenos en un CSV.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: impreso, rellenar un formulario, fill in
 
 Annotations: none.
 
@@ -3344,12 +3344,12 @@ Undo: no.
 | `paths` (array) | yes |  |
 | `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
 
-## `printcraft_js_run`
+## `pdf_js_run`
 
-Kafka PDF js_run. Operación PDF js_run.
+Run a script in the document. Ejecuta un script en el documento.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: javascript, automatizar, script
 
 Annotations: none.
 
@@ -3361,12 +3361,12 @@ Undo: no.
 | `field` (string) | no | Run as this button's Mouse Up event. |
 | `script` (string) | yes |  |
 
-## `printcraft_js_document_scripts`
+## `pdf_js_document_scripts`
 
-Kafka PDF js_document_scripts. Operación PDF js_document_scripts.
+List the scripts of the document. Lista los scripts del documento.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: javascript, automatizar, script
 
 Annotations: readOnlyHint, idempotentHint.
 
@@ -3374,12 +3374,12 @@ Annotations: readOnlyHint, idempotentHint.
 |---|---|---|
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 
-## `printcraft_js_set_document_script`
+## `pdf_js_set_document_script`
 
-Kafka PDF js_set_document_script. Operación PDF js_set_document_script.
+Add, change or delete a script of the document. Añade, cambia o quita un script del documento.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: javascript, automatizar, script
 
 Annotations: none.
 
@@ -3391,12 +3391,12 @@ Undo: no.
 | `name` (string) | yes |  |
 | `script` (string) | no |  |
 
-## `printcraft_form_set_script`
+## `pdf_form_set_script`
 
-Kafka PDF form_set_script. Operación PDF form_set_script.
+Give a field a script to check or calculate. Da a un campo un script que comprueba o calcula.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: impreso, rellenar un formulario, fill in
 
 Annotations: none.
 
@@ -3409,12 +3409,12 @@ Undo: no.
 | `field` (string) | yes |  |
 | `script` (string) | no |  |
 
-## `printcraft_doc_export_office`
+## `pdf_doc_export_office`
 
-Kafka PDF doc_export_office. Operación PDF doc_export_office.
+Turn a PDF into Word, HTML or RTF. Convierte un PDF en Word, HTML o RTF.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: convertir un PDF, exportar, convert
 
 Annotations: none.
 
@@ -3425,12 +3425,12 @@ Undo: no.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `path` (string) | yes |  |
 
-## `printcraft_pdfa_verify`
+## `pdf_pdfa_verify`
 
-Kafka PDF pdfa_verify. Operación PDF pdfa_verify.
+Check whether it is valid for archiving (PDF/A). Comprueba si vale para archivar (PDF/A).
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: conservar a largo plazo, archivo, archival
 
 Annotations: readOnlyHint, idempotentHint.
 
@@ -3439,12 +3439,12 @@ Annotations: readOnlyHint, idempotentHint.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `level` (2b \| 3b) | no | Default 2b. |
 
-## `printcraft_pdfa_convert`
+## `pdf_pdfa_convert`
 
-Kafka PDF pdfa_convert. Operación PDF pdfa_convert.
+Save for archiving (PDF/A). Guarda para archivar (PDF/A).
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: conservar a largo plazo, archivo, archival
 
 Annotations: none.
 
@@ -3455,11 +3455,11 @@ Undo: no.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `level` (2b \| 3b) | no |  |
 
-## `printcraft_action_list`
+## `pdf_action_list`
 
-Kafka PDF action_list. Operación PDF action_list.
+List the ready-made chains of steps. Lista las cadenas de pasos hechas.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: readOnlyHint, idempotentHint.
@@ -3468,11 +3468,11 @@ Annotations: readOnlyHint, idempotentHint.
 |---|---|---|
 | `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
 
-## `printcraft_action_run`
+## `pdf_action_run`
 
-Kafka PDF action_run. Operación PDF action_run.
+Run a chain of steps on several PDFs. Pasa una cadena de pasos por varios PDF.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -3487,12 +3487,12 @@ Undo: no.
 | `steps` (array) | no |  |
 | `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
 
-## `printcraft_doc_compare`
+## `pdf_doc_compare`
 
-Kafka PDF doc_compare. Operación PDF doc_compare.
+Compare the text of two PDFs. Compara el texto de dos PDF.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: diferencias entre dos PDF, qué ha cambiado, diff
 
 Annotations: readOnlyHint, idempotentHint.
 
@@ -3503,12 +3503,12 @@ Annotations: readOnlyHint, idempotentHint.
 | `other` (integer) | yes | The older document (from doc_open). |
 | `visual` (boolean) | no | Also compare how pages look (page n with page n): regions that differ visually. |
 
-## `printcraft_doc_compare_report`
+## `pdf_doc_compare_report`
 
-Kafka PDF doc_compare_report. Operación PDF doc_compare_report.
+Write a PDF with every difference. Escribe un PDF con todas las diferencias.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: diferencias entre dos PDF, qué ha cambiado, diff
 
 Annotations: none.
 
@@ -3520,12 +3520,12 @@ Undo: no.
 | `other` (integer) | yes |  |
 | `path` (string) | yes |  |
 
-## `printcraft_doc_compare_mark`
+## `pdf_doc_compare_mark`
 
-Kafka PDF doc_compare_mark. Operación PDF doc_compare_mark.
+Mark the differences on the newer PDF. Marca las diferencias en el PDF nuevo.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: diferencias entre dos PDF, qué ha cambiado, diff
 
 Annotations: none.
 
@@ -3536,12 +3536,12 @@ Undo: no.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `other` (integer) | yes |  |
 
-## `printcraft_form_detect_fields`
+## `pdf_form_detect_fields`
 
-Kafka PDF form_detect_fields. Operación PDF form_detect_fields.
+Turn the blanks of a printed form into fields. Convierte en campos los huecos de un impreso.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: impreso, rellenar un formulario, fill in
 
 Annotations: none.
 
@@ -3553,12 +3553,12 @@ Undo: no.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `pages` (array) | no | 1-based page numbers to look at (default: all). |
 
-## `printcraft_form_actions`
+## `pdf_form_actions`
 
-Kafka PDF form_actions. Operación PDF form_actions.
+Read what a field does when used. Lee qué hace un campo al usarlo.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: impreso, rellenar un formulario, fill in
 
 Annotations: readOnlyHint, idempotentHint.
 
@@ -3567,12 +3567,12 @@ Annotations: readOnlyHint, idempotentHint.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `field` (string) | yes |  |
 
-## `printcraft_form_set_actions`
+## `pdf_form_set_actions`
 
-Kafka PDF form_set_actions. Operación PDF form_set_actions.
+Set what a field does when used. Pone qué hace un campo al usarlo.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: impreso, rellenar un formulario, fill in
 
 Annotations: none.
 
@@ -3584,12 +3584,12 @@ Undo: no.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `field` (string) | yes |  |
 
-## `printcraft_js_enabled`
+## `pdf_js_enabled`
 
-Kafka PDF js_enabled. Operación PDF js_enabled.
+Turn document scripts on or off. Enciende o apaga los scripts de los documentos.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: javascript, automatizar, script
 
 Annotations: none.
 
@@ -3600,12 +3600,12 @@ Undo: no.
 | `enabled` (boolean) | no |  |
 | `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
 
-## `printcraft_ocr_recognize`
+## `pdf_ocr_recognize`
 
-Kafka PDF ocr_recognize. Operación PDF ocr_recognize.
+Read a scan and make its text searchable. Lee un escaneado y deja que se busque en él.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: texto de un escaneado, reconocer texto, scan
 
 Annotations: none.
 
@@ -3619,12 +3619,12 @@ Undo: no.
 | `pages` (array) | no | 1-based page numbers to recognise (default: all). |
 | `skip_text_pages` (boolean) | no | Leave pages that already contain text alone (default true). |
 
-## `printcraft_ocr_recognize_files`
+## `pdf_ocr_recognize_files`
 
-Kafka PDF ocr_recognize_files. Operación PDF ocr_recognize_files.
+Read several scans at once. Lee varios escaneados a la vez.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: texto de un escaneado, reconocer texto, scan
 
 Annotations: none.
 
@@ -3638,12 +3638,12 @@ Undo: no.
 | `paths` (array) | yes |  |
 | `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
 
-## `printcraft_ocr_status`
+## `pdf_ocr_status`
 
-Kafka PDF ocr_status. Operación PDF ocr_status.
+Say whether scans can be read here. Dice si aquí se pueden leer escaneados.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: texto de un escaneado, reconocer texto, scan
 
 Annotations: readOnlyHint, idempotentHint.
 
@@ -3651,12 +3651,12 @@ Annotations: readOnlyHint, idempotentHint.
 |---|---|---|
 | `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
 
-## `printcraft_doc_export_all_images`
+## `pdf_doc_export_all_images`
 
-Kafka PDF doc_export_all_images. Operación PDF doc_export_all_images.
+Save the pictures a PDF contains. Guarda las imágenes que lleva un PDF.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: convertir un PDF, exportar, convert
 
 Annotations: none.
 
@@ -3669,12 +3669,12 @@ Undo: no.
 | `min_size` (integer) | no | Skip images smaller than this many pixels on their shorter side (default 0). |
 | `pages` (array) | no | 1-based page numbers whose images to export (default: all). |
 
-## `printcraft_doc_export_text`
+## `pdf_doc_export_text`
 
-Kafka PDF doc_export_text. Operación PDF doc_export_text.
+Save the text as a .txt. Guarda el texto como .txt.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: convertir un PDF, exportar, convert
 
 Annotations: none.
 
@@ -3686,12 +3686,12 @@ Undo: no.
 | `pages` (array) | no | 1-based page numbers to export (default: all). |
 | `path` (string) | yes |  |
 
-## `printcraft_fill_sign_add`
+## `pdf_fill_sign_add`
 
-Kafka PDF fill_sign_add. Operación PDF fill_sign_add.
+Write, tick or sign on a form without fields. Escribe, marca o firma en un impreso sin campos.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: impreso, rellenar a mano, fill in
 
 Annotations: none.
 
@@ -3706,11 +3706,11 @@ Undo: no.
 | `text` (string) | no |  |
 | `type` (text \| check \| cross \| dot \| line \| date \| signature \| initials) | yes |  |
 
-## `printcraft_doc_create`
+## `pdf_doc_create`
 
-Kafka PDF doc_create. Operación PDF doc_create.
+Create a PDF: blank, from pictures or from text. Crea un PDF: en blanco, de imágenes o de texto.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -3729,11 +3729,11 @@ Undo: no.
 | `width` (number) | no |  |
 | `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
 
-## `printcraft_doc_reduce`
+## `pdf_doc_reduce`
 
-Kafka PDF doc_reduce. Operación PDF doc_reduce.
+Write a smaller copy. Escribe una copia que ocupa menos.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -3745,11 +3745,11 @@ Undo: no.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `path` (string) | yes |  |
 
-## `printcraft_doc_initial_view`
+## `pdf_doc_initial_view`
 
-Kafka PDF doc_initial_view. Operación PDF doc_initial_view.
+Set how the PDF opens. Pone cómo se abre el PDF.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -3773,11 +3773,11 @@ Undo: no.
 | `navigation` (page \| bookmarks \| pages \| attachments \| layers) | no |  |
 | `page` (integer) | no |  |
 
-## `printcraft_doc_audit_space`
+## `pdf_doc_audit_space`
 
-Kafka PDF doc_audit_space. Operación PDF doc_audit_space.
+Say what takes up the space. Dice qué ocupa el espacio.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: readOnlyHint, idempotentHint.
@@ -3786,26 +3786,12 @@ Annotations: readOnlyHint, idempotentHint.
 |---|---|---|
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 
-## `printcraft_text_lines`
+## `pdf_text_lines`
 
-Kafka PDF text_lines. Operación PDF text_lines.
+List the lines of text on a page. Lista las líneas de texto de una página.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `page` (integer) | yes |  |
-
-## `printcraft_page_images`
-
-Kafka PDF page_images. Operación PDF page_images.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: editar el texto de un PDF, corregir, edit text
 
 Annotations: readOnlyHint, idempotentHint.
 
@@ -3814,12 +3800,26 @@ Annotations: readOnlyHint, idempotentHint.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `page` (integer) | yes |  |
 
-## `printcraft_image_edit`
+## `pdf_page_images`
 
-Kafka PDF image_edit. Operación PDF image_edit.
+List the pictures on a page. Lista las imágenes de una página.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: hojas, páginas de un PDF, pages
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
+| `page` (integer) | yes |  |
+
+## `pdf_image_edit`
+
+Move, turn, replace or delete a picture. Mueve, gira, cambia o quita una imagen.
+
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: foto dentro del PDF, picture
 
 Annotations: none.
 
@@ -3835,12 +3835,12 @@ Undo: no.
 | `quarters` (integer) | no |  |
 | `rect` (array) | no |  |
 
-## `printcraft_image_save`
+## `pdf_image_save`
 
-Kafka PDF image_save. Operación PDF image_save.
+Save a picture of the page. Guarda una imagen de la página.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: foto dentro del PDF, picture
 
 Annotations: readOnlyHint, idempotentHint.
 
@@ -3851,12 +3851,12 @@ Annotations: readOnlyHint, idempotentHint.
 | `page` (integer) | yes |  |
 | `path` (string) | yes |  |
 
-## `printcraft_text_paragraphs`
+## `pdf_text_paragraphs`
 
-Kafka PDF text_paragraphs. Operación PDF text_paragraphs.
+List the paragraphs on a page. Lista los párrafos de una página.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: editar el texto de un PDF, corregir, edit text
 
 Annotations: readOnlyHint, idempotentHint.
 
@@ -3865,12 +3865,12 @@ Annotations: readOnlyHint, idempotentHint.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `page` (integer) | yes |  |
 
-## `printcraft_text_edit`
+## `pdf_text_edit`
 
-Kafka PDF text_edit. Operación PDF text_edit.
+Rewrite a paragraph or a line. Reescribe un párrafo o una línea.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
+Sinónimos: editar el texto de un PDF, corregir, edit text
 
 Annotations: none.
 
@@ -3897,11 +3897,11 @@ Undo: no.
 | `underline` (boolean) | no |  |
 | `width` (number) | no | Paragraph only: rewrap to this width in points (dragging the box's edge). |
 
-## `printcraft_doc_revisions`
+## `pdf_doc_revisions`
 
-Kafka PDF doc_revisions. Operación PDF doc_revisions.
+List the saved revisions. Lista las versiones guardadas.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -3912,11 +3912,11 @@ Undo: no.
 |---|---|---|
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 
-## `printcraft_doc_open_revision`
+## `pdf_doc_open_revision`
 
-Kafka PDF doc_open_revision. Operación PDF doc_open_revision.
+Open the PDF as it was in a revision. Abre el PDF como estaba en una versión.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -3928,11 +3928,11 @@ Undo: no.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `revision` (integer) | yes |  |
 
-## `printcraft_doc_optimize`
+## `pdf_doc_optimize`
 
-Kafka PDF doc_optimize. Operación PDF doc_optimize.
+Write an optimised copy, choosing how. Escribe una copia optimizada, a elegir cómo.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -3954,11 +3954,11 @@ Undo: no.
 | `remove_invalid_links` (boolean) | no |  |
 | `remove_unreferenced_dests` (boolean) | no |  |
 
-## `printcraft_doc_flatten`
+## `pdf_doc_flatten`
 
-Kafka PDF doc_flatten. Operación PDF doc_flatten.
+Merge comments and fields into the page. Funde comentarios y campos con la página.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: destructiveHint.
@@ -3971,11 +3971,11 @@ Undo: no.
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 | `fields` (boolean) | no | Default true. |
 
-## `printcraft_edit_undo`
+## `pdf_edit_undo`
 
-Kafka PDF edit_undo. Operación PDF edit_undo.
+Undo the last edit. Deshace el último cambio.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -3986,11 +3986,11 @@ Undo: no.
 |---|---|---|
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 
-## `printcraft_edit_redo`
+## `pdf_edit_redo`
 
-Kafka PDF edit_redo. Operación PDF edit_redo.
+Redo the last undone edit. Rehace el último cambio deshecho.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: none.
@@ -4001,11 +4001,11 @@ Undo: no.
 |---|---|---|
 | `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 
-## `printcraft_command_list`
+## `pdf_command_list`
 
-Kafka PDF command_list. Operación PDF command_list.
+List every command of the PDF engine. Lista todas las órdenes del motor de PDF.
 
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
+doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.
 Sinónimos: PDF editable, taller de PDF
 
 Annotations: readOnlyHint, idempotentHint.
@@ -4014,7 +4014,7 @@ Annotations: readOnlyHint, idempotentHint.
 |---|---|---|
 | `doc` (string) | no | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
 
-## `printcraft_workflow`
+## `pdf_workflow`
 
 Edit a filed PDF in one saved workflow. Editar párrafos y páginas de un PDF.
 
@@ -4031,7 +4031,7 @@ Undo: no.
 | `actions` (array) | yes |  |
 | `confirm` (boolean) | no | Required for destructive actions. |
 
-## `printcraft_status`
+## `pdf_engine_status`
 
 Owned PDF engine and live operation discovery. Motor PDF incorporado y operaciones.
 
@@ -4044,7 +4044,7 @@ Annotations: readOnlyHint, idempotentHint.
 |---|---|---|
 | `discover` (boolean) | no |  |
 
-## `printcraft_artifacts`
+## `pdf_artifacts`
 
 List PDF revisions and receipt hashes linked to a Kafka document. Ver revisiones PDF.
 
@@ -4057,11 +4057,11 @@ Annotations: readOnlyHint, idempotentHint.
 |---|---|---|
 | `doc` (string) | no |  |
 
-## `printcraft_catalog`
+## `pdf_catalog`
 
 Inspect all 123 owned PDF operation schemas. Consultar catálogo del motor PDF.
 
-Returns the JSON schemas used by API, UI and MCP dispatch. The historical printcraft_* names remain aliases.
+The JSON schema of each operation, as the app, its API and its agents use them.
 Sinónimos: descubrir herramientas PDF, schemas PDF
 
 Annotations: readOnlyHint, idempotentHint.
@@ -4326,2288 +4326,6 @@ Undo: no.
 |---|---|---|
 | `letter` (string) | yes | Id of the letter. |
 | `confirm` (boolean) | no | Must be true. |
-
-## `pdf_doc_open`
-
-Kafka PDF doc_open. Operación PDF doc_open.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `password` (string) | no | User or owner password for encrypted files. |
-| `path` (string) | no | Absolute path to a PDF, or use doc for a filed Kafka document. |
-| `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
-
-## `pdf_doc_list`
-
-Kafka PDF doc_list. Operación PDF doc_list.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
-
-## `pdf_doc_info`
-
-Kafka PDF doc_info. Operación PDF doc_info.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-
-## `pdf_doc_close`
-
-Kafka PDF doc_close. Operación PDF doc_close.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `discard_changes` (boolean) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-
-## `pdf_doc_save`
-
-Kafka PDF doc_save. Operación PDF doc_save.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `full` (boolean) | no | Force a full rewrite (or, with false, an incremental update). |
-| `path` (string) | no | Save as this file. Omit to save in place. |
-
-## `pdf_doc_set_info`
-
-Kafka PDF doc_set_info. Operación PDF doc_set_info.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `key` (string) | yes |  |
-| `value` (string) | yes |  |
-
-## `pdf_page_render`
-
-Kafka PDF page_render. Operación PDF page_render.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `dpi` (number) | no |  |
-| `page` (integer) | yes |  |
-
-## `pdf_text_extract`
-
-Kafka PDF text_extract. Operación PDF text_extract.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `pages` (array) | no | 1-based page numbers to extract (default: all). |
-
-## `pdf_text_find`
-
-Kafka PDF text_find. Operación PDF text_find.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `limit` (integer) | no | Maximum matches (default 500). |
-| `query` (string) | yes |  |
-
-## `pdf_page_rotate`
-
-Kafka PDF page_rotate. Operación PDF page_rotate.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `degrees` (integer) | yes |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `orientation` (all \| landscape \| portrait) | no |  |
-| `pages` (array) | no | 1-based page numbers to rotate (default: all). |
-| `subset` (all \| even \| odd) | no |  |
-
-## `pdf_page_delete`
-
-Kafka PDF page_delete. Operación PDF page_delete.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `pages` (array) | yes | 1-based page numbers to delete. |
-
-## `pdf_page_move`
-
-Kafka PDF page_move. Operación PDF page_move.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `pages` (array) | yes | 1-based page numbers to move. |
-| `to` (integer) | yes |  |
-
-## `pdf_page_insert_blank`
-
-Kafka PDF page_insert_blank. Operación PDF page_insert_blank.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `at` (integer) | yes |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `height` (number) | no | Points. |
-| `width` (number) | no | Points. |
-
-## `pdf_page_insert_file`
-
-Kafka PDF page_insert_file. Operación PDF page_insert_file.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `at` (integer) | yes |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `pages` (array) | no | 1-based page numbers of the source file (default: all). |
-| `path` (string) | yes |  |
-
-## `pdf_page_extract`
-
-Kafka PDF page_extract. Operación PDF page_extract.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `delete` (boolean) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `open` (boolean) | no | Also open the result as a new document (default: only when out is omitted). |
-| `out` (string) | no | File to write. Omit to open the result as a new unsaved document instead. |
-| `out_dir` (string) | no |  |
-| `pages` (array) | yes | 1-based page numbers to extract. |
-| `separate` (boolean) | no |  |
-
-## `pdf_doc_combine`
-
-Kafka PDF doc_combine. Operación PDF doc_combine.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `open` (boolean) | no | Also open the result as a new document (default: only when out is omitted). |
-| `out` (string) | no | File to write. Omit to open the result as a new unsaved document instead. |
-| `pages` (array) | no |  |
-| `paths` (array) | yes |  |
-| `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
-
-## `pdf_doc_split`
-
-Kafka PDF doc_split. Operación PDF doc_split.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `before` (array) | no | 1-based page numbers that start a new part. |
-| `bookmarks` (boolean) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `every` (integer) | no |  |
-| `max_mb` (number) | no |  |
-| `out_dir` (string) | yes |  |
-
-## `pdf_bookmark_list`
-
-Kafka PDF bookmark_list. Operación PDF bookmark_list.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-
-## `pdf_bookmark_add`
-
-Kafka PDF bookmark_add. Operación PDF bookmark_add.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `page` (integer) | yes |  |
-| `parent` (array) | no | Parent bookmark (omit for the top level): 1-based positions from the top level, e.g. [2, 1] = the first child of the second bookmark. |
-| `position` (integer) | no | 1-based position among the parent's children (default: last). |
-| `title` (string) | yes |  |
-
-## `pdf_bookmark_rename`
-
-Kafka PDF bookmark_rename. Operación PDF bookmark_rename.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `path` (array) | yes | The bookmark: 1-based positions from the top level, e.g. [2, 1] = the first child of the second bookmark. |
-| `title` (string) | yes |  |
-
-## `pdf_bookmark_delete`
-
-Kafka PDF bookmark_delete. Operación PDF bookmark_delete.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `path` (array) | yes | The bookmark: 1-based positions from the top level, e.g. [2, 1] = the first child of the second bookmark. |
-
-## `pdf_bookmark_move`
-
-Kafka PDF bookmark_move. Operación PDF bookmark_move.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `parent` (array) | no | New parent (omit for the top level): 1-based positions from the top level, e.g. [2, 1] = the first child of the second bookmark. |
-| `path` (array) | yes | The bookmark to move: 1-based positions from the top level, e.g. [2, 1] = the first child of the second bookmark. |
-| `position` (integer) | no | 1-based position among the new parent's children, counted after the bookmark is removed (default: last). |
-
-## `pdf_bookmark_set_page`
-
-Kafka PDF bookmark_set_page. Operación PDF bookmark_set_page.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `page` (integer) | yes |  |
-| `path` (array) | yes | The bookmark: 1-based positions from the top level, e.g. [2, 1] = the first child of the second bookmark. |
-
-## `pdf_page_number`
-
-Kafka PDF page_number. Operación PDF page_number.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `from` (integer) | yes |  |
-| `prefix` (string) | no |  |
-| `start` (integer) | no | Number of the first page in the range (default 1). |
-| `style` (decimal \| upper-roman \| lower-roman \| upper-alpha \| lower-alpha \| none) | no | Numbering style (default decimal; none = prefix only). |
-| `to` (integer) | yes |  |
-
-## `pdf_form_fields`
-
-Kafka PDF form_fields. Operación PDF form_fields.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-
-## `pdf_form_fill`
-
-Kafka PDF form_fill. Operación PDF form_fill.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `values` (object) | yes | Field name → value. |
-
-## `pdf_form_reset`
-
-Kafka PDF form_reset. Operación PDF form_reset.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `fields` (array) | no |  |
-
-## `pdf_form_add_field`
-
-Kafka PDF form_add_field. Operación PDF form_add_field.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `caption` (string) | no | Button label. |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `editable` (boolean) | no | Combo box accepts typed text. |
-| `export` (string) | no | Radio button export value (default Choice1). |
-| `group` (string) | no | Radio group to join. |
-| `multi_select` (boolean) | no |  |
-| `multiline` (boolean) | no |  |
-| `name` (string) | no |  |
-| `options` (array) | no | Combo box / list box items. |
-| `page` (integer) | yes |  |
-| `rect` (array) | yes |  |
-| `type` (text \| date \| checkbox \| radio \| combo \| list \| button \| image \| signature) | yes |  |
-
-## `pdf_stamp_custom`
-
-Kafka PDF stamp_custom. Operación PDF stamp_custom.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `at` (array) | yes |  |
-| `author` (string) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `file_page` (integer) | no |  |
-| `name` (string) | no |  |
-| `page` (integer) | yes |  |
-| `path` (string) | yes |  |
-
-## `pdf_form_set_image`
-
-Kafka PDF form_set_image. Operación PDF form_set_image.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `field` (string) | yes |  |
-| `path` (string) | yes |  |
-
-## `pdf_form_set_props`
-
-Kafka PDF form_set_props. Operación PDF form_set_props.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `align` (left \| center \| right) | no |  |
-| `appearance` (object) | no | Appearance tab: border, fill, text_color (#RRGGBB, a name or "none"), width (1 thin, 2 medium, 3 thick), style (solid, dashed, beveled, inset, underline), font (helvetica, times, courier). |
-| `calculate` () | no | Calculate tab: {"op": "sum"\|"product"\|"average"\|"min"\|"max", "fields": ["a", "b"]}, {"notation": "Price * Qty"} (simplified field notation), or "none". |
-| `default` (string) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `field` (string) | yes | The field's current name. |
-| `flags` (object) | no |  |
-| `font_size` (number) | no |  |
-| `format` () | no | Format tab: {"type": "number", "decimals": 2, "currency": "$", "separator": 0-4, "negative": 0-3}, {"type": "percent"}, {"type": "date"\|"time", "pattern": "mm/dd/yyyy"}, {"type": "zip"\|"zip4"\|"phone"\|"ssn"}, {"type": "mask", "mask": "AA-9999"}, or "none". |
-| `locked` (boolean) | no | Lock the field's properties (only unlocking is accepted while locked). |
-| `max_length` (integer) | no |  |
-| `multiline` (boolean) | no |  |
-| `name` (string) | no |  |
-| `options` (array) | no |  |
-| `read_only` (boolean) | no |  |
-| `rect` (array) | no | Move/resize: points from the top-left of the displayed page. |
-| `required` (boolean) | no |  |
-| `tooltip` (string) | no |  |
-| `validate` () | no | Validate tab: {"min": 0, "max": 100} (either may be left out) or "none". |
-
-## `pdf_form_tab_order`
-
-Kafka PDF form_tab_order. Operación PDF form_tab_order.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `field` (string) | no |  |
-| `move` (earlier \| later) | no |  |
-| `order` (row \| column \| structure \| annotations) | no |  |
-| `pages` (array) | no | 1-based page numbers to set (default: all). |
-
-## `pdf_doc_export_data`
-
-Kafka PDF doc_export_data. Operación PDF doc_export_data.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `path` (string) | yes |  |
-| `what` (all \| comments \| fields) | no |  |
-
-## `pdf_doc_import_data`
-
-Kafka PDF doc_import_data. Operación PDF doc_import_data.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `path` (string) | yes |  |
-
-## `pdf_form_delete_field`
-
-Kafka PDF form_delete_field. Operación PDF form_delete_field.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `field` (string) | yes |  |
-
-## `pdf_redact_mark`
-
-Kafka PDF redact_mark. Operación PDF redact_mark.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `author` (string) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `fill` (string) | no | #RRGGBB or a colour name. |
-| `find` (string) | no |  |
-| `overlay` (string) | no |  |
-| `page` (integer) | no |  |
-| `pages` (array) | no | 1-based page numbers to search or mark (default: all). |
-| `pattern` (phone \| email \| credit-card \| ssn \| date) | no |  |
-| `rect` (array) | no |  |
-| `whole_pages` (boolean) | no |  |
-
-## `pdf_redact_apply`
-
-Kafka PDF redact_apply. Operación PDF redact_apply.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: destructiveHint.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `pages` (array) | no | 1-based page numbers whose marks to apply (default: all). |
-
-## `pdf_redact_clear`
-
-Kafka PDF redact_clear. Operación PDF redact_clear.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-
-## `pdf_doc_hidden_info`
-
-Kafka PDF doc_hidden_info. Operación PDF doc_hidden_info.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-
-## `pdf_doc_remove_hidden`
-
-Kafka PDF doc_remove_hidden. Operación PDF doc_remove_hidden.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `categories` (array) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-
-## `pdf_printers`
-
-Kafka PDF printers. Operación PDF printers.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
-
-## `pdf_doc_print`
-
-Kafka PDF doc_print. Operación PDF doc_print.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `auto_rotate` (boolean) | no |  |
-| `binding` (left \| right) | no |  |
-| `booklet_subset` (both \| front \| back) | no |  |
-| `border` (boolean) | no |  |
-| `collate` (boolean) | no |  |
-| `comments_forms` (document \| document-and-markups \| document-and-stamps \| form-fields-only) | no |  |
-| `copies` (integer) | no |  |
-| `cut_marks` (boolean) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `duplex` (off \| long-edge \| short-edge) | no |  |
-| `grayscale` (boolean) | no |  |
-| `layout` (fit \| actual \| shrink \| custom \| multiple \| booklet \| poster) | no |  |
-| `order` (horizontal \| horizontal-reversed \| vertical \| vertical-reversed) | no |  |
-| `orientation` (auto \| portrait \| landscape) | no |  |
-| `overlap` (number) | no |  |
-| `pages` (string) | no |  |
-| `paper` (string) | no |  |
-| `path` (string) | no |  |
-| `per_sheet` (integer) | no |  |
-| `printer` (string) | no |  |
-| `reverse` (boolean) | no |  |
-| `scale` (number) | no |  |
-| `subset` (all \| odd \| even) | no |  |
-
-## `pdf_content_list`
-
-Kafka PDF content_list. Operación PDF content_list.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-
-## `pdf_page_add_text`
-
-Kafka PDF page_add_text. Operación PDF page_add_text.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `align` (left \| center \| right \| justify) | no |  |
-| `at` (array) | no |  |
-| `bold` (boolean) | no |  |
-| `color` (string) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `font` (helvetica \| times \| courier) | no |  |
-| `italic` (boolean) | no |  |
-| `page` (integer) | yes |  |
-| `rect` (array) | no |  |
-| `size` (number) | no |  |
-| `text` (string) | yes |  |
-| `width` (number) | no |  |
-
-## `pdf_page_add_image`
-
-Kafka PDF page_add_image. Operación PDF page_add_image.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `page` (integer) | yes |  |
-| `path` (string) | yes |  |
-| `rect` (array) | no |  |
-
-## `pdf_content_update`
-
-Kafka PDF content_update. Operación PDF content_update.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `align` (left \| center \| right \| justify) | no |  |
-| `bold` (boolean) | no |  |
-| `color` (string) | no |  |
-| `crop` (array) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `flip_h` (boolean) | no |  |
-| `flip_v` (boolean) | no |  |
-| `font` (helvetica \| times \| courier) | no |  |
-| `image` (string) | no | Replace the picture with this file. |
-| `index` (integer) | yes |  |
-| `italic` (boolean) | no |  |
-| `page` (integer) | yes |  |
-| `rect` (array) | no |  |
-| `rotate` (integer) | no |  |
-| `size` (number) | no |  |
-| `text` (string) | no |  |
-
-## `pdf_content_delete`
-
-Kafka PDF content_delete. Operación PDF content_delete.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `index` (integer) | yes |  |
-| `page` (integer) | yes |  |
-
-## `pdf_link_list`
-
-Kafka PDF link_list. Operación PDF link_list.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-
-## `pdf_link_add`
-
-Kafka PDF link_add. Operación PDF link_add.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `color` (string) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `highlight` (none \| invert \| outline \| inset) | no |  |
-| `page` (integer) | yes |  |
-| `rect` (array) | yes |  |
-| `to_page` (integer) | no |  |
-| `url` (string) | no |  |
-| `visible` (boolean) | no |  |
-| `width` (number) | no |  |
-
-## `pdf_link_edit`
-
-Kafka PDF link_edit. Operación PDF link_edit.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `color` (string) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `highlight` (none \| invert \| outline \| inset) | no |  |
-| `index` (integer) | yes |  |
-| `page` (integer) | yes |  |
-| `rect` (array) | no |  |
-| `to_page` (integer) | no |  |
-| `url` (string) | no |  |
-| `visible` (boolean) | no |  |
-| `width` (number) | no |  |
-
-## `pdf_link_delete`
-
-Kafka PDF link_delete. Operación PDF link_delete.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `index` (integer) | yes |  |
-| `page` (integer) | yes |  |
-
-## `pdf_links_from_urls`
-
-Kafka PDF links_from_urls. Operación PDF links_from_urls.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-
-## `pdf_links_remove`
-
-Kafka PDF links_remove. Operación PDF links_remove.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-
-## `pdf_comment_list`
-
-Kafka PDF comment_list. Operación PDF comment_list.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `page` (integer) | no | Only this page. |
-
-## `pdf_comment_add`
-
-Kafka PDF comment_add. Operación PDF comment_add.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `all` (boolean) | no | Mark every match of `find` on the page, not just the first. |
-| `at` (array) | no | [x, y] in points from the top-left of the displayed page. |
-| `author` (string) | no |  |
-| `color` (string) | no | #RRGGBB or a name: yellow, red, orange, green, blue, purple, pink, black, gray, white. |
-| `contents` (string) | no | The comment text (what a text box shows). |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `dynamic` (boolean) | no |  |
-| `fill` (string) | no | #RRGGBB or a name: yellow, red, orange, green, blue, purple, pink, black, gray, white. |
-| `find` (string) | no | Text on the page to mark up (case-insensitive). |
-| `font_size` (number) | no |  |
-| `from` (array) | no | [x, y] in points from the top-left of the displayed page. |
-| `icon` (string) | no | note: Comment, Note, Help, Insert, Key, NewParagraph, Paragraph; attachment: PushPin, Paperclip, Graph, Tag. |
-| `knee` (array) | no | [x, y] in points from the top-left of the displayed page. |
-| `opacity` (number) | no |  |
-| `page` (integer) | yes |  |
-| `path` (string) | no | attachment: the file to attach. |
-| `points` (array) | no |  |
-| `quads` (array) | no |  |
-| `rect` (array) | no |  |
-| `stamp` (string) | no |  |
-| `strokes` (array) | no |  |
-| `to` (array) | no | [x, y] in points from the top-left of the displayed page. |
-| `type` (note \| highlight \| underline \| strikeout \| squiggly \| replace \| rectangle \| oval \| line \| arrow \| ink \| textbox \| stamp \| polygon \| cloud \| polyline \| callout \| caret \| attachment) | yes |  |
-| `width` (number) | no | Line width in points. |
-
-## `pdf_comment_reply`
-
-Kafka PDF comment_reply. Operación PDF comment_reply.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `author` (string) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `id` (string) | no | The comment's id (from comment_list). |
-| `index` (integer) | no | 1-based position on the page, as comment_list reports. |
-| `page` (integer) | no | With `index`, instead of `id`. |
-| `text` (string) | yes |  |
-
-## `pdf_comment_set_status`
-
-Kafka PDF comment_set_status. Operación PDF comment_set_status.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `author` (string) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `id` (string) | no | The comment's id (from comment_list). |
-| `index` (integer) | no | 1-based position on the page, as comment_list reports. |
-| `page` (integer) | no | With `index`, instead of `id`. |
-| `status` (none \| accepted \| rejected \| cancelled \| completed) | yes |  |
-
-## `pdf_sign_list`
-
-Kafka PDF sign_list. Operación PDF sign_list.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-
-## `pdf_sign_id_create`
-
-Kafka PDF sign_id_create. Operación PDF sign_id_create.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `country` (string) | no | Two-letter country code. |
-| `email` (string) | no |  |
-| `key` (rsa2048 \| rsa3072 \| rsa4096 \| p256) | no |  |
-| `name` (string) | yes |  |
-| `organization` (string) | no |  |
-| `password` (string) | yes |  |
-| `path` (string) | yes | The .p12 file to write. |
-| `unit` (string) | no |  |
-| `years` (integer) | no |  |
-| `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
-
-## `pdf_sign_keychain_ids`
-
-Kafka PDF sign_keychain_ids. Operación PDF sign_keychain_ids.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
-
-## `pdf_sign_document`
-
-Kafka PDF sign_document. Operación PDF sign_document.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `certify` (no_changes \| form_fill \| comments) | no |  |
-| `contact` (string) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `field` (string) | no |  |
-| `id` (string) | yes | Path of the digital ID (.p12 / .pfx). |
-| `location` (string) | no |  |
-| `out` (string) | yes | Where to save the signed document. |
-| `page` (integer) | no |  |
-| `password` (string) | no |  |
-| `reason` (string) | no |  |
-| `rect` (array) | no |  |
-
-## `pdf_sign_trust`
-
-Kafka PDF sign_trust. Operación PDF sign_trust.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `clear` (boolean) | no |  |
-| `password` (string) | no |  |
-| `paths` (array) | no |  |
-| `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
-
-## `pdf_comment_mark`
-
-Kafka PDF comment_mark. Operación PDF comment_mark.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `author` (string) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `id` (string) | no | The comment's id (from comment_list). |
-| `index` (integer) | no | 1-based position on the page, as comment_list reports. |
-| `marked` (boolean) | no | Default true. |
-| `page` (integer) | no | With `index`, instead of `id`. |
-
-## `pdf_comment_lock`
-
-Kafka PDF comment_lock. Operación PDF comment_lock.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `id` (string) | no | The comment's id (from comment_list). |
-| `index` (integer) | no | 1-based position on the page, as comment_list reports. |
-| `locked` (boolean) | no | Default true. |
-| `page` (integer) | no | With `index`, instead of `id`. |
-
-## `pdf_comments_hide`
-
-Kafka PDF comments_hide. Operación PDF comments_hide.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `hidden` (boolean) | no | Default true. |
-
-## `pdf_comments_summarize`
-
-Kafka PDF comments_summarize. Operación PDF comments_summarize.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `open` (boolean) | no | Also open the result as a new document (default: only when out is omitted). |
-| `out` (string) | no | File to write. Omit to open the result as a new unsaved document instead. |
-| `sort` (page \| author \| date \| type) | no |  |
-
-## `pdf_comment_edit`
-
-Kafka PDF comment_edit. Operación PDF comment_edit.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `color` (string) | no | #RRGGBB or a name: yellow, red, orange, green, blue, purple, pink, black, gray, white. |
-| `contents` (string) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `id` (string) | no | The comment's id (from comment_list). |
-| `index` (integer) | no | 1-based position on the page, as comment_list reports. |
-| `move` (array) | no | [x, y] in points from the top-left of the displayed page. |
-| `opacity` (number) | no |  |
-| `page` (integer) | no | With `index`, instead of `id`. |
-| `rect` (array) | no |  |
-| `width` (number) | no |  |
-
-## `pdf_comment_delete`
-
-Kafka PDF comment_delete. Operación PDF comment_delete.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `id` (string) | no | The comment's id (from comment_list). |
-| `index` (integer) | no | 1-based position on the page, as comment_list reports. |
-| `page` (integer) | no | With `index`, instead of `id`. |
-
-## `pdf_doc_protect`
-
-Kafka PDF doc_protect. Operación PDF doc_protect.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `accessibility` (boolean) | no | Allow screen readers to read the text (default true). |
-| `changes` (none \| pages \| fill-sign \| comment-fill-sign \| any-except-extract) | no | Default none. |
-| `compatibility` (aes-256 \| aes-128 \| rc4-128 \| rc4-40) | no | Default aes-256 (Acrobat X and later). |
-| `copy` (boolean) | no | Allow copying text and images (default false). |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `encrypt_metadata` (boolean) | no | Default true. |
-| `open_password` (string) | no |  |
-| `permissions_password` (string) | no |  |
-| `printing` (none \| low \| high) | no | Default high. |
-
-## `pdf_doc_unprotect`
-
-Kafka PDF doc_unprotect. Operación PDF doc_unprotect.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-
-## `pdf_page_replace`
-
-Kafka PDF page_replace. Operación PDF page_replace.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `from_pages` (array) | no | 1-based page numbers of the other file, in order (default: its first pages). |
-| `pages` (array) | yes | 1-based page numbers to replace. |
-| `path` (string) | yes | A file path (relative to --root when set). |
-
-## `pdf_page_duplicate`
-
-Kafka PDF page_duplicate. Operación PDF page_duplicate.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `pages` (array) | yes | 1-based page numbers to duplicate. |
-
-## `pdf_page_set_box`
-
-Kafka PDF page_set_box. Operación PDF page_set_box.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `box` (crop \| trim \| bleed \| art \| media) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `margins` (array) | no |  |
-| `pages` (array) | no | 1-based page numbers to change (default: all). |
-| `rect` (array) | no |  |
-
-## `pdf_doc_header_footer`
-
-Kafka PDF doc_header_footer. Operación PDF doc_header_footer.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `color` (string) | no | #RRGGBB or a colour name. |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `font_size` (number) | no |  |
-| `footer_center` (string) | no |  |
-| `footer_left` (string) | no |  |
-| `footer_right` (string) | no |  |
-| `header_center` (string) | no |  |
-| `header_left` (string) | no |  |
-| `header_right` (string) | no |  |
-| `margins` (array) | no | Top, bottom, left, right in points (default 36, 36, 72, 72). |
-| `pages` (array) | no | 1-based page numbers to mark (default: all). |
-| `replace` (boolean) | no |  |
-| `start_number` (integer) | no |  |
-
-## `pdf_doc_watermark`
-
-Kafka PDF doc_watermark. Operación PDF doc_watermark.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `behind` (boolean) | no |  |
-| `color` (string) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `file` (string) | no |  |
-| `file_page` (integer) | no |  |
-| `font_size` (number) | no |  |
-| `opacity` (number) | no |  |
-| `pages` (array) | no | 1-based page numbers to mark (default: all). |
-| `replace` (boolean) | no |  |
-| `rotation` (number) | no |  |
-| `scale` (number) | no |  |
-| `text` (string) | no |  |
-
-## `pdf_doc_background`
-
-Kafka PDF doc_background. Operación PDF doc_background.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `color` (string) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `file` (string) | no |  |
-| `file_page` (integer) | no |  |
-| `opacity` (number) | no |  |
-| `pages` (array) | no | 1-based page numbers to fill (default: all). |
-| `replace` (boolean) | no |  |
-| `scale` (number) | no |  |
-
-## `pdf_doc_remove_marks`
-
-Kafka PDF doc_remove_marks. Operación PDF doc_remove_marks.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `kind` (header_footer \| watermark \| background) | yes |  |
-
-## `pdf_doc_export_images`
-
-Kafka PDF doc_export_images. Operación PDF doc_export_images.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `dpi` (number) | no |  |
-| `folder` (string) | yes |  |
-| `format` (png \| jpeg \| tiff) | no |  |
-| `pages` (array) | no | 1-based page numbers to export (default: all). |
-| `quality` (integer) | no | JPEG quality (default 85). |
-
-## `pdf_accessibility_check`
-
-Kafka PDF accessibility_check. Operación PDF accessibility_check.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `all` (boolean) | no | Include rules that are off by default (colour contrast). |
-| `categories` (array) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `pages` (array) | no | 1-based page numbers for the page rules (default: all). |
-| `rules` (array) | no |  |
-
-## `pdf_accessibility_report`
-
-Kafka PDF accessibility_report. Operación PDF accessibility_report.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `all` (boolean) | no |  |
-| `categories` (array) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `pages` (array) | no | 1-based page numbers for the page rules (default: all). |
-| `path` (string) | yes |  |
-| `rules` (array) | no |  |
-
-## `pdf_accessibility_fix`
-
-Kafka PDF accessibility_fix. Operación PDF accessibility_fix.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `rule` (primary-language \| title \| tab-order) | yes |  |
-| `value` (string) | no |  |
-
-## `pdf_accessibility_figures`
-
-Kafka PDF accessibility_figures. Operación PDF accessibility_figures.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-
-## `pdf_accessibility_set_alt`
-
-Kafka PDF accessibility_set_alt. Operación PDF accessibility_set_alt.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `alt` (string) | no |  |
-| `decorative` (boolean) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `figure` (integer) | yes |  |
-
-## `pdf_form_merge_data`
-
-Kafka PDF form_merge_data. Operación PDF form_merge_data.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `path` (string) | yes |  |
-| `paths` (array) | yes |  |
-| `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
-
-## `pdf_js_run`
-
-Kafka PDF js_run. Operación PDF js_run.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `field` (string) | no | Run as this button's Mouse Up event. |
-| `script` (string) | yes |  |
-
-## `pdf_js_document_scripts`
-
-Kafka PDF js_document_scripts. Operación PDF js_document_scripts.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-
-## `pdf_js_set_document_script`
-
-Kafka PDF js_set_document_script. Operación PDF js_set_document_script.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `name` (string) | yes |  |
-| `script` (string) | no |  |
-
-## `pdf_form_set_script`
-
-Kafka PDF form_set_script. Operación PDF form_set_script.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `event` (keystroke \| format \| validate \| calculate \| mouse_up) | yes |  |
-| `field` (string) | yes |  |
-| `script` (string) | no |  |
-
-## `pdf_doc_export_office`
-
-Kafka PDF doc_export_office. Operación PDF doc_export_office.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `path` (string) | yes |  |
-
-## `pdf_pdfa_verify`
-
-Kafka PDF pdfa_verify. Operación PDF pdfa_verify.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `level` (2b \| 3b) | no | Default 2b. |
-
-## `pdf_pdfa_convert`
-
-Kafka PDF pdfa_convert. Operación PDF pdfa_convert.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `level` (2b \| 3b) | no |  |
-
-## `pdf_action_list`
-
-Kafka PDF action_list. Operación PDF action_list.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
-
-## `pdf_action_run`
-
-Kafka PDF action_run. Operación PDF action_run.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `action` (string) | no |  |
-| `folder` (string) | yes |  |
-| `paths` (array) | yes |  |
-| `steps` (array) | no |  |
-| `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
-
-## `pdf_doc_compare`
-
-Kafka PDF doc_compare. Operación PDF doc_compare.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `limit` (integer) | no | List at most this many changes (default 500). |
-| `other` (integer) | yes | The older document (from doc_open). |
-| `visual` (boolean) | no | Also compare how pages look (page n with page n): regions that differ visually. |
-
-## `pdf_doc_compare_report`
-
-Kafka PDF doc_compare_report. Operación PDF doc_compare_report.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `other` (integer) | yes |  |
-| `path` (string) | yes |  |
-
-## `pdf_doc_compare_mark`
-
-Kafka PDF doc_compare_mark. Operación PDF doc_compare_mark.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `other` (integer) | yes |  |
-
-## `pdf_form_detect_fields`
-
-Kafka PDF form_detect_fields. Operación PDF form_detect_fields.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `add` (boolean) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `pages` (array) | no | 1-based page numbers to look at (default: all). |
-
-## `pdf_form_actions`
-
-Kafka PDF form_actions. Operación PDF form_actions.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `field` (string) | yes |  |
-
-## `pdf_form_set_actions`
-
-Kafka PDF form_set_actions. Operación PDF form_set_actions.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `actions` (array) | yes |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `field` (string) | yes |  |
-
-## `pdf_js_enabled`
-
-Kafka PDF js_enabled. Operación PDF js_enabled.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `enabled` (boolean) | no |  |
-| `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
-
-## `pdf_ocr_recognize`
-
-Kafka PDF ocr_recognize. Operación PDF ocr_recognize.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `dpi` (number) | no | Resolution pages are read at (default 300; a scanned page is read at most at its own resolution). |
-| `language` (en) | no | Document language (default en). |
-| `pages` (array) | no | 1-based page numbers to recognise (default: all). |
-| `skip_text_pages` (boolean) | no | Leave pages that already contain text alone (default true). |
-
-## `pdf_ocr_recognize_files`
-
-Kafka PDF ocr_recognize_files. Operación PDF ocr_recognize_files.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `dpi` (number) | no |  |
-| `folder` (string) | yes |  |
-| `language` (en) | no |  |
-| `paths` (array) | yes |  |
-| `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
-
-## `pdf_ocr_status`
-
-Kafka PDF ocr_status. Operación PDF ocr_status.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
-
-## `pdf_doc_export_all_images`
-
-Kafka PDF doc_export_all_images. Operación PDF doc_export_all_images.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `folder` (string) | yes |  |
-| `min_size` (integer) | no | Skip images smaller than this many pixels on their shorter side (default 0). |
-| `pages` (array) | no | 1-based page numbers whose images to export (default: all). |
-
-## `pdf_doc_export_text`
-
-Kafka PDF doc_export_text. Operación PDF doc_export_text.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `pages` (array) | no | 1-based page numbers to export (default: all). |
-| `path` (string) | yes |  |
-
-## `pdf_fill_sign_add`
-
-Kafka PDF fill_sign_add. Operación PDF fill_sign_add.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `at` (array) | yes | [x, y] in points from the top-left of the displayed page. |
-| `author` (string) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `page` (integer) | yes |  |
-| `text` (string) | no |  |
-| `type` (text \| check \| cross \| dot \| line \| date \| signature \| initials) | yes |  |
-
-## `pdf_doc_create`
-
-Kafka PDF doc_create. Operación PDF doc_create.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `from` (blank \| images \| text) | yes |  |
-| `height` (number) | no |  |
-| `name` (string) | no | Name for the new document (default derived from the source). |
-| `pages` (integer) | no |  |
-| `path` (string) | no |  |
-| `paths` (array) | no |  |
-| `text` (string) | no |  |
-| `width` (number) | no |  |
-| `doc` (string) | no | Optional Kafka document id (d_…) or prior PDF artifact id (pc_…). |
-
-## `pdf_doc_reduce`
-
-Kafka PDF doc_reduce. Operación PDF doc_reduce.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `path` (string) | yes |  |
-
-## `pdf_doc_initial_view`
-
-Kafka PDF doc_initial_view. Operación PDF doc_initial_view.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `binding` (left \| right) | no |  |
-| `center_window` (boolean) | no |  |
-| `display_title` (boolean) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `fit_window` (boolean) | no |  |
-| `full_screen` (boolean) | no |  |
-| `hide_menubar` (boolean) | no |  |
-| `hide_toolbar` (boolean) | no |  |
-| `hide_window_ui` (boolean) | no |  |
-| `language` (string) | no |  |
-| `layout` (default \| single \| continuous \| two_up \| two_up_continuous \| two_up_cover \| two_up_continuous_cover) | no |  |
-| `magnification` () | no |  |
-| `navigation` (page \| bookmarks \| pages \| attachments \| layers) | no |  |
-| `page` (integer) | no |  |
-
-## `pdf_doc_audit_space`
-
-Kafka PDF doc_audit_space. Operación PDF doc_audit_space.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-
-## `pdf_text_lines`
-
-Kafka PDF text_lines. Operación PDF text_lines.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `page` (integer) | yes |  |
-
-## `pdf_page_images`
-
-Kafka PDF page_images. Operación PDF page_images.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `page` (integer) | yes |  |
-
-## `pdf_image_edit`
-
-Kafka PDF image_edit. Operación PDF image_edit.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `action` (move \| rotate \| flip_horizontal \| flip_vertical \| replace \| delete) | yes |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `image` (integer) | yes |  |
-| `page` (integer) | yes |  |
-| `path` (string) | no |  |
-| `quarters` (integer) | no |  |
-| `rect` (array) | no |  |
-
-## `pdf_image_save`
-
-Kafka PDF image_save. Operación PDF image_save.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `image` (integer) | yes |  |
-| `page` (integer) | yes |  |
-| `path` (string) | yes |  |
-
-## `pdf_text_paragraphs`
-
-Kafka PDF text_paragraphs. Operación PDF text_paragraphs.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `page` (integer) | yes |  |
-
-## `pdf_text_edit`
-
-Kafka PDF text_edit. Operación PDF text_edit.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `align` (left \| center \| right \| justify) | no |  |
-| `bold` (boolean) | no |  |
-| `char_spacing` (number) | no | Points. |
-| `color` (string) | no | #rrggbb |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `dx` (number) | no | Paragraph only: move right by this many points (negative: left). |
-| `dy` (number) | no | Paragraph only: move up by this many points (negative: down). |
-| `font` (helvetica \| times \| courier) | no |  |
-| `italic` (boolean) | no |  |
-| `line` (integer) | no |  |
-| `line_spacing` (number) | no | Multiple of the font size (1.2 is ordinary). |
-| `page` (integer) | yes |  |
-| `paragraph` (integer) | no |  |
-| `scale` (number) | no | Horizontal scale in percent. |
-| `size` (number) | no |  |
-| `text` (string) | no |  |
-| `underline` (boolean) | no |  |
-| `width` (number) | no | Paragraph only: rewrap to this width in points (dragging the box's edge). |
-
-## `pdf_doc_revisions`
-
-Kafka PDF doc_revisions. Operación PDF doc_revisions.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-
-## `pdf_doc_open_revision`
-
-Kafka PDF doc_open_revision. Operación PDF doc_open_revision.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `revision` (integer) | yes |  |
-
-## `pdf_doc_optimize`
-
-Kafka PDF doc_optimize. Operación PDF doc_optimize.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `color` (object) | no |  |
-| `discard` (array) | no |  |
-| `discard_alternate_images` (boolean) | no |  |
-| `discard_print_settings` (boolean) | no |  |
-| `discard_tags` (boolean) | no |  |
-| `discard_thumbnails` (boolean) | no |  |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `flate_unencoded` (boolean) | no |  |
-| `gray` (object) | no |  |
-| `path` (string) | yes |  |
-| `remove_invalid_links` (boolean) | no |  |
-| `remove_unreferenced_dests` (boolean) | no |  |
-
-## `pdf_doc_flatten`
-
-Kafka PDF doc_flatten. Operación PDF doc_flatten.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: destructiveHint.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `comments` (boolean) | no | Default true. |
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-| `fields` (boolean) | no | Default true. |
-
-## `pdf_edit_undo`
-
-Kafka PDF edit_undo. Operación PDF edit_undo.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-
-## `pdf_edit_redo`
-
-Kafka PDF edit_redo. Operación PDF edit_redo.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-
-## `pdf_command_list`
-
-Kafka PDF command_list. Operación PDF command_list.
-
-Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.
-Sinónimos: PDF editable, taller de PDF
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | no | Kafka document id (d_…) or a prior PDF artifact id (pc_…). |
-
-## `pdf_workflow`
-
-Edit a filed PDF in one saved workflow. Editar párrafos y páginas de un PDF.
-
-Use an existing Kafka PDF id (d_…) or revision (pc_…). actions is an ordered list of {tool, arguments}. The source is copied, edits are saved as a new PDF, and an artifact receipt links it to the document. Original files are preserved.
-Sinónimos: editar texto de un PDF, cambiar párrafo, insertar páginas, girar páginas, componer documento
-
-Annotations: none.
-
-Undo: no.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | yes |  |
-| `actions` (array) | yes |  |
-| `confirm` (boolean) | no | Required for destructive actions. |
-
-## `pdf_engine_status`
-
-Owned PDF engine and live operation discovery. Motor PDF incorporado y operaciones.
-
-Kafka builds and runs its own PDF worker from incorporated source. Historical CLI paths are preserved as data and ignored for execution.
-Sinónimos: motor PDF editable local
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `discover` (boolean) | no |  |
-
-## `pdf_artifacts`
-
-List PDF revisions and receipt hashes linked to a Kafka document. Ver revisiones PDF.
-
-Pass doc=d_… or pc_…; omit doc to list the 100 newest receipts.
-Sinónimos: revisiones de PDF, recibos de edición
-
-Annotations: readOnlyHint, idempotentHint.
-
-| Argument | Required | Description |
-|---|---|---|
-| `doc` (string) | no |  |
-
-## `pdf_catalog`
-
-Inspect all 123 owned PDF operation schemas. Consultar catálogo del motor PDF.
-
-Returns the JSON schemas used by API, UI and MCP dispatch. The historical printcraft_* names remain aliases.
-Sinónimos: descubrir herramientas PDF, schemas PDF
-
-Annotations: readOnlyHint, idempotentHint.
 
 ## REST routes for the UI
 

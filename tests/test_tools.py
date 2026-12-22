@@ -1049,9 +1049,9 @@ def test_the_workshop_tools_are_in_the_catalogue_and_documented():
               "pdf_from_office", "pdf_to_images", "images_compress", "pdf_to_markdown", "pdf_tables"}
     names = {t.name for t in TOOLS}
     assert wanted <= names
-    controls = {"printcraft_workflow", "printcraft_status", "printcraft_artifacts", "printcraft_catalog"}
-    expected = {"printcraft_" + row["name"] for row in load_manifest()["tools"]}
-    assert {name for name in names if name.startswith("printcraft_")} == expected | controls
+    controls = {"pdf_workflow", "pdf_engine_status", "pdf_artifacts", "pdf_catalog"}
+    assert {"pdf_" + row["name"] for row in load_manifest()["tools"]} | controls <= names
+    assert not [name for name in names if name.startswith("printcraft_")]      # listed once; the earlier names only answer
     api = (Path(__file__).resolve().parent.parent / "docs" / "API.md").read_text(encoding="utf-8")
     documented = re.findall(r"^## `([^`]+)`\s*$", api, re.MULTILINE)
     assert sorted(documented) == sorted(names)

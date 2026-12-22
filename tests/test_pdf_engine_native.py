@@ -16,7 +16,8 @@ def test_all_own_names_and_historical_aliases_share_schemas(svc):
         own = TOOLS_BY_NAME["pdf_" + name]
         old = TOOLS_BY_NAME["printcraft_" + name]
         assert own.input_model == old.input_model
-        assert own.annotations == old.annotations
+        assert own.annotations == old.annotations and own.description == old.description
+        assert "Operación PDF" not in own.description
     own_catalog = call_tool(svc, "pdf_catalog", {})
     assert own_catalog["engine"] == "Kafka PDF" and own_catalog["count"] == len(manifest)
     assert sorted(row["name"] for row in own_catalog["tools"]) == sorted("pdf_" + row["name"] for row in manifest)

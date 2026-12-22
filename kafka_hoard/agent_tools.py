@@ -34,6 +34,7 @@ from .store import HIT_CLOSE, HIT_OPEN
 from .hoard_link.text import fold
 from .hoard_link.dates import parse_iso
 from .workshop import redact
+from .workshop.pdf_words import also_called
 from .workshop.printcraft import PrintCraft, printcraft_catalog_rows
 from pathlib import Path
 from urllib.parse import urlencode
@@ -2063,26 +2064,26 @@ _PRINTCRAFT_UTILS = [
          {"type": "object", "properties": {"doc": {"type": "string"}}, "additionalProperties": False},
          _ann(True), _run_printcraft_artifacts),
     Tool("printcraft_catalog", _d("Inspect all 123 owned PDF operation schemas. Consultar catálogo del motor PDF.",
-         "Returns the JSON schemas used by API, UI and MCP dispatch. The historical printcraft_* names remain aliases.", "descubrir herramientas PDF, schemas PDF"),
+         "The JSON schema of each operation, as the app, its API and its agents use them.", "descubrir herramientas PDF, schemas PDF"),
          {"type": "object", "properties": {}, "additionalProperties": False}, _ann(True), _run_printcraft_catalog, capped=False),
 ]
 for _row in printcraft_catalog_rows():
     _native_name = _row["native_name"]
     TOOLS.append(Tool(_row["name"], _d(_row["description"].split("\n", 1)[0],
-        "Owned Kafka PDF operation. Pass doc as a Kafka document id (d_…) or a prior revision (pc_…). Saved PDFs are new workshop outputs with receipts. Existing text editing may not preserve every font or script; verify the exported PDF.",
-        "PDF editable, taller de PDF"), _row["input_schema"],
+        "doc is a Kafka document id (d_…) or an earlier revision (pc_…). A change is saved as a new PDF with its receipt; the original stays.",
+        also_called(_native_name)), _row["input_schema"],
         _ann(bool(_row["read_only"]), destructive=_native_name in {"doc_delete", "redact_apply", "doc_flatten"}, idempotent=bool(_row["read_only"])),
         lambda svc, args, native=_native_name: _run_printcraft(svc, args, native), timeout_s=180))
 TOOLS.extend(_PRINTCRAFT_UTILS)
 TOOLS.extend(law_tools.TOOLS)
 TOOLS.extend(letter_tools.TOOLS)
 
-# Own operation names share the same handlers and schemas with historical aliases.
-for _tool in list(TOOLS):
-    if _tool.name.startswith("printcraft_"):
-        _alias = "pdf_engine_status" if _tool.name == "printcraft_status" else _tool.name.replace("printcraft_", "pdf_", 1)
-        TOOLS.append(dataclasses.replace(_tool, name=_alias,
-                     run=_run_pdf_catalog if _alias == "pdf_catalog" else _tool.run))
+# Every PDF operation is listed once, as ``pdf_…``. Its earlier name (``printcraft_…``) still answers whoever kept it, unlisted.
+EARLIER_NAMES = {t.name: "pdf_engine_status" if t.name == "printcraft_status" else t.name.replace("printcraft_", "pdf_", 1)
+                 for t in TOOLS if t.name.startswith("printcraft_")}
+_earlier = [t for t in TOOLS if t.name in EARLIER_NAMES]
+TOOLS = [t if t.name not in EARLIER_NAMES else dataclasses.replace(t, name=EARLIER_NAMES[t.name], run=_run_pdf_catalog if t.name == "printcraft_catalog" else t.run)
+         for t in TOOLS]
 
 
 def _track_with_ctx(fn):
@@ -2108,8 +2109,8 @@ def _accountable(tool: Tool) -> Tool:
 
 
 TOOLS = [_accountable(t) for t in TOOLS]
-TOOLS_BY_NAME = {t.name: t for t in TOOLS}
-assert len(TOOLS_BY_NAME) == len(TOOLS)
+TOOLS_BY_NAME = {t.name: t for t in [*TOOLS, *map(_accountable, _earlier)]}
+assert len(TOOLS_BY_NAME) == len(TOOLS) + len(_earlier)
 
 
 def tool_catalog() -> list[dict]:
