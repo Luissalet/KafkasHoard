@@ -73,6 +73,7 @@ TYPES: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "link": ("Enlace", "Link", ("url",)),
     "code": ("Código", "Code", ("text", "zip", "json")),
     "design": ("Diseño", "Design", ("html", "json", "svg", "png", "zip")),
+    "miniapp": ("Miniapp", "Mini app", ("html",)),
     "style": ("Estilo", "Style", ("json", "css")),
     "character": ("Personaje", "Character", ("json",)),
     "place": ("Lugar", "Place", ("geojson", "json", "gpx", "kml")),
@@ -654,7 +655,8 @@ def image(source: Any, alt: str = "", *, width: Optional[int] = None, height: Op
 
 def gallery(images: Iterable[Any], *, total: Optional[int] = None) -> dict[str, Any]:
     rows = [i if isinstance(i, dict) else image(i) for i in images if i]
-    return {"as": "gallery", "images": [{k: v for k, v in r.items() if k != "as"} for r in rows[:MAX_IMAGES]], "total": total if total is not None else len(rows)}
+    rows = [{k: v for k, v in r.items() if k != "as"} for r in rows]
+    return {"as": "gallery", "images": rows[:MAX_IMAGES], "total": total if total is not None else len(rows), **_rest("images", rows, MAX_IMAGES)}
 
 
 def text(value: Any, *, format: str = "plain") -> dict[str, Any]:
@@ -952,7 +954,10 @@ def light_stl(path: str, max_bytes: int = 6_000_000) -> str:
         target = os.path.join(folder, name)
         with open(target + ".part", "wb") as fh:
             fh.write(b"light copy".ljust(80, b" ") + struct.pack("<I", len(out)) + out.tobytes())
-        os.replace(target + ".part", target)
+        try:
+            os.replace(target + ".part", target)
+        except PermissionError:                 # Windows: somebody is reading the same copy, made by another process
+            os.remove(target + ".part")
         return target
     got = _once("light", path, work)
     return got if got and os.path.isfile(got) else path
