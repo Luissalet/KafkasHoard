@@ -8,6 +8,7 @@ import { ConfirmDialog, Icon, ICONS } from "./components/ui.jsx";
 import Plazos from "./pages/Plazos.jsx";
 import Documentos from "./pages/Documentos.jsx";
 import Expedientes from "./pages/Expedientes.jsx";
+import Escritos from "./pages/Escritos.jsx";
 import Revision from "./pages/Revision.jsx";
 import { DeadlineDetail, SeriesDetail } from "./pages/FamilyDetails.jsx";
 import Taller from "./pages/Taller.jsx";
@@ -20,6 +21,7 @@ const PAGES = [
   { path: "", key: "nav_deadlines", icon: ICONS.clock, component: Plazos, badge: "overdue" },
   { path: "documentos", key: "nav_documents", icon: ICONS.doc, component: Documentos },
   { path: "expedientes", key: "nav_dossiers", icon: ICONS.box, component: Expedientes },
+  { path: "escritos", key: "nav_letters", icon: ICONS.pencil, component: Escritos },
   { path: "revision", key: "nav_review", icon: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4", component: Revision, badge: "review" },
   { path: "taller", key: "nav_workshop", icon: ICONS.tools, component: Taller },
   { path: "leyes", key: "nav_law", icon: "M12 3v18M5 7h14M7 7l-3 7a3 3 0 006 0zM17 7l-3 7a3 3 0 006 0zM8 21h8", component: Leyes },

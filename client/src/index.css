@@ -178,3 +178,23 @@ main { overflow-x: clip; }
 .wrap-anywhere { overflow-wrap: anywhere; }
 [data-hoard-arrived] { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 .family-related { min-width: 0; margin-bottom: 72px; scroll-margin-top: 114px; }
+
+/* ---- Escritos (letters on paper) ---- */
+.lt-cols { display: grid; gap: 24px; align-items: start; }
+@media (min-width: 1080px) { .lt-cols { grid-template-columns: minmax(0, 1fr) 320px; } }
+.lt-sheet { min-width: 0; max-width: 780px; width: 100%; min-height: 900px; padding: 56px 64px; background: #fbf8f1; color: #26221b; border-radius: 3px; box-shadow: 0 2px 14px rgba(0, 0, 0, .35); font: 400 15px/24px Georgia, "Times New Roman", serif; }
+@media (max-width: 767px) { .lt-sheet { min-height: 0; padding: 26px 20px; } }
+.lt-sheet p > span { display: block; }
+.lt-sheet mark { background: #f3d48a; color: inherit; border-radius: 0; padding: 0; }
+.lt-gap { margin-top: 26px; }
+.lt-subject { display: flex; gap: 6px; font-weight: 600; }
+.lt-subject > .lt-grow { flex: 1; }
+.lt-body { margin-top: 18px; }
+.lt-sign { margin-top: 70px; }
+.lt-small { font-size: 13.5px; line-height: 21px; }
+.lt-grow { display: grid; min-width: 0; }
+.lt-grow > * { grid-area: 1 / 1; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; padding: 0; margin: 0; min-width: 0; }
+.lt-grow > span, .lt-grow > span mark { color: transparent; }
+.lt-grow > textarea { display: block; width: 100%; height: 100%; resize: none; overflow: hidden; border: 0; border-radius: 2px; background: transparent; color: inherit; }
+.lt-grow > textarea:focus-visible { outline: 2px solid var(--hoard-accent); outline-offset: 4px; }
+table.grid { display: table; width: 100%; }

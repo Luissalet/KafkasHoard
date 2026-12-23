@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { DeadlineCard } from "../components/cards.jsx";
 import { ArrivalNotice, FamilyAddress, ItemError, useArrival } from "../components/FamilyArrival.jsx";
+import LetterOffer from "../components/LetterOffer.jsx";
 import { Section, useLoad } from "../components/ui.jsx";
 import { dayLabel, money } from "../format.js";
 
@@ -70,6 +71,7 @@ export function DeadlineDetail({ param, query }) {
       </header>
       <ArrivalNotice active={arrived} title={deadline.title} />
       <DeadlineCard d={deadline} onChanged={reload} />
+      {deadline.doc_id && <LetterOffer doc={deadline.doc_id} deadline={deadline.id} />}
     </div>
   );
 }

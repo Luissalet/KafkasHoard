@@ -7,6 +7,7 @@ import { AddDeadline, DeadlineCard, DocRow } from "../components/cards.jsx";
 import FamilyLinks, { localLink } from "../components/FamilyLinks.jsx";
 import { ArrivalNotice, FamilyAddress, ItemError, useArrival } from "../components/FamilyArrival.jsx";
 import { SeriesBlock } from "./FamilyDetails.jsx";
+import LetterOffer from "../components/LetterOffer.jsx";
 import FamilyRelated from "../components/FamilyRelated.jsx";
 import { Busy, Chip, ErrorBox, Field, Icon, ICONS, KindChip, Rel, Section, useBusy, useLoad } from "../components/ui.jsx";
 import { fileSize, money } from "../format.js";
@@ -320,6 +321,7 @@ export default function Detalle({ id, query }) {
               </div>
             )}
           </Section>
+          <LetterOffer doc={doc.id} />
           <LedgerLink doc={doc} onChanged={refresh} />
           <LegalBasis doc={doc} />
           <Fields doc={doc} onSaved={refresh} locate={locate} amountFact={facts.find((f) => f.field === "amount" && f.page && f.evidence)} />
