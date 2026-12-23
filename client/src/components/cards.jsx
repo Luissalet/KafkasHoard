@@ -40,7 +40,7 @@ export function DeadlineCard({ d, onChanged, showDoc = true, compact = false }) 
     remove();
   };
   return (
-    <article className={`panel space-y-2 ${late ? "card-late" : ""}`} aria-label={d.title} tabIndex={compact ? undefined : -1} onKeyDown={onKeyDown}>
+    <article data-hoard-thing={`hoard://kafka/deadline/${d.id}`} data-hoard-type="deadline" data-hoard-title={d.title} className={`panel space-y-2 ${late ? "card-late" : ""}`} aria-label={d.title} tabIndex={compact ? undefined : -1} onKeyDown={onKeyDown}>
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
         <div className="min-w-0 flex-1 basis-60">
           <FamilyLinks lang={lang} key={d.title} className="font-semibold wrap-anywhere">{d.title}</FamilyLinks>
@@ -216,7 +216,7 @@ export function AddDeadline({ docId, onClose, onSaved }) {
 export function DocRow({ d, snippet }) {
   const { t, lang } = useApp();
   return (
-    <a onClick={() => rememberMatch(d.id, snippet)} href={`#/documentos/${d.id}${snippet?.page ? `?p=${snippet.page}` : ""}`} className="panel panel-tight flex flex-wrap items-center gap-x-3 gap-y-1 no-underline" style={{ color: "inherit" }}>
+    <a data-hoard-thing={`hoard://kafka/document/${d.id}`} data-hoard-type="document" data-hoard-title={d.title} onClick={() => rememberMatch(d.id, snippet)} href={`#/documentos/${d.id}${snippet?.page ? `?p=${snippet.page}` : ""}`} className="panel panel-tight flex flex-wrap items-center gap-x-3 gap-y-1 no-underline" style={{ color: "inherit" }}>
       <div className="min-w-0 flex-1 basis-60">
         <div className="trunc font-semibold">{d.title}</div>
         <div className="help flex flex-wrap items-center gap-x-2">

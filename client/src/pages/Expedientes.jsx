@@ -131,7 +131,7 @@ function Detail({ id, query }) {
       <ErrorBox error={error} />
       {d && (
         <>
-          <header ref={target} tabIndex={-1} className="space-y-1">
+          <header ref={target} tabIndex={-1} className="space-y-1" data-hoard-thing={`hoard://kafka/dossier/${id}`} data-hoard-title={d.question} data-hoard-drag="off">
             <FamilyLinks as="h1" lang={lang} key={d.question} className="wrap-anywhere">{d.question}</FamilyLinks>
             <div className="flex flex-wrap items-center gap-2">
               <Chip className={STATE_CLASS[st.state]}>{t(`dos_state_${st.state}`)}</Chip>
@@ -236,7 +236,7 @@ function List() {
         {items.length === 0 ? <Empty>{t("dos_empty")}</Empty> : (
           <div className="space-y-2">
             {items.map((s) => (
-              <a key={s.id} href={`#/expedientes/${s.id}`} className="panel panel-tight flex flex-wrap items-center gap-2" style={{ textDecoration: "none", color: "inherit" }}>
+              <a key={s.id} href={`#/expedientes/${s.id}`} data-hoard-thing={`hoard://kafka/dossier/${s.id}`} data-hoard-title={s.question} className="panel panel-tight flex flex-wrap items-center gap-2" style={{ textDecoration: "none", color: "inherit" }}>
                 <span className="min-w-0 flex-1" style={{ overflowWrap: "anywhere" }}>{s.question}</span>
                 <Chip className={STATE_CLASS[s.state]}>{t(`dos_state_${s.state}`)}</Chip>
                 <span className="help">{t("dos_sources_n", { n: s.sources.length })}</span>

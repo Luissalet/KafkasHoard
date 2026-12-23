@@ -31,7 +31,7 @@ function LetterList() {
           <table className="grid">
             <thead><tr><th>{t("lt_subject")}</th><th>{t("lt_to")}</th><th>{t("state")}</th><th>{t("lt_until")}</th></tr></thead>
             <tbody>{rows.map((r) => (
-              <tr key={r.id}>
+              <tr key={r.id} data-hoard-thing={`hoard://kafka/letter/${r.id}`} data-hoard-type="document" data-hoard-title={r.subject}>
                 <td className="wrap-anywhere"><a href={`#/escritos/${r.id}`}>{r.subject}</a></td>
                 <td className="wrap-anywhere">{r.to_name || "—"}</td>
                 <td className="whitespace-nowrap"><StateChip x={r} /></td>
@@ -181,7 +181,7 @@ function Letter({ id }) {
   return (
     <div className="space-y-5">
       <a href="#/escritos" className="btn btn-sm">{t("nav_letters")}</a>
-      <header className="flex flex-wrap items-center gap-3">
+      <header className="flex flex-wrap items-center gap-3" data-hoard-thing={`hoard://kafka/letter/${x.id}`} data-hoard-type="document" data-hoard-title={x.subject}>
         <h1 className="min-w-0 wrap-anywhere">{form.subject || x.kind_label}</h1>
         <StateChip x={{ ...x, missing: sent ? [] : gaps }} />
         <span className="help" aria-live="polite">{typing ? t("lt_saving") : t("lt_saved_at", { when: rel(x.updated_ts, lang) })}</span>

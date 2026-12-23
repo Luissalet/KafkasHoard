@@ -44,7 +44,7 @@ export function SeriesDetail({ param, query }) {
   return (
     <div className="space-y-5">
       <a href="#/documentos" className="btn btn-sm">{t("nav_documents")}</a>
-      <header ref={target} tabIndex={-1} className="flex flex-wrap items-center gap-3">
+      <header ref={target} tabIndex={-1} className="flex flex-wrap items-center gap-3" data-hoard-thing={`hoard://kafka/series/${param}`} data-hoard-title={series.label || t("series_title")} data-hoard-drag="off">
         <h1 className="min-w-0 wrap-anywhere">{series.label || t("series_title")}</h1>
         <FamilyAddress kind="series" id={param} />
       </header>
@@ -65,7 +65,7 @@ export function DeadlineDetail({ param, query }) {
   return (
     <div className="space-y-5">
       <a href="#/" className="btn btn-sm">{t("nav_deadlines")}</a>
-      <header ref={target} tabIndex={-1} className="flex flex-wrap items-center gap-3">
+      <header ref={target} tabIndex={-1} className="flex flex-wrap items-center gap-3" data-hoard-thing={`hoard://kafka/deadline/${param}`} data-hoard-type="deadline" data-hoard-title={deadline.title} data-hoard-drag="off">
         <h1 className="min-w-0 wrap-anywhere">{deadline.title}</h1>
         <FamilyAddress kind="deadline" id={param} />
       </header>

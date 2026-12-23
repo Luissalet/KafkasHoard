@@ -285,7 +285,7 @@ export default function Detalle({ id, query }) {
         <Chip>{t(`src_${doc.source}`)}</Chip>
         <span className="help">{doc.file_name} {doc.size ? `· ${fileSize(doc.size)}` : ""} · <Rel ts={doc.created_ts} /></span>
       </div>
-      <header ref={target} tabIndex={-1}>
+      <header ref={target} tabIndex={-1} data-hoard-thing={`hoard://kafka/document/${id}`} data-hoard-type="document" data-hoard-title={doc.title} data-hoard-drag="off">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="min-w-0 wrap-anywhere">{doc.title}</h1>
           <FamilyAddress kind="document" id={id} />
