@@ -281,6 +281,8 @@ const D = {
   unarchive: ["Sacar del archivo", "Unarchive"],
   delete_doc: ["Borrar documento", "Delete document"],
   delete_doc_msg: ["Se borrarán «{title}», sus plazos y el fichero guardado.", "“{title}”, its deadlines and the stored file will be deleted."],
+  delete_docs_msg: ["Se borrarán {n} documentos, sus plazos y los ficheros guardados.", "{n} documents, their deadlines and the stored files will be deleted."],
+  undone: ["Cambio deshecho.", "Change undone."],
 
   // review
   review_intro: ["Documentos de los que Kafka no está seguro y correos dudosos. Tú decides.", "Documents Kafka is unsure about and doubtful mails. You decide."],

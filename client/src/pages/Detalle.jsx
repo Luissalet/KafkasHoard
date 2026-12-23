@@ -242,7 +242,7 @@ function LegalBasis({ doc }) {
 }
 
 export default function Detalle({ id, query }) {
-  const { t, lang, notify, confirm, changed, version } = useApp();
+  const { t, lang, notify, confirm, changed, version, done } = useApp();
   const [busy, run] = useBusy();
   const [adding, setAdding] = useState(false);
   const [evidence, setEvidence] = useState(null);
@@ -268,7 +268,7 @@ export default function Detalle({ id, query }) {
     if (!ok) return;
     run("rm", async () => { await api.call("doc_delete", { doc: id, confirm: true }); notify(t("deleted")); changed(); window.location.hash = "#/documentos"; });
   };
-  const setState = (state) => run("st", async () => { await api.call("doc_update", { doc: id, state }); notify(t("saved")); await refresh(); });
+  const setState = (state) => run("st", async () => { const was = doc.state; await api.call("doc_update", { doc: id, state }); done(() => api.call("doc_update", { doc: id, state: was })); notify(t("saved")); await refresh(); });
   const isPrivate = doc.state === "archived" || (doc.tags || []).some((tag) => /^(private|privad[oa])$/i.test(tag.trim()));
   const arrivalLabel = initialPage ? `${doc.title} · ${t("family_page", { n: Math.min(initialPage, Math.max(1, doc.pages || data.pages?.length || 1)) })}` : doc.title;
   const locate = (f) => setEvidence({ id: doc.id, initial: initialPage, page: f.page, text: f.evidence.replace(/…$/, "") });

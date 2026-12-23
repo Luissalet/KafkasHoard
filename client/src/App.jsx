@@ -126,6 +126,29 @@ export default function App() {
 
   const notify = useCallback((message, kind = "ok") => setToast({ message, kind, id: Math.random() }), []);
   const toastError = useCallback((error) => setToast({ message: errorText(error), kind: "error", id: Math.random() }), []);
+  // Ctrl+Z takes back the last change of state made in this window: a deadline closed, dismissed or moved, a paper archived.
+  const undoStack = useRef([]);
+  const done = useCallback((undo) => { undoStack.current = [...undoStack.current.slice(-19), undo]; }, []);
+  useEffect(() => {
+    let running = false;
+    const onKey = async (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "z" || e.defaultPrevented) return;
+      if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable=true], .modal")) return;
+      const last = undoStack.current[undoStack.current.length - 1];
+      if (!last || running) return;
+      e.preventDefault();
+      running = true;
+      try {
+        await last();
+        undoStack.current = undoStack.current.filter((x) => x !== last);
+        changed();
+        setToast({ message: t("undone"), kind: "ok", id: Math.random() });
+      } catch (error) { toastError(error); } finally { running = false; }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [t, changed, toastError]);
+
   const confirm = useCallback((request) => new Promise((resolve) => {
     confirmResolve.current = resolve;
     setConfirmReq(request);
@@ -194,8 +217,8 @@ export default function App() {
   }, [upload]);
 
   const value = useMemo(() => ({
-    t, lang, setLang: changeLang, health, dash, dashError, refreshDash, changed, version, notify, toastError, confirm, upload, uploading, route,
-  }), [t, lang, changeLang, health, dash, dashError, refreshDash, changed, version, notify, toastError, confirm, upload, uploading, route]);
+    t, lang, setLang: changeLang, health, dash, dashError, refreshDash, changed, version, notify, toastError, confirm, done, upload, uploading, route,
+  }), [t, lang, changeLang, health, dash, dashError, refreshDash, changed, version, notify, toastError, confirm, done, upload, uploading, route]);
 
   const pagePath = route.page === "series" ? "documentos" : route.page;
   const page = PAGES.find((p) => p.path === pagePath) || PAGES[0];

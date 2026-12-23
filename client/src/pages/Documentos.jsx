@@ -44,7 +44,7 @@ function documentSearchHref({ q, kind, year, state }) {
 }
 
 function List({ query }) {
-  const { t, lang, version } = useApp();
+  const { t, lang, version, confirm, notify, changed, toastError } = useApp();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selected, setSelected] = useState(storedSelection);
   useEffect(() => {
@@ -58,10 +58,24 @@ function List({ query }) {
   const toggle = (doc) => setSelected((previous) => previous.some((item) => item.id === doc.id)
     ? previous.filter((item) => item.id !== doc.id)
     : [...previous, { id: doc.id, title: doc.title }]);
+  // Delete on a row removes that paper; on a ticked row, all the ticked ones. Always asks first.
+  const removeKey = async (event, doc, checked) => {
+    if (event.key !== "Delete" || event.ctrlKey || event.metaKey || event.altKey) return;
+    event.preventDefault();
+    const docs = checked && selected.length > 1 ? selected : [doc];
+    const ok = await confirm({ title: t("delete_doc"), message: docs.length === 1 ? t("delete_doc_msg", { title: doc.title }) : t("delete_docs_msg", { n: docs.length }) });
+    if (!ok) return;
+    try {
+      for (const item of docs) await api.call("doc_delete", { doc: item.id, confirm: true });
+      setSelected((previous) => previous.filter((item) => !docs.some((gone) => gone.id === item.id)));
+      notify(t("deleted"));
+    } catch (error) { toastError(error); }
+    changed();
+  };
   const row = (doc, snippet, key = doc.id) => {
     const checked = selected.some((item) => item.id === doc.id);
     return (
-      <div key={key} className="grid grid-cols-[auto_minmax(0,1fr)] items-stretch">
+      <div key={key} className="grid grid-cols-[auto_minmax(0,1fr)] items-stretch" onKeyDown={(event) => removeKey(event, doc, checked)}>
         <label className="flex min-w-11 cursor-pointer items-center justify-center">
           <input type="checkbox" aria-label={`${t("dos_pick")} · ${doc.title}`} checked={checked}
             disabled={!checked && selected.length >= 12} onChange={() => toggle(doc)} />

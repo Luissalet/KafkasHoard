@@ -77,7 +77,7 @@ Es una app de la familia Hoard. Se ejecuta en local, guarda sus datos en `data/`
 En español o en inglés, oscuro o claro.
 
 - **Plazos**. Vencidos, esta semana, próximos 30 días y más adelante. Puedes marcar un plazo como hecho, posponerlo, editarlo, descartarlo o añadirlo a mano. También se muestran las novedades desde la última visita.
-- **Documentos**. Archivo mediante arrastrar y soltar, filtros por tipo, año y estado, y búsqueda de texto completo con fragmentos.
+- **Documentos**. Archivo mediante arrastrar y soltar, filtros por tipo, año y estado, y búsqueda de texto completo con fragmentos. Suprimir sobre una fila (o sobre las marcadas) la borra tras preguntar; en la tarjeta de un plazo hace lo que su botón de papelera, y Ctrl+Z deshace el último cambio de estado de un plazo o de un documento.
 - **Detalle**. Vista previa de la página, datos extraídos con evidencia, plazos con «¿Por qué esta fecha?», series e historial de precios, movimiento enlazado del libro de cuentas y acceso al taller para un PDF archivado.
 - **Revisión**. Documentos y correos de los que las reglas no estaban seguras.
 - **Taller**. Las operaciones del taller, cada una con zona de arrastre, opciones y tarjeta de resultado; más la tarjeta de la carpeta de la renta.

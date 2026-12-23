@@ -13,7 +13,7 @@ const sourceName = (id) => SOURCE_NAMES[id] || id;
 
 // One deadline: what, when, how urgent, why that date, and the actions that close it.
 export function DeadlineCard({ d, onChanged, showDoc = true, compact = false }) {
-  const { t, lang, notify, confirm, changed } = useApp();
+  const { t, lang, notify, confirm, changed, done } = useApp();
   const [busy, run] = useBusy();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -23,6 +23,7 @@ export function DeadlineCard({ d, onChanged, showDoc = true, compact = false }) 
   const after = async () => { changed(); await onChanged?.(); };
   const update = (values, message) => run("u", async () => {
     await api.call("deadline_update", { deadline: d.id, ...values });
+    done(async () => { await api.call("deadline_update", { deadline: d.id, state: d.state, ...(values.snooze_days || d.recurring !== "none" ? { date: d.date } : {}) }); });
     if (message) notify(message);
     await after();
   });
@@ -32,8 +33,14 @@ export function DeadlineCard({ d, onChanged, showDoc = true, compact = false }) 
     run("rm", async () => { await api.call("deadline_delete", { deadline: d.id, confirm: true }); notify(t("deleted")); await after(); });
   };
   const late = d.state === "open" && d.days_left < 0;
+  // Delete, with the focus anywhere on the card, does what its bin button does.
+  const onKeyDown = (e) => {
+    if (e.key !== "Delete" || compact || editing || e.target.closest("input, textarea, select, .modal")) return;
+    e.preventDefault();
+    remove();
+  };
   return (
-    <article className={`panel space-y-2 ${late ? "card-late" : ""}`} aria-label={d.title}>
+    <article className={`panel space-y-2 ${late ? "card-late" : ""}`} aria-label={d.title} tabIndex={compact ? undefined : -1} onKeyDown={onKeyDown}>
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
         <div className="min-w-0 flex-1 basis-60">
           <FamilyLinks lang={lang} key={d.title} className="font-semibold wrap-anywhere">{d.title}</FamilyLinks>

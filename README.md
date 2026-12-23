@@ -77,7 +77,7 @@ It is one app of the Hoard family. It runs locally, keeps its data in `data/` by
 Spanish or English, dark or light.
 
 - **Deadlines (Plazos)**. Overdue, this week, next 30 days and later. Mark done, snooze, edit, dismiss or add a deadline. See what's new since the last visit.
-- **Documents (Documentos)**. Drag-and-drop filing, filters by kind, year and state, and full-text search with snippets.
+- **Documents (Documentos)**. Drag-and-drop filing, filters by kind, year and state, and full-text search with snippets. Delete on a focused row (or on the ticked ones) removes it after asking; Delete on a deadline card does what its bin button does, and Ctrl+Z takes back the last deadline or filing state change.
 - **Document detail (Detalle)**. Page preview, extracted facts with evidence, deadlines with “Why this date?”, series and price history, the linked ledger movement, and access to the workshop for a filed PDF.
 - **Revisión**: documents and mails the rules were unsure about.
 - **Taller**: the workshop operations, each with a drop zone, options and a result card; plus the tax-return folder card.
