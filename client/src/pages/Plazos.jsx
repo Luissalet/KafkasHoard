@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import Proposals from "../components/Proposals.jsx";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { dossierProofHref } from "../deadline-proof-route.js";
@@ -100,6 +101,7 @@ export default function Plazos({ param, query }) {
         : <a className="btn btn-sm" href={`#/documentos?${new URLSearchParams({ entregas: dossier, plazos: "1" })}`}>
             {lang === "en" ? "Back to dossier deadlines" : "Volver a los plazos del expediente"}
           </a>)}
+      <Proposals uri="hoard://kafka/deadline/" />
       <DeadlineHistory selected={selected} onChanged={refreshDash} focusProofs={query?.has("justificantes")} query={query} />
       {!selected && <>
         {(counts.review > 0 || counts.mails_review > 0) && (

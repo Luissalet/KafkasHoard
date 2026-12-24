@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import Proposals from "../components/Proposals.jsx";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { ItemError } from "../components/FamilyArrival.jsx";
@@ -186,6 +187,7 @@ function Letter({ id }) {
         <StateChip x={{ ...x, missing: sent ? [] : gaps }} />
         <span className="help" aria-live="polite">{typing ? t("lt_saving") : t("lt_saved_at", { when: rel(x.updated_ts, lang) })}</span>
       </header>
+      <Proposals uri={`hoard://kafka/letter/${x.id}`} />
       <div className="flex flex-wrap gap-2">
         {sent ? <Busy className="btn" busy={busy.r} onClick={reopen}>{t("lt_unsend")}</Busy>
           : <button type="button" className="btn btn-primary" disabled={gaps.length > 0} title={gaps.length ? t("lt_missing") : undefined} onClick={() => run("o", async () => { await save(); setSending(true); })}>{t("lt_send")}</button>}

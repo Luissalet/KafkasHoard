@@ -62,13 +62,23 @@ function List({ query }) {
   const removeKey = async (event, doc, checked) => {
     if (event.key !== "Delete" || event.ctrlKey || event.metaKey || event.altKey) return;
     event.preventDefault();
-    const docs = checked && selected.length > 1 ? selected : [doc];
-    const ok = await confirm({ title: t("delete_doc"), message: docs.length === 1 ? t("delete_doc_msg", { title: doc.title }) : t("delete_docs_msg", { n: docs.length }) });
+    removeDocs(checked && selected.length > 1 ? selected : [doc]);
+  };
+  const removeDocs = async (docs) => {
+    const ok = await confirm({ title: t("delete_doc"), message: docs.length === 1 ? t("delete_doc_msg", { title: docs[0].title }) : t("delete_docs_msg", { n: docs.length }) });
     if (!ok) return;
     try {
       for (const item of docs) await api.call("doc_delete", { doc: item.id, confirm: true });
       setSelected((previous) => previous.filter((item) => !docs.some((gone) => gone.id === item.id)));
       notify(t("deleted"));
+    } catch (error) { toastError(error); }
+    changed();
+  };
+  const archiveDocs = async (docs) => {
+    try {
+      for (const item of docs) await api.call("doc_update", { doc: item.id, state: "archived" });
+      setSelected([]);
+      notify(t("saved"));
     } catch (error) { toastError(error); }
     changed();
   };
@@ -186,6 +196,8 @@ function List({ query }) {
             <button type="button" className="btn btn-sm" onClick={() => setSelected([])}>
               {lang === "en" ? "Clear selection" : "Vaciar selección"}
             </button>
+            <button type="button" className="btn btn-sm" onClick={() => archiveDocs(selected)}>{t("archive")}</button>
+            <button type="button" className="btn btn-sm btn-danger" onClick={() => removeDocs(selected)}>{t("delete")}</button>
           </div>
           <SelectionFamilyActions key={selected.map(({ id }) => id).join(",")} documents={selected} />
           <SelectionDossier documents={selected} onRemove={toggle} />

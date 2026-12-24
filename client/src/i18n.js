@@ -278,6 +278,7 @@ const D = {
   model_used: ["El modelo local ayudó con este documento.", "The local model helped with this document."],
   model_not_used: ["El modelo local no se usó. {why}", "The local model was not used. {why}"],
   archive: ["Archivar", "Archive"],
+  proposals: ["Propuestas", "Proposals"],
   unarchive: ["Sacar del archivo", "Unarchive"],
   delete_doc: ["Borrar documento", "Delete document"],
   delete_doc_msg: ["Se borrarán «{title}», sus plazos y el fichero guardado.", "“{title}”, its deadlines and the stored file will be deleted."],

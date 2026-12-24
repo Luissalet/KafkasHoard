@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import Proposals from "../components/Proposals.jsx";
 import PageFinder, { MarkedPage } from "../components/PageFinder.jsx";
 import { api } from "../api.js";
 import { changedFields, docUpdateValues, rebaseForm } from "../copilot-context.js";
@@ -300,6 +301,7 @@ export default function Detalle({ id, query }) {
       </header>
       <ArrivalNotice active={family} title={arrivalLabel} />
       <ErrorBox error={error} />
+      <Proposals uri={`hoard://kafka/document/${doc.id}`} />
       {doc.state === "review" && (
         <div className="banner banner-warn flex flex-wrap items-center gap-3" role="status">
           <span>{t("review_explain")} {(data.extraction_notes || []).map((n) => t(`note_${n}`)).filter((x, i, a) => !x.startsWith("note_") && a.indexOf(x) === i).join(" ")}</span>
