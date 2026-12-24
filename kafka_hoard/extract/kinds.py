@@ -11,12 +11,12 @@ from .. import model as M
 RULES: dict[str, list[tuple[str, int, int]]] = {
     M.INVOICE: [(r"factura", 3, 2), (r"(?:n\.?\s*[ºo°]?\s*(?:de\s+)?factura|numero\s+de\s+factura|factura\s+n)", 4, 1), (r"base\s+imponible", 3, 1),
                 (r"\biva\b", 1, 2), (r"\binvoice\b", 3, 2), (r"invoice\s+(?:number|no)", 3, 1), (r"datos\s+de\s+facturacion|datos\s+del\s+cliente", 1, 1),
-                (r"\b(?:cif|nif)\b", 1, 1), (r"cuota\s+iva|tipo\s+de\s+iva|tipo\s+iva", 2, 1), (r"vat\b", 1, 1)],
+                (r"\b(?:cif|nif)\b", 1, 1), (r"\bfacture\b|\bfatura\b", 5, 1), (r"\btva\b|\bttc\b", 2, 1), (r"cuota\s+iva|tipo\s+de\s+iva|tipo\s+iva", 2, 1), (r"vat\b", 1, 1)],
     M.RECEIPT: [(r"\bticket\b", 4, 1), (r"factura\s+simplificada", 6, 1), (r"recibo\s+de\s+compra", 5, 1), (r"order\s+confirmation|confirmacion\s+de(?:l)?\s+pedido", 4, 1),
-                (r"gracias\s+por\s+(?:su|tu)\s+compra", 3, 1), (r"comprobante\s+de\s+compra", 4, 1), (r"(?<!loan )\breceipt\b", 4, 1), (r"iva\s+incluido", 2, 1),
+                (r"gracias\s+por\s+(?:su|tu)\s+compra", 3, 1), (r"comprobante\s+de\s+compra", 4, 1), (r"(?<!loan )\breceipt\b", 4, 1), (r"iva\s+incluido", 2, 1), (r"fatura[- /]?\s?recibo|ticket\s+de\s+caisse", 8, 1),
                 (r"forma\s+de\s+pago|pago\s+con\s+tarjeta|pagado\s+con", 1, 1), (r"\b(?:unidades|cant\.?|uds\.?)\b", 1, 1), (r"articulo|producto", 1, 1)],
-    M.BILL: [(r"\brecibo\b", 3, 2), (r"cargo\s+en\s+(?:su\s+)?cuenta", 4, 1), (r"domiciliacion|domiciliad[oa]", 3, 1), (r"importe\s+a\s+cargar", 5, 1),
-             (r"suministro", 3, 1), (r"periodo\s+de\s+facturacion", 4, 1), (r"\bcups\b", 4, 1), (r"potencia\s+contratada", 4, 1), (r"\bkwh\b", 3, 1),
+    M.BILL: [(r"\brecibo\b", 3, 2), (r"cargo\s+en\s+(?:su\s+)?cuenta", 4, 1), (r"domiciliacion|domiciliad[oa]", 2, 1), (r"importe\s+a\s+cargar", 5, 1),
+             (r"suministro", 3, 1), (r"servicio\s+de\s+agua|factura[^\n]{0,25}\bde\s+(?:gas|la\s+luz|electricidad|agua|telefonia)\b|canon\s+de\s+saneamiento|cuota\s+de\s+servicio|termino\s+(?:fijo|variable)|fornecimento\s+de|eletricidade|electricite", 7, 1), (r"\bllamadas\b|\broaming\b|cuotas\s+mensuales", 5, 1), (r"periodo\s+de\s+facturacion", 4, 1), (r"\bcups\b", 4, 1), (r"potencia\s+contratada", 4, 1), (r"\bkwh\b", 3, 1),
              (r"se\s+cargara", 3, 1), (r"adeudo", 2, 1), (r"fecha\s+de\s+cargo", 3, 1), (r"\btarifa\b", 1, 1), (r"consumo", 2, 1),
              (r"linea\s+movil|numero\s+de\s+linea|\bmovil\b", 1, 1), (r"lectura\s+(?:actual|anterior)", 2, 1)],
     M.CONTRACT: [(r"contrato", 3, 3), (r"condiciones\s+particulares", 5, 1), (r"condiciones\s+generales", 3, 1), (r"permanencia", 4, 1),
@@ -30,7 +30,7 @@ RULES: dict[str, list[tuple[str, int, int]]] = {
                  (r"numero\s+de\s+serie", 2, 1), (r"servicio\s+tecnico", 1, 1)],
     M.TAX: [(r"agencia\s+tributaria", 6, 1), (r"\baeat\b", 5, 1), (r"modelo\s+\d{3}\b", 4, 1), (r"liquidacion\s+provisional", 6, 1),
             (r"declaracion\s+de\s+la\s+renta|borrador\s+de\s+la\s+renta|\birpf\b", 3, 1), (r"hacienda", 3, 1), (r"impuesto", 2, 2), (r"periodo\s+ejecutivo", 3, 1),
-            (r"impuesto\s+sobre\s+bienes\s+inmuebles|\bibi\b", 5, 1), (r"plusvalia", 4, 1), (r"tributo", 3, 1), (r"\btasa\s+(?:municipal|por\s)", 4, 1), (r"sin\s+recargo|con\s+recargo", 2, 1), (r"deuda\s+tributaria", 4, 1), (r"carta\s+de\s+pago", 4, 1),
+            (r"impuesto\s+sobre\s+bienes\s+inmuebles|\bibi\b", 5, 1), (r"plusvalia", 4, 1), (r"tributo", 3, 1), (r"\btasa\s+(?:municipal|por\s|de\s+(?:basuras?|recogida|vado|residuos))", 4, 1), (r"sin\s+recargo|con\s+recargo", 2, 1), (r"deuda\s+tributaria", 4, 1), (r"carta\s+de\s+pago", 4, 1),
             (r"vehiculos\s+de\s+traccion\s+mecanica|impuesto\s+de\s+circulacion", 4, 1)],
     M.OFFICIAL: [(r"notificacion", 3, 2), (r"requerimiento", 4, 1), (r"tramite\s+de\s+audiencia", 6, 1), (r"alegaciones", 4, 1), (r"resolucion", 3, 1),
                  (r"providencia\s+de\s+apremio", 7, 1), (r"ayuntamiento", 3, 1), (r"seguridad\s+social", 3, 1), (r"tesoreria\s+general", 4, 1),
@@ -54,7 +54,7 @@ RULES: dict[str, list[tuple[str, int, int]]] = {
                      (r"proximo\s+cobro|next\s+billing|billing\s+date|renews?\s+on", 4, 1)],
     M.PAYSLIP: [(r"\bnomina\b", 8, 1), (r"recibo\s+de\s+salarios", 8, 1), (r"salario\s+base", 5, 1), (r"devengos", 6, 1), (r"deducciones", 4, 1),
                 (r"liquido\s+a\s+percibir", 6, 1), (r"contingencias\s+comunes", 5, 1), (r"\bpayslip\b|\bpayroll\b", 6, 1), (r"cotizacion", 2, 1)],
-    M.BANK: [(r"extracto", 5, 1), (r"estado\s+de\s+cuenta", 5, 1), (r"\bsaldo\b", 3, 2), (r"movimientos", 3, 1), (r"movimientos\s+de\s+(?:la\s+|su\s+)?cuenta", 7, 1), (r"\biban\b", 2, 1), (r"cuenta\s+corriente", 3, 1),
+    M.BANK: [(r"extracto", 5, 1), (r"(?:extracto|liquidacion|movimientos)\s+de\s+(?:la\s+|su\s+)?tarjeta", 7, 1), (r"devolucion\s+de\s+(?:un\s+|su\s+)?recibo|devolvio\s+el\s+recibo", 7, 1), (r"estado\s+de\s+cuenta", 5, 1), (r"\bsaldo\b", 3, 2), (r"movimientos", 3, 1), (r"movimientos\s+de\s+(?:la\s+|su\s+)?cuenta", 7, 1), (r"\biban\b", 2, 1), (r"cuenta\s+corriente", 3, 1),
              (r"bank\s+statement|statement\s+of\s+account", 6, 1), (r"saldo\s+(?:anterior|final|disponible)", 4, 1), (r"(?s)\A(?!.*\bbibliotec).*?\bprestamo|hipoteca", 3, 1), (r"transferencia", 2, 1)],
 }
 RULES[M.MANUAL] = [(r"manual\s+de\s+(?:instrucciones|usuario|uso)", 8, 1), (r"instrucciones\s+de\s+(?:uso|instalacion|montaje)", 5, 1),
@@ -117,6 +117,12 @@ def classify(folded: str, issuer_name: str = "", issuer_category: str = "other")
     if scores[M.PAYSLIP] >= 8:
         scores[M.TAX] = max(0, scores[M.TAX] - 6)
         scores[M.OFFICIAL] = max(0, scores[M.OFFICIAL] - 4)
+    # whoever works on their own keeps part of the tax back on the invoice itself
+    if scores[M.INVOICE] >= 4 and re.search(r"\bretencion\b[^\n]{0,20}\birpf\b|\birpf\b\s*(?:\(?\s*-?\s*\d{1,2}(?:[.,]\d+)?\s*%)", folded):
+        scores[M.TAX] = max(0, scores[M.TAX] - 6)
+    # the balance a meeting goes over is not a statement of the bank
+    if re.search(r"\bconvocatoria\s+de\s+(?:la\s+)?(?:junta|asamblea)\b", folded):
+        scores[M.BANK] = max(0, scores[M.BANK] - 6)
     # a fine from the traffic authority also says «notificación» and «expediente»
     if scores[M.FINE] >= 8:
         scores[M.OFFICIAL] = max(0, scores[M.OFFICIAL] - 4)

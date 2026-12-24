@@ -60,11 +60,12 @@ A document edited by the user keeps its edits (`overrides`): the extraction read
 ## Extraction (`kafka_hoard/extract/`)
 
 - `texts.py` holds the Spanish and English titles and basis sentences of the deadlines; `util.fold` lower-cases text and removes accents for matching.
+- `scan.py` mends the figures and labels a scan misreads, keeping every letter in its place so that quotes and offsets still point at the paper.
 - `kinds.py` scores weighted keyword rules per document kind; the issuer category nudges the result.
-- `issuers.py` finds the issuer by sender domain, known names, «Ayuntamiento de …», a company line next to a CIF, the sender name, or an all-caps letterhead.
+- `issuers.py` finds the issuer by sender domain, known names, «Ayuntamiento de …», a company line next to a CIF, the sender name, or the letterhead.
 - `refs.py` finds labelled references (policy, contract, invoice, expedient, bulletin) and picks the one that identifies the document for its kind; the stable one (policy, contract, supply point) keys the series.
 - `amounts.py` reads euro amounts in Spanish and English formats and picks the total, the reduced amount of a fine and the annual or monthly premium.
-- `dates.py` finds numeric and written dates and gives each a role from the words around it.
+- `dates.py` finds numeric and written dates and gives each a role from the words around it, or from its place in a table that came out by columns.
 - `periods.py` reads relative periods («20 días naturales», «10 días hábiles», «tres meses») with their purpose and base.
 - `deadlines.py` turns roles and periods into drafts, using `rules.py` for the legal calculations; see [RULES.md](RULES.md).
 - `llm.py` is the optional model pass: only for documents left in review; hints are accepted only when the date is written in the evidence it cites.

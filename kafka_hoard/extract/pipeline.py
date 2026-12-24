@@ -14,7 +14,7 @@ from typing import Any, Optional
 from .. import model as M
 from ..hoard_link.text import fold
 from ..hoard_link.dates import iso_day as iso
-from . import amounts, bought, dates, identity, issuers, kinds, limits, occasions, periods, refs, texts
+from . import amounts, bought, dates, identity, issuers, kinds, limits, occasions, periods, refs, scan, texts
 from .deadlines import build_deadlines
 from .types import Ctx, Extraction, Hints, Meta
 
@@ -107,7 +107,8 @@ def file_title(name: str) -> str:
 
 def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = None) -> Extraction:
     joined = _Joined([p or "" for p in pages])
-    text = joined.text
+    written_text = joined.text
+    text = scan.mend(written_text)          # to read; what is quoted is what the paper has
     folded = fold(text)
     ex = Extraction(text_length=len(text.strip()))
     if not text.strip():
@@ -152,7 +153,7 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
     around = meta.received or next((h.date for h in reversed(written) if h.date <= ctx.today), ctx.today)
     hits = dates.find_dates(folded, around)
     dates.assign_roles(folded, hits)
-    dates.attach_evidence(text, folded, hits, joined.page_of)
+    dates.attach_evidence(written_text, folded, hits, joined.page_of)
     rel = periods.find_periods(folded)
     if len(folded) > kinds.LONG:                            # a period in the middle of fifty pages is a clause, not a term of this paper
         rel = [p for p in rel if p.start < kinds.OPENING or p.start > len(folded) - kinds.OPENING]
@@ -181,11 +182,11 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
         ex.facts.append(_fact(f"date:{h.role or 'unlabelled'}", h.date.isoformat(), h.evidence, h.page, 85 if h.certain else 45))
 
     # ---- reference, amount, item
-    ref_hits = refs.find_refs(text, folded)
+    ref_hits = refs.find_refs(written_text, fold(written_text))
     main, stable = refs.choose_ref(ref_hits, ex.kind)
     if main:
         ex.ref, ex.ref_what = main.value, main.what
-        ex.facts.append(_fact("ref", main.value, _line_around(text, main.start, main.end), joined.page_of(main.start), 80))
+        ex.facts.append(_fact("ref", main.value, _line_around(written_text, main.start, main.end), joined.page_of(main.start), 80))
     elif hints and hints.ref:
         ex.ref = hints.ref[:60]
     if ov.get("ref"):
@@ -203,12 +204,12 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
     ex.refund, ex.settled = amounts.is_refund(folded), amounts.is_settled(folded)
     if best is not None:
         ex.amount, ex.currency = best.value, best.currency
-        ex.facts.append(_fact("amount", best.value, _line_around(text, best.start, best.end), joined.page_of(best.start), 85 if best.labelled else 45))
+        ex.facts.append(_fact("amount", best.value, _line_around(written_text, best.start, best.end), joined.page_of(best.start), 85 if best.labelled else 45))
     elif hints and hints.amount is not None and hints.amount >= 0:
         ex.amount, ex.currency = hints.amount, "EUR"
     if reduced is not None:
         ex.amount_reduced = reduced.value
-        ex.facts.append(_fact("amount_reduced", reduced.value, _line_around(text, reduced.start, reduced.end), joined.page_of(reduced.start), 75))
+        ex.facts.append(_fact("amount_reduced", reduced.value, _line_around(written_text, reduced.start, reduced.end), joined.page_of(reduced.start), 75))
     if ov.get("amount") is not None:
         ex.amount, ex.currency = float(ov["amount"]), ex.currency or "EUR"
     im = ITEM_LABEL.search(text)
@@ -229,7 +230,7 @@ def extract(pages: list[str], meta: Meta, ctx: Ctx, hints: Optional[Hints] = Non
     if issue is None and ex.kind in (M.INVOICE, M.RECEIPT, M.BILL, M.BANK, M.PAYSLIP, M.OTHER, M.WARRANTY):
         issue = next((h for h in hits if not h.role and h.date <= ctx.today), None)     # a paper is not written tomorrow
     if issue is None:                                    # «Valdemar, 9 de diciembre de 2026», at the foot of a letter
-        issue = next((h for h in hits if h.date <= ctx.today and re.search(r"(?:^|\n)\s*(?:en\s+)?[a-z][a-z .'-]{2,40},\s*(?:a\s+)?$", folded[max(0, h.start - 60):h.start])), None)
+        issue = next((h for h in hits if h.date <= ctx.today and re.search(r"(?:^|\n)\s*(?:en\s+)?[a-z][a-z .'-]{2,40},\s*(?:a\s+|le\s+)?$", folded[max(0, h.start - 60):h.start])), None)
     if issue is not None and issue.date > ctx.today and bought.is_ticket(folded, ex):      # the day of the concert is not the day of the ticket
         issue = next((h for h in hits if h.role in ("purchase", "issue", "") and h.date <= ctx.today), None)
     ex.issue_date = iso(issue.date) if issue else ""

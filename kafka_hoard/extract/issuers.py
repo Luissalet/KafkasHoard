@@ -78,7 +78,7 @@ KNOWN: list[tuple[str, str, tuple[str, ...], tuple[str, ...], tuple[str, ...]]] 
 
 AYUNTAMIENTO = re.compile(r"\b(?:Ayuntamiento|AYUNTAMIENTO)[ \t]+(?:de[ \t]+|DE[ \t]+)([A-ZÁÉÍÓÚÑ][\wáéíóúñÁÉÍÓÚÑ]+(?:[ \t]+(?:(?:de|del|la|las|los|DE|DEL|LA|LAS|LOS)[ \t]+){0,2}[A-ZÁÉÍÓÚÑ][\wáéíóúñÁÉÍÓÚÑ]+){0,3})")
 CIF = re.compile(r"\b[A-HJ-NP-SUVW]\d{7}[0-9A-J]\b")
-COMPANY = re.compile(r"^(?P<name>[A-ZÁÉÍÓÚÑ0-9][\w&.,'’ \-ÁÉÍÓÚÑáéíóúñ]{2,70}?)[,\s]+(?P<suf>S\.\s?A\.\s?U\.?|S\.\s?L\.\s?U\.?|S\.\s?A\.|S\.\s?L\.|S\.\s?C\.|SAU|SLU|SA|SL)\s*(?:$|[\s,.;:(])")
+COMPANY = re.compile(r"^(?P<name>[A-ZÁÀÂÃÉÈÊÍÓÔÕÚÇÑ0-9][\w&.,'’ \-]{2,70}?)[,\s]+(?P<suf>S\.?A\.?R\.?L\.?|SAS|Lda\.?|LDA\.?|Ltd\.?|LTD\.?|LLC|GmbH|S\.\s?A\.\s?U\.?|S\.\s?L\.\s?U\.?|S\.\s?A\.|S\.\s?L\.|S\.\s?C\.|SAU|SLU|SA|SL)\s*(?:$|[\s,.;:(])")
 ROLE_LABEL = re.compile(r"^(?:Arrendador[a]?|Propietari[oa]|Vendedor[a]?|Prestador[a]?|Emisor[a]?|Empresa|Proveedor[a]?|Entidad|Aseguradora|Compañía|Landlord|"
                         r"Seller|Supplier|Company)\s*:\s*", re.I)
 GENERIC_SENDERS = re.compile(r"no[-_. ]?reply|noreply|notificaciones?|avisos?|info|facturas?|facturacion|atencion|clientes|servicio|mailer|"
@@ -143,7 +143,7 @@ def _by_text(original: str, folded: str, limit: int = 6000) -> Optional[Issuer]:
 
 
 ACRONYMS = {"itv", "dgt", "sl", "sa", "slu", "sau", "iva", "irpf", "aeat", "bbva", "tv", "ibi", "ite", "oca", "rac", "csic", "uned", "upm", "ucm"}
-CONNECTORS = {"de", "del", "la", "las", "el", "los", "y", "e", "en", "a", "al", "para", "por", "con"}
+CONNECTORS = {"du", "des", "da", "do", "das", "dos", "et", "le", "les", "de", "del", "la", "las", "el", "los", "y", "e", "en", "a", "al", "para", "por", "con"}
 
 
 def smart_title(text: str) -> str:
@@ -217,7 +217,7 @@ def _sender(from_name: str, from_address: str) -> Optional[Issuer]:
 
 HEADER_LINE = re.compile(r"^[A-ZÁÉÍÓÚÜÑ][A-ZÁÉÍÓÚÜÑ0-9 &.'\-]{2,38}$")
 HEADER_STOP = re.compile(r"(?i)factura|ticket|contrato|recibo|poliza|póliza|documento|certificado|notificaci|boletin|boletín|extracto|requerimiento|"
-                         r"nomina|nómina|suscripci|resumen|pedido|albaran|albarán|presupuesto|informe|solicitud|comunicaci|carta|aviso|invoice|receipt|statement|"
+                         r"nomina|nómina|suscripci|\bfacture\b|\bfatura\b|quittance|citaci[oó]n|tarjeta\s+de\s+embarque|boarding\s+pass|rendez-vous|marca[cç][aã]o|devoluci[oó]n|justificante|^(?:nif|cif|dni|nie|vale)\b|resumen|pedido|albaran|albarán|presupuesto|informe|solicitud|comunicaci|carta|aviso|invoice|receipt|statement|"
                          r"^(?:reunidos|comparecen|intervienen|exponen|manifiestan|acuerdan|estipulaciones|cl[aá]usulas?|pactos|condiciones|antecedentes|hechos|fundamentos|"
                          r"resuelve|resoluci[oó]n|anexos?|firmas?|parties|recitals|whereas|terms|schedule)\b")
 
@@ -239,18 +239,21 @@ ADDRESS = re.compile(r"(?i)^(?:c/|calle\b|av(?:da|enida)?\b|plaza\b|pza\b|paseo\
 NUMBERED = re.compile(r"(?i)\b(?:reserva|pedido|p[oó]liza|contrato|factura|ticket|localizador|referencia|expediente|n[uú]mero|booking|order|invoice)\b")      # its five digits are no postcode
 WORD = re.compile(r"^[A-ZÁÉÍÓÚÜÑ][\wáéíóúüñ&.'\-]*$")
 TITLE_STOP = re.compile(r"(?i)^(?:matr[ií]cula|manual|gu[ií]a|programa|curso|garant[ií]a|acta|convocatoria|nota|seguro|p[aá]gina|cliente|titular|destinatari[oa]|"
-                        r"estimad[oa]|sr|sra|don|do[nñ]a|d|dña|asunto|para|de)\b")
+                        r"estimad[oa]|querid[oa]|hola|su|tu|votre|your|sr|sra|don|do[nñ]a|d|dña|asunto|para|de)\b")
 
 
 def _letterhead(original: str) -> Optional[Issuer]:
     """The name at the top of the page («Mutua Alborada»), written as a name and not followed by an address, which would make it the addressee."""
     lines = [x.strip() for x in original[:500].split("\n") if x.strip()][:4]
+    if lines:                                       # «Centro de Salud Olivar: tiene cita el jueves», a message that opens with who writes
+        lines[0] = re.sub(r"^([^:]{5,60}):\s+[a-záéíóúñ].*$", r"\1", lines[0])
+    till = re.search(r"(?i)\bticket\b|\bfactura\s+simplificada\b", original[:500])         # nobody is addressed on a till receipt
     for i, line in enumerate(lines):
         words = line.split()
-        if not 2 <= len(words) <= 5 or len(line) > 42 or re.search(r"[\d:€|]|[.,;]$", line) or HEADER_STOP.search(line) or TITLE_STOP.match(line):
+        if not 2 <= len([w for w in words if w.lower() not in CONNECTORS]) <= 5 or len(line) > 60 or re.search(r"[\d:€|]|[.,;]$", line) or HEADER_STOP.search(line) or TITLE_STOP.match(line):
             continue
         plain = [w for w in words if not WORD.match(w) and w.lower() not in CONNECTORS]
-        if len(plain) > 1 or (plain and (plain[0] in (words[0], words[-1]) or not plain[0].isalpha())) or (i + 1 < len(lines) and ADDRESS.search(lines[i + 1]) and not NUMBERED.search(lines[i + 1])):
+        if len(plain) > 1 or (plain and (plain[0] in (words[0], words[-1]) or not plain[0].isalpha())) or (i + 1 < len(lines) and ADDRESS.search(lines[i + 1]) and not NUMBERED.search(lines[i + 1]) and not till):
             continue
         return Issuer(line, issuer_key(line), "other", "letterhead", 40)
     return None

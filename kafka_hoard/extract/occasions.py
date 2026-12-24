@@ -20,15 +20,15 @@ NEW_CONTRACT_DAYS = 31      # the rent of a contract that has been running for l
 NUMBERS = {"un": 1, "una": 1, "uno": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10}
 _N = r"(\d{1,2}|" + "|".join(NUMBERS) + r")"
 MEETING = re.compile(r"\bconvo(?:catoria|ca|camos)\b[^\n]{0,60}\b(?:junta|asamblea|reunion)\b|\b(?:junta|asamblea)\s+(?:general\s+)?(?:extra)?ordinaria\b")
-APPOINTMENT = re.compile(r"(?<!\bse )\bcita\b(?!\s+(?:textual|bibliografica|el\s+articulo))|\bcitacion\b|\bdebera\s+(?:comparecer|presentarse|personarse)\b|\bappointment\b|\bsummons\b|\byou\s+must\s+(?:report|appear|attend)\b")
+APPOINTMENT = re.compile(r"(?<!\bse )\bcita\b(?!\s+(?:textual|bibliografica|el\s+articulo))|\bcitacion\b|\brendez-vous\b|\bconsulta\b[^\n]{0,60}\b(?:marcada|agendada)\b|\bdebera\s+(?:comparecer|presentarse|personarse)\b|\bappointment\b|\bsummons\b|\byou\s+must\s+(?:report|appear|attend)\b")
 PARTY = re.compile(r"\b(boda|bautizo|comunion|cumpleanos|cumple|fiesta|inauguracion|wedding|birthday|party)\b")
 INVITED = re.compile(r"\binvit\w+|\bnos\s+casamos\b|\bte\s+esperamos\b|\bjoin\s+us\b")
 PARTIES = {"boda": ("Boda", "Wedding"), "bautizo": ("Bautizo", "Christening"), "comunion": ("Comunión", "First communion"), "cumpleanos": ("Cumpleaños", "Birthday"), "cumple": ("Cumpleaños", "Birthday"), "fiesta": ("Fiesta", "Party"),
            "inauguracion": ("Inauguración", "Opening"), "wedding": ("Boda", "Wedding"), "birthday": ("Cumpleaños", "Birthday"), "party": ("Fiesta", "Party")}
-WHEN = re.compile(r"\b(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s*,?\s*(?:dia\s*)?$|\b(?:dia|fecha(?:\s+y\s+hora)?|date|el|al|on)\s*:?\s*$|\b(?:celebrara|tendra\s+lugar|cita|appointment)\b[^\n]{0,40}$")
-_CLOCK = r"(\d{1,2})[:.](\d{2})(?!\d)"
+WHEN = re.compile(r"\b(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo|monday|tuesday|wednesday|thursday|friday|saturday|sunday|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\s*,?\s*(?:dia\s*)?$|\b(?:dia|fecha(?:\s+y\s+hora)?|date|data|el|al|on|le|para(?:\s+o)?)\s*:?\s*$|\b(?:celebrara|tendra\s+lugar|cita|appointment)\b[^\n]{0,40}$")
+_CLOCK = r"(\d{1,2})[:.h](\d{2})(?!\d)"
 _PART = r"\s*(?:h(?:oras?)?\b\s*)?(?:([ap])\.?\s?m\b|de\s+la\s+(tarde|noche|manana))?"
-HOUR = re.compile(r"\b(?:hora|horas|a\s+las|a\s+partir\s+de\s+las|de(?=\s+\d{1,2}[:.]\d{2}\s+a\s)|time|at|from)\b\s*:?\s*(?:a\s+las\s*)?" + _CLOCK + _PART + r"|\b" + _CLOCK + r"\s*h(?:oras?)?\b" + _PART
+HOUR = re.compile(r"\b(?:hora|horas|a\s+las|a\s+partir\s+de\s+las|de(?=\s+\d{1,2}[:.]\d{2}\s+a\s)|time|at|from|departs|as(?=\s+\d)|a(?=\s+\d{1,2}h))\b\s*:?\s*(?:a\s+las\s*)?" + _CLOCK + _PART + r"|\b" + _CLOCK + r"\s*h(?:oras?)?\b" + _PART
                   + r"|\b(?:a\s+las|at)\s+(\d{1,2})(?=\s*(?:h\b|horas\b|[ap]\.?\s?m\b|de\s+la\s+))" + _PART)
 BARE = re.compile(r"\s*,?\s*(?:-\s*)?\(?" + _CLOCK + _PART)
 GOING = re.compile(r"\b(?:viaje|salida|ida|embarque|vuelo|tren|autobus|barco|ferry|departure|departs|flight|train|boarding)\b")
@@ -37,8 +37,8 @@ GO_HOUR = re.compile(r"\b(?:salida|ida|hora|horas|inicio|comienzo|sesion|departu
 SHOW_NAME = re.compile(r"(?im)^\s*(?:concierto|espect[aá]culo|obra|evento|partido|pel[ií]cula|funci[oó]n|exposici[oó]n|visita|concert|show|event|film|movie|match)\s*:\s*([^\n]{2,70})$")
 FROM_TO = re.compile(r"\b(?i:salida|origen|desde|from|departure)\s*:?\s+([A-ZÁÉÍÓÚÑ][\w .'’-]{1,30}?)\s*(?:\d{1,2}[:.]\d{2})?\s*(?:h\s*)?[\n,;/-]*\s*(?i:llegada|destino|hasta|to|arrival)\s*:?\s+([A-ZÁÉÍÓÚÑ][\w .'’-]{1,30}?)(?=\s+\d|\s*[\n,;]|\s*$)")
 CODES = re.compile(r"(?m)^\s*([A-Z]{3})\s*[-–—>→]+\s*([A-Z]{3})\s*$")
-NEXT = re.compile(r"\bproxim[ao]\s+(vacuna|dosis|revision|cita|visita|limpieza|consulta|analitica|sesion|mantenimiento)\s*:?\s*(?:el\s+)?$|\bnext\s+(appointment|visit|dose|check-?up|service)\s*:?\s*(?:on\s+)?$")
-NEXT_ES = {"revision": "revisión", "analitica": "analítica", "sesion": "sesión"}
+NEXT = re.compile(r"\bproxim[ao]\s+(renovacion|vacuna|dosis|revision|cita|visita|limpieza|consulta|analitica|sesion|mantenimiento)\s*:?\s*(?:el\s+)?$|\bnext\s+(appointment|visit|dose|check-?up|service)\s*:?\s*(?:on\s+)?$")
+NEXT_ES = {"renovacion": "renovación", "revision": "revisión", "analitica": "analítica", "sesion": "sesión"}
 LEASE = re.compile(r"\barrendamiento\b|\balquiler\b|\barrendador|\blease\b|\blandlord\b")
 SIGNED_AT = re.compile(r"^\s*en\s+[a-z][a-z .'-]{1,40},\s*a\s*$")
 KEYS = re.compile(r"\bentrega\s+de\s+(?:las\s+)?llaves\b|\bhandover\s+of\s+the\s+keys\b")
@@ -94,6 +94,14 @@ NAMED_DAY = re.compile(r"^\s*((?:fecha\s+del?\s+)?(?:elecciones|ceremonia|gradua
 PASSED = re.compile(r"\b(?:hasta|antes|desde|horario|abierto|until|before)\b[^\n]{0,30}$")
 
 
+CALLED_OFF = re.compile(r"^[^\n]{0,40}?\b(?:anulad|cancelad|aplazad|suspendid|cancell?ed|postponed)")
+
+
+def _called_off(folded: str, hit: DateHit) -> bool:
+    """«Su cita del 12/01 ha sido anulada»: the day that will not be."""
+    return bool(CALLED_OFF.match(folded[hit.end:hit.end + 90]))
+
+
 def _hour_of(folded: str, hit: DateHit) -> str:
     """The hour written right after a date, on its line."""
     line = folded[hit.end:(folded.find("\n", hit.end) + 1 or len(folded) + 1) - 1]
@@ -110,7 +118,7 @@ def _dated_hour(text: str, folded: str, ex: Extraction, ctx: Ctx) -> Optional[De
         before, after = _line(folded, hit)
         row = re.match(r"[^\n]*\n\s*(?:hora|time)\s*:?\s*", after)           # «Fecha: 29 de enero de 2027», and the hour in the next row
         named, clock = NAMED_DAY.search(before), _hour_of(folded, hit) or (_clock(BARE.match(folded[hit.end + row.end():hit.end + row.end() + 30])) if row else "")
-        if hit.date < ctx.today or PASSED.search(before) or not (named or clock):
+        if hit.date < ctx.today or _called_off(folded, hit) or PASSED.search(before) or not (named or clock):
             continue
         who = ex.issuer.name
         if named:
@@ -148,7 +156,7 @@ def _ticket(text: str, folded: str, ex: Extraction, ctx: Ctx) -> Optional[Deadli
             continue
         if hit.date < ctx.today or hit.role in ("purchase", "due", "expiry", "effect_to", "renewal"):
             continue
-        hour = HOUR.search(after) or BARE.match(after) or GO_HOUR.search(folded)
+        hour = BARE.match(after) or HOUR.search(after) or GO_HOUR.search(folded)
         if not (stay or GO_WHEN.search(before) or hour):
             continue
         clock = _clock(hour)
@@ -174,9 +182,9 @@ def _event(folded: str, ex: Extraction, ctx: Ctx) -> Optional[DeadlineDraft]:
         return None
     for hit in ex.dated.hits:
         before, after = _line(folded, hit)
-        if hit.date < ctx.today or not (WHEN.search(before[-60:]) or (not before.strip() and _hour_of(folded, hit))):
+        if hit.date < ctx.today or _called_off(folded, hit) or not (WHEN.search(before[-60:]) or (not before.strip() and _hour_of(folded, hit))):
             continue
-        hour = HOUR.search(after) or BARE.match(after)
+        hour = BARE.match(after) or HOUR.search(after)
         clock = _clock(hour)
         if party and not meeting:
             what = PARTIES[party.group(1)][ctx.lang == "en"]
@@ -238,7 +246,7 @@ def _lease(folded: str, ex: Extraction, ctx: Ctx) -> Iterator[DeadlineDraft]:
 
 def _next(folded: str, ex: Extraction, ctx: Ctx) -> Optional[DeadlineDraft]:
     """«Próxima vacuna: 14/12/2027»."""
-    if ex.kind == M.VEHICLE:
+    if ex.kind in (M.VEHICLE, M.INSURANCE, M.CONTRACT, M.SUBSCRIPTION, M.IDENTITY):
         return None
     for hit in ex.dated.hits:
         before, _ = _line(folded, hit)

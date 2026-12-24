@@ -43,9 +43,9 @@ DURABLE = re.compile(
     r"washing\s+machine|dishwasher|fridge|laptop|headphones|speaker|printer|keyboard|camera|watch|vacuum|mattress|bicycle|shoes|boots|jacket)\b")
 WORK = re.compile(r"\b(?:reparacion|mano\s+de\s+obra|alquiler|arrendamiento|servicio\s+tecnico|repair|labou?r|rental)\b")
 TICKET = re.compile(
-    r"\bentradas?\b|\b(?:butaca|asiento)\s+\d{1,3}[a-k]?\b(?![.,]\d)|\blocalizador\b|\bpasajer[oa]s?\b|\bpassengers?\b|\bvuelo\s+[a-z0-9]{2}\s?\d{2,4}\b|\btarjeta\s+de\s+embarque\b|\bbilletes?\s+(?:de|sencillo|ida|n)|\bboarding\s+pass\b|\b(?:train|concert|event|plane|bus)\s+tickets?\b|\badmission\b")
+    r"\bentradas?\b|\b(?:butaca|asiento)\s+\d{1,3}[a-k]?\b(?![.,]\d)|\blocalizador\b|\bpasajer[oa]s?\b|\bpassengers?\b|\bpassager\b|\bpassageir[oa]\b|\bvuelo\s+[a-z0-9]{2}\s?\d{2,4}\b|\btarjeta\s+de\s+embarque\b|\bbillet\s+(?:de|d.avion)|\bbilletes?\s+(?:de|sencillo|ida|n)|\bboarding\s+pass\b|\b(?:train|concert|event|plane|bus)\s+tickets?\b|\badmission\b")
 STAY = re.compile(r"\b(?:hotel|hostal|alojamiento|apartamento|habitacion|noches?|check-?\s?in|nights?|room)\b")
-CHECK_IN = re.compile(r"\b(?:entrada|llegada|check-?\s?in|arrival)\b[^\n]{0,40}$", re.M)
+CHECK_IN = re.compile(r"\b(?:entrada|llegada|arrivee|chegada|check-?\s?in|arrival)\b[^\n]{0,40}$", re.M)
 
 _LINE = re.compile(r"^\s*(?:\d{1,3}\s*(?:x|uds?\.?)?\s+)?(?P<name>[^\W\d_][^\n]{2,70}?)\s+(?:\d{1,3}\s*x\s*)?(?:\d[\d.,]*\s*(?:€|eur)?\s+)*?(?P<price>\d{1,3}(?:[. ]\d{3})*,\d{2}|\d+[.,]\d{2})\s*(?:€|eur)?\s*$", re.I)
 _NOT_A_THING = re.compile(

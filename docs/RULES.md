@@ -19,7 +19,7 @@ Example: notified Monday 5 October 2026, «10 días hábiles» → 6, 7, 8 and 9
 
 ## Traffic fines — dgt.es
 
-A fine can be paid with a **50 % reduction** and, in that case, without allegations, within **20 natural days** from the notification; the same 20 natural days apply to make allegations. Kafka creates a `fine_discount` deadline with the discounted amount when the notice gives one. When the notice states its own period for the reduction (for example «15 días hábiles»), that period is used instead and counted as the text says. Periods the notice gives for allegations or appeals become `appeal` deadlines counted under Ley 39/2015 (above). A last day that falls on a weekend or holiday moves to the next working day. The base is the notification date when written; otherwise the arrival date of the mail.
+A fine can be paid with a **50 % reduction** and, in that case, without allegations, within **20 natural days** from the notification; the same 20 natural days apply to make allegations. Kafka creates a `fine_discount` deadline with the discounted amount when the notice gives one. When the notice states its own period for the reduction (for example «15 días hábiles»), that period is used instead and counted as the text says; when it writes the last day («45,00 € si paga antes del 15/01/2027») and no notification date, that day is the only one. Periods the notice gives for allegations or appeals become `appeal` deadlines counted under Ley 39/2015 (above). A last day that falls on a weekend or holiday moves to the next working day. The base is the notification date when written; otherwise the arrival date of the mail.
 
 ## Insurance renewal — Ley 50/1980, art. 22 (as amended by Ley 20/2015)
 
@@ -60,7 +60,7 @@ A date without its year («el martes 12 de enero a las 17:30», «antes del 25 d
 
 ## Amounts
 
-An amount is what the paper calls a total; «Total artículos: 3» is a count, «Importe a pagar 0,00» says it is paid, and a year is a year. A figure of 20.000 € or more that nothing on its line calls a total is left blank, like any figure in the small print of a shop. What a paper of many pages is, and how much, its first pages say.
+An amount is what the paper calls a total; «Total artículos: 3» is a count, «Importe a pagar 0,00» says it is paid, and a year is a year. A figure of 20.000 € or more that nothing on its line calls a total is left blank, like any figure in the small print of a shop. What a paper of many pages is, and how much, its first pages say. When part was paid before, the amount is what is still to pay; when a renewal gives the old premium and the new one, it is the new one.
 
 An invoice whose receipt came with it («Amount paid») has its payment done. When it is Ledger that has the payment, closing the deadline is proposed on it.
 
@@ -81,7 +81,7 @@ Read from the words next to the date (`extract/limits.py`): «antes del», «has
 | Take a purchase back | «Cambios y devoluciones: 30 días», counted from the day of the receipt |
 | Accept a quote | «Validez del presupuesto: 30 días» |
 
-`tests/test_everyday_papers.py` holds some ninety invented papers with the days each one must leave, and the ones that must leave none. A paper of no known kind is no longer left to review when it says who sends it and which day matters. Papers filed before are read again once, in the hourly tidy-up (`READER_VERSION`): missed days are added, wrong amounts corrected and deadlines the paper does not hold dismissed with their reason, so they can be brought back. What somebody wrote or moved stays.
+`tests/test_everyday_papers.py` holds some hundred and eighty invented papers with the days each one must leave, and the ones that must leave none; the hard ones also say what they are, who sends them and how much. A paper of no known kind is no longer left to review when it says who sends it and which day matters. Papers filed before are read again once, in the hourly tidy-up (`READER_VERSION`): missed days are added, wrong amounts corrected and deadlines the paper does not hold dismissed with their reason, so they can be brought back. What somebody wrote or moved stays.
 
 ## Letters
 
@@ -116,6 +116,7 @@ National holidays: 1 January, 6 January, Good Friday, 1 May, 15 August, 12 Octob
 
 - A deadline is created only when the date is today or later, except administrative ones (fine, official notice, tax), which are kept up to 60 days after their end so a recent letter still shows what you may have missed.
 - Dates from a document that is old history (a mail older than two days on the first scan, an old file) create their deadlines already as done.
+- Labels are read in Spanish and English, and the usual ones of invoices, bills and appointments also in French and Portuguese. A table that comes out by columns, first the labels and then their values, is read in order. A day that the paper says is cancelled leaves nothing.
 - A date without a role (for example a bare date in a table) never becomes a deadline; it stays as a fact with its evidence.
 - Your edits always win: a deadline you changed (date, title, reminders) is not replaced when the document is read again, and a field you corrected on the document is used by every rule.
 
@@ -166,7 +167,7 @@ Shared PDF extraction preserves repeated lines and their source page. Table
 rows with changing amounts must not be removed as repeated headers. This applies
 to document service output; it does not change deadline calculation rules.
 
-OCR can read dates from scanned pages but does not change their roles or counting rules. The optional `light-ocr` backend uses the same text, boxes and confidence contract as the other engines. An absent or unloadable engine falls back to the next available one; pages that no engine can read stay flagged for review. The original quote and page remain the basis for checking a proposed deadline.
+OCR can read dates from scanned pages but does not change their roles or counting rules. `extract/scan.py` mends what a scan usually gets wrong before reading, each letter in its place: figures in a date, an hour or an amount («l9/12/2O26», «ll0,75», «18 , 40») and the words that label them («T0TAL»). Codes and references are left as they are, and the quote shown is the one on the paper. The optional `light-ocr` backend uses the same text, boxes and confidence contract as the other engines. An absent or unloadable engine falls back to the next available one; pages that no engine can read stay flagged for review. The original quote and page remain the basis for checking a proposed deadline.
 
 ## Text comparisons
 

@@ -18,6 +18,7 @@ MIN_YEAR, MAX_YEAR = 1990, 2100
 
 # A paperwork date must carry its year: «15 de octubre» alone is not a date here, whereas the shared reader would place it near today.
 _SPACED = re.compile(r"(?m)^[ \t]*(?:[a-z][a-z /.]{2,40}[: ]\s*)?(\d{2}) (\d{2}) (\d{4})[ \t]*$")
+_SHORT_YEAR = re.compile(r"(?<![\w-])(\d{1,2})[-/ .]([a-z]{3,4})\.?[-/ .](\d{2})(?![\w:,.-]\d|\d)")      # «14-dic-26»
 _EXPLICIT_YEAR = re.compile(r"\d{4}|\d[/.\-]\d{1,2}[/.\-]\d{2}")
 
 
@@ -42,6 +43,7 @@ class DateHit:
 _DAYS = {name: n for n, names in enumerate((("lunes", "monday"), ("martes", "tuesday"), ("miercoles", "wednesday"), ("jueves", "thursday"), ("viernes", "friday"),
                                             ("sabado", "saturday"), ("domingo", "sunday"))) for name in names}
 _NAMED = re.compile(r"\b(" + "|".join(_DAYS) + r")\s*,?\s*(?:dia\s+)?$")
+_DAY_OF_WEEK = re.compile(r"\b(" + "|".join(_DAYS) + r")\s*,?\s*(?:dia\s+)?(\d{1,2})/(\d{1,2})(?![/\d])")
 _LIMIT = re.compile(r"\b(?:antes\s+del?(?:\s+dia)?|hasta\s+el(?:\s+dia)?|before|by|until)\s*$")
 _ON = re.compile(r"\b(?:el(?:\s+(?:proximo|dia))*|al|dia\s*:?|fecha\s*:?|on)\s*$")
 _AT = re.compile(r"\s*,?\s*(?:a\s+las|de|at|-|,)?\s*\d{1,2}(?:[:.]\d{2}|\s*h\b|\s*[ap]m\b)")
@@ -74,6 +76,24 @@ def find_dates(folded: str, around: Optional[date] = None) -> list[DateHit]:
                 out.append(DateHit(day, h.start, h.end, h.text))
             continue
         out.append(DateHit(h.date, h.start, h.end, h.text))
+    for m in _SHORT_YEAR.finditer(folded):
+        month = shared.month_number(m.group(2))
+        if month and not any(o.start < m.end() and m.start() < o.end for o in out):
+            try:
+                out.append(DateHit(date(2000 + int(m.group(3)), month, int(m.group(1))), m.start(), m.end(), m.group(0)))
+            except ValueError:
+                continue
+    for m in _DAY_OF_WEEK.finditer(folded) if around else ():                  # «el jueves 07/01 a las 08:50»: the name of the day tells the year
+        if any(o.start < m.end() and m.start(2) < o.end for o in out):
+            continue
+        for year in (around.year, around.year + 1, around.year - 1):
+            try:
+                day = date(year, int(m.group(3)), int(m.group(2)))
+            except ValueError:
+                continue
+            if day.weekday() == _DAYS[m.group(1)] and abs((day - around).days) < 300:
+                out.append(DateHit(day, m.start(2), m.end(3), folded[m.start(2):m.end(3)]))
+                break
     for m in _SPACED.finditer(folded):      # an identity card prints «VALIDEZ» and, under it, «03 04 2027»
         day, month, year = int(m.group(1)), int(m.group(2)), int(m.group(3))
         if MIN_YEAR <= year <= MAX_YEAR and not any(o.start < m.end() and m.start() < o.end for o in out):
@@ -124,29 +144,29 @@ def _p(pattern: str) -> _Alts:
 
 ROLE_PATTERNS: list[tuple[str, _Alts]] = [
     ("issue", _p(r"fecha\s+(?:de\s+)?(?:la\s+)?(?:factura|emision|expedicion|edicion|documento|ticket|recibo\s+de\s+compra)|fecha\s+factura|"
-                 r"invoice\s+date|date\s+of\s+issue|issue\s+date|issued\s+on|emitid[oa]\s+el|expedid[oa]\s+el|\bfecha\b|\bdate\b")),
+                 r"invoice\s+date|date\s+of\s+issue|issue\s+date|issued\s+on|date\s+(?:de\s+(?:la\s+)?facture|d.emission)|data\s+d[ae]\s+(?:emissao|fatura)|\bdata\s*:|emitid[oa]\s+el|expedid[oa]\s+el|\bfecha\b|\bdate\b")),
     ("due", _p(r"fecha\s+(?:de\s+)?vencimiento|vencimiento|fecha\s+de\s+cargo|se\s+cargara(?:\s+en\s+su\s+cuenta)?(?:\s+el)?|cargo\s+en\s+(?:su\s+)?cuenta(?:\s+el)?|"
                r"fecha\s+limite\s+de\s+pago|fecha\s+limite|pagar\s+antes\s+del|pago\s+antes\s+del|antes\s+del|due\s+date|payment\s+due|"
-               r"pay\s+by|fecha\s+de\s+adeudo|adeudo|fecha\s+de\s+pago|se\s+pasara\s+al\s+cobro(?:\s+el)?|fecha\s+de\s+cobro|"
+               r"pay\s+by|\bdue\s*:|\bvence(?:ra)?\s+el|\bvto\b\.?|(?:a\s+)?payer\s+avant\s+le|date\s+limite\s+de\s+paiement|echeance(?:\s*:|\s+le)?|preleve(?:ment)?\s+le|data\s+(?:limite\s+)?d[eo]\s+(?:pagamento|vencimento)|\bvencimento|pagar\s+ate|debito\s+(?:em|a)|fecha\s+de\s+adeudo|adeudo|fecha\s+de\s+pago|se\s+pasara\s+al\s+cobro(?:\s+el)?|fecha\s+de\s+cobro|"
                r"plazo\s+de\s+pago|plazo\s+de\s+ingreso|(?:pago|pagar|abonar|ingreso|ingresar|abono)\s+(?:\w+\s+){0,3}hasta(?:\s+el)?|"
                r"se\s+cobrara(?:\s+el)?|cobro\s+el|fecha\s+de\s+domiciliacion|se\s+le\s+cargara(?:\s+el)?|"
                r"proximo\s+(?:cobro|cargo|pago|recibo)|proxima\s+cuota|proximo\s+vencimiento|next\s+(?:billing(?:\s+date)?|payment|charge)|billing\s+date")),
     ("effect_from", _p(r"fecha\s+de\s+efecto|fecha\s+efecto|efecto\s+desde|efecto\s*:|vigencia\s+desde|inicio\s+de\s+(?:la\s+)?vigencia|"
                        r"inicio\s+del\s+seguro|inicio\s+de\s+cobertura|desde\s+las\s+\d{1,2}[:.]\d{2}\s*(?:horas?)?\s*(?:del|de\s+el)?|"
-                       r"desde\s+el|\bdesde\b|effective\s+date|start\s+date|valid\s+from|fecha\s+de\s+inicio|fecha\s+de\s+alta|inicio\s*:")),
+                       r"desde\s+el|\bdesde\b|effective\s+date|start\s+date|valid\s+from|fecha\s+de\s+inicio|fecha\s+de\s+alta|\balta\s*:|inicio\s*:|(?:comienza|comenzara|empieza|empezara)\s+el")),
     ("effect_to", _p(r"fecha\s+de\s+fin|fin\s+de\s+(?:la\s+)?vigencia|vigencia\s+hasta|hasta\s+las\s+\d{1,2}[:.]\d{2}\s*(?:horas?)?\s*(?:del|de\s+el)?|"
                      r"hasta\s+el|\bhasta\b|fecha\s+de\s+finalizacion|fin\s+del\s+(?:seguro|contrato|periodo)|end\s+date|valid\s+to|"
                      r"fecha\s+de\s+vencimiento\s+del\s+seguro|(?:finaliza(?:ra)?|termina(?:ra)?|expira(?:ra)?|concluye)\s+el")),
-    ("period_from", _p(r"periodo\s+de\s+facturacion|periodo\s+facturado|periodo\s+de\s+consumo|periodo\s+de\s+liquidacion|periodo|billing\s+period")),
+    ("period_from", _p(r"periodo\s+de\s+facturacion|periodo\s+facturado|periodo\s+de\s+consumo|periodo\s+de\s+liquidacion|periodo|periode|billing\s+period")),
     ("renewal", _p(r"proxima\s+renovacion|fecha\s+de\s+renovacion|renovacion|se\s+renovara(?:\s+(?:automaticamente\s+)?el)?|"
                    r"renovar(?:se)?\s+(?:automaticamente\s+)?el|renews?\s+(?:automatically\s+)?(?:on)?|renewal\s+date|next\s+renewal|"
                    r"(?:fecha\s+de\s+)?vencimiento\s+(?:de\s+la\s+|del\s+)(?:poliza|seguro|contrato|periodo\s+de\s+seguro)|"
-                   r"vencimiento\s+de\s+la\s+(?:poliza|cobertura)|prorroga\s+el|proxima\s+prorroga")),
+                   r"vencimiento\s+de\s+la\s+(?:poliza|cobertura)|(?:poliza|seguro|contrato)\s+(?:[\w.-]+\s+){0,3}vence(?:ra)?\s+el|prorroga\s+el|proxima\s+prorroga")),
     ("purchase", _p(r"fecha\s+de\s+(?:la\s+)?(?:compra|venta|pedido|operacion)|fecha\s+compra|order\s+date|date\s+of\s+purchase|purchase\s+date|"
                     r"comprad[oa]\s+el|pedido\s+realizado\s+el|fecha\s+del\s+pedido")),
     ("delivery", _p(r"fecha\s+de\s+entrega|\bentrega\s*:|entregad[oa]\s+el|delivered\s+on|delivery\s+date")),
     ("expiry", _p(r"valid[oa]\s+hasta|vigente\s+hasta|fecha\s+de\s+caducidad|fecha\s+caducidad|caducidad|caduca(?:\s+el)?|validez|valid\s+until|"
-                  r"expires?(?:\s+on)?|expiry(?:\s+date)?|fecha\s+de\s+expiracion|fecha\s+de\s+validez|expiration(?:\s+date)?")),
+                  r"valable\s+jusqu.au|valid[oa]\s+ate|expires?(?:\s+on)?|expiry(?:\s+date)?|fecha\s+de\s+expiracion|fecha\s+de\s+validez|expiration(?:\s+date)?")),
     ("notified", _p(r"fecha\s+de\s+(?:la\s+)?notificacion|puesta\s+a\s+disposicion|notificad[oa]\s+(?:a\s+usted\s+)?el|fecha\s+de\s+recepcion|"
                     r"recibid[oa]\s+el|notification\s+date|date\s+of\s+notification|fecha\s+de\s+comparecencia|notificacion\s+(?:practicada\s+)?el|"
                     r"acceso\s+a\s+la\s+notificacion|fecha\s+de\s+envio\s+de\s+la\s+notificacion")),
@@ -158,9 +178,9 @@ ROLE_PATTERNS: list[tuple[str, _Alts]] = [
     ("birth", _p(r"fecha\s+de\s+nacimiento|nacimiento|date\s+of\s+birth|\bborn\b|f\.\s*nac")),
 ]
 
-_CONNECTOR = re.compile(r"^\s*(?:al|a|hasta(?:\s+el)?|hasta\s+las\s+\d{1,2}[:.]\d{2}(?:\s*horas?)?(?:\s+del|\s+de\s+el)?|-|–|—|to|until|through|y\s+hasta(?:\s+el)?)\s*$")
+_CONNECTOR = re.compile(r"^\s*(?:al|a|hasta(?:\s+el)?|hasta\s+las\s+\d{1,2}[:.]\d{2}(?:\s*horas?)?(?:\s+del|\s+de\s+el)?|-|–|—|au|ate|to|until|through|y\s+hasta(?:\s+el)?)\s*$")
 _FROM_TO = {"effect_from": "effect_to", "period_from": "period_to"}
-_PERIOD_WORDS = re.compile(r"periodo|facturacion|consumo|liquidacion|billing")
+_PERIOD_WORDS = re.compile(r"periodo?|facturacion|consumo|liquidacion|billing")
 
 
 def _line_bounds(text: str) -> list[int]:
@@ -240,10 +260,23 @@ def assign_roles(folded: str, hits: list[DateHit], window: int = 90) -> list[Dat
                     prev -= 1
                 if prev >= 0 and index == 0:
                     ptext = line_text(prev).strip()
-                    if len(ptext) <= 70:
+                    if len(ptext) <= 70 and not re.search(r"\d[/.-]\d|\d{4}", ptext):          # a row that has its own date keeps its label
                         prole, plabel, pend = _best_label(ptext)
                         if prole and len(ptext) - pend <= 12:
                             h.role, h.label, h.certain = prole, plabel.strip(), True
+
+    # labels one under another, and then their values in the same order: a table whose text came out by columns
+    for n, row in by_line.items():
+        if row[0].certain or len(row) > 1 or line_text(n).strip() != folded[row[0].start:row[0].end]:
+            continue
+        for size in range(2, 9):
+            role, label, _ = _best_label(line_text(n - size).strip())
+            if not role or _best_label(line_text(n - size))[2] < len(line_text(n - size).strip()):
+                continue
+            if any(all(line_text(i).strip() and not re.search(r"\d", line_text(i)) and re.search(r"\d", line_text(i + size)) and bool(_best_label(line_text(i))[0]) == (i + size in by_line)
+                       for i in range(top - size, top)) for top in range(max(size, n - size + 1), n + 1)):
+                row[0].role, row[0].label, row[0].certain = role, label.strip(), True
+                break
 
     # «from … to» ranges: the second date takes the matching "to" role
     for a, b in zip(hits, hits[1:]):

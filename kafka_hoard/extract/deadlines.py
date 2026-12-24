@@ -7,6 +7,7 @@ from datetime import date, timedelta
 from typing import Optional
 
 from .. import model as M
+from ..hoard_link.text import fold
 from ..util import human_day
 from . import bought, rules
 from .dates import DateHit
@@ -122,7 +123,7 @@ def build_deadlines(ex: Extraction, ctx: Ctx, meta: Meta) -> list[DeadlineDraft]
     if kind == M.INSURANCE and due and begins and 330 <= (due.date - begins.date).days <= 370:       # «Efecto 1/2/2026. Vencimiento 31/1/2027» is the year of the policy
         due, ends_policy = None, due
     pays = kind in (M.INVOICE, M.BILL, M.SUBSCRIPTION, M.INSURANCE, M.RECEIPT, M.CONTRACT) or (
-        kind in (M.OTHER, M.BANK) and due is not None and due.certain and re.search(r"pag|abono|ingres|payment|cuota", due.label or ""))
+        kind in (M.OTHER, M.BANK) and due is not None and due.certain and re.search(r"pag|abono|ingres|payment|cuota|carg[oa]", due.label or ""))
     if due and pays and not ex.refund and not ex.settled and _future(due.date, ctx):
         recurring = "monthly" if kind == M.SUBSCRIPTION and ex.period_hint == "monthly" else "none"
         add(DeadlineDraft("payment", M.PAYMENT, tr(lang, "payment_title", who=who), due.date,
@@ -298,7 +299,11 @@ def _fine_deadlines(ex: Extraction, ctx: Ctx, meta: Meta, add) -> None:
         issue = ex.dated.first("issue")
         if issue:
             base, how, hit = issue.date, "document", issue
-    if base is None:
+    due = ex.dated.first("due")
+    dated_offer = bool(due and due.certain and re.search(r"reduc|descuento|50\s*%", fold(due.evidence)))
+    if how != "explicit" and dated_offer:                  # the paper writes the last day of the reduction itself: nothing to count from a guess
+        pass
+    elif base is None:
         ex.notes.append("no_notification_date")
     else:
         if explicit is not None and (explicit.n, explicit.unit) != (rules.FINE_DISCOUNT_DAYS, "day"):
@@ -324,11 +329,11 @@ def _fine_deadlines(ex: Extraction, ctx: Ctx, meta: Meta, add) -> None:
                               _lead(ctx, M.FINE_DISCOUNT), ex.amount_reduced or ex.amount, "none"))
     # periods the text states for allegations or appeals
     _admin_periods(ex, ctx, meta, add, skip_fine=True)
-    due = ex.dated.first("due")
     if due and due.date >= ctx.today:
+        cheaper = ex.amount_reduced if dated_offer else None
         add(DeadlineDraft("payment", M.PAYMENT, tr(lang, "pay_title", who=who), due.date,
                           tr(lang, "payment_basis", label=due.label or "plazo de pago", date=_fmt(due.date, ctx)), due.evidence, due.page,
-                          80 if due.certain else 55, _lead(ctx, M.PAYMENT), ex.amount, "none"))
+                          80 if due.certain else 55, _lead(ctx, M.PAYMENT), cheaper or ex.amount, "none"))
 
 
 def _admin_periods(ex: Extraction, ctx: Ctx, meta: Meta, add, skip_fine: bool) -> None:

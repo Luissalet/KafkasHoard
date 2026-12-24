@@ -56,9 +56,9 @@ def money_hits(folded: str, original: str) -> list[AmountHit]:
 # label -> priority (higher = more likely to be THE amount to pay)
 TOTAL_LABELS: list[tuple[int, re.Pattern]] = [
     (10, re.compile(r"total\s+a\s+pagar|importe\s+total\s+a\s+pagar|total\s+a\s+ingresar|importe\s+a\s+pagar|importe\s+a\s+cargar|"
-                    r"amount\s+due|total\s+due|importe\s+de\s+la\s+sancion|importe\s+de\s+la\s+multa|importe\s+de\s+la\s+deuda|"
+                    r"amount\s+due|total\s+due|balance\s+due|(?:montant|net|total|reste)\s+a\s+payer|valor\s+a\s+pagar|(?:(?:total|importe)\s+)?pendiente\s+de\s+(?:pago|abono)(?!\s+(?:de\s+)?(?:facturas\s+)?anterior)|importe\s+de\s+la\s+sancion|importe\s+de\s+la\s+multa|importe\s+de\s+la\s+deuda|"
                     r"importe\s+a\s+ingresar|total\s+deuda|importe\s+de\s+la\s+liquidacion")),
-    (9, re.compile(r"importe\s+total|total\s+factura|total\s+de\s+la\s+factura|total\s+recibo|prima\s+total|total\s+prima|"
+    (9, re.compile(r"importe\s+total|total\s+(?:t\.?t\.?c\b\.?|com\s+iva)|nueva\s+(?:prima|cuota|tarifa)(?:\s+(?:anual|mensual|total))?|total\s+factura|total\s+de\s+la\s+factura|total\s+recibo|prima\s+total|total\s+prima|"
                    r"total\s*\(\s*iva\s+incluido\s*\)|total\s+iva\s+incluido|importe\s+del\s+recibo|total\s+amount|total\s+invoice|"
                    r"total\s+importe|total\s+ticket|total\s*\(\s*(?:imp|iva|impuestos)[^)\n]{0,20}\)|total\s+impuestos\s+incluidos|total\s+pedido|total\s+de\s+la\s+compra|total\s+compra")),
     (7, re.compile(r"importe\s+de\s+la\s+prima|cuota\s+total|prima\s+anual|prima\s+del\s+seguro|total\s+cuota|importe\s+anual|"
@@ -70,7 +70,7 @@ IGNORE_BEFORE = re.compile(r"base\s+imponible|subtotal|sub-total|cuota\s+iva|\bi
                            r"base\s+i\.?\s*v\.?\s*a|neto|prima\s+neta|cuota\s+neta")
 # What a policy covers or a contract would charge is not what the paper costs.
 LIMIT_BEFORE = re.compile(r"capital|continente|contenido|robo|responsabilidad\s+civil|franquicia|cobertura|suma\s+asegurada|asistencia|hasta|maxim[oa]|minim[oa]|capital\s+social|superior\s+a|inferior\s+a|"
-                          r"penalizacion|penalidad|fianza|deposito|saldo|limite")
+                          r"penalizacion|penalidad|ayuda|subvencion|fianza|deposito|saldo|limite")
 REDUCED_LABELS = re.compile(r"(?:con\s+)?(?:la\s+)?reduccion\s+(?:del\s+)?50\s*%?|importe\s+reducido|pronto\s+pago|50\s*%\s+de\s+reduccion|"
                             r"reducida|importe\s+con\s+descuento\s+del\s+50")
 
@@ -122,7 +122,7 @@ def labelled_amounts(folded: str, original: str) -> list[AmountHit]:
                 continue
             # the label must not be a prefix of an ignored phrase («total descuento», «importe iva»)
             tail = folded[m.end():m.end() + 14]
-            if re.match(r"\s*(?:de\s+)?(?:descuento|iva\b(?!\s+incl)|impuestos?\b(?!\s+incl)|base|bonificacion|recargo|envio|articulos|unidades|uds|productos|bultos|lineas|puntos|ahorr|fideliz|maximo|minimo|superior|inferior|items\b|points\b)", tail):
+            if re.match(r"\s*(?:de\s+)?(?:descuento|h\.?t\b|sem\s+iva|hors\s+taxes|iva\b(?!\s+incl)|impuestos?\b(?!\s+incl)|base|bonificacion|recargo|envio|articulos|unidades|uds|productos|bultos|lineas|puntos|ahorr|fideliz|maximo|minimo|superior|inferior|items\b|points\b)", tail):
                 continue
             region_end = le
             region = folded[m.end():region_end]

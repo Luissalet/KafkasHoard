@@ -14,7 +14,7 @@ from .texts import tr
 from .types import Ctx, DeadlineDraft, Extraction
 
 _WEEKDAY = r"(?:(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s*,?\s*)?"
-UNTIL = re.compile(r"(?:\bantes\s+del?(?:\s+dia)?|\bhasta(?:\s+el)?(?:\s+dia)?|\bal(?:\s+dia)?|\bno\s+mas\s+tarde\s+del|\bfecha\s+limite(?:\s+de\s+\w+)?\s*:?|\bdue\s+back\s*:?(?:\s*on)?|\b(?:before|by|until|no\s+later\s+than|to))\s*" + _WEEKDAY + r"$")
+UNTIL = re.compile(r"(?:\bantes\s+del?(?:\s+dia)?|\bhasta(?:\s+el)?(?:\s+dia)?|\bal(?:\s+dia)?|(?<=\d\s)a(?:\s+el)?|(?<=\d\s)-|\bavant\s+le|\bate(?:\s+(?:o\s+dia|a|ao))?|\bno\s+mas\s+tarde\s+del|\bfecha\s+limite(?:\s+de\s+\w+)?\s*:?|\bdue\s+back\s*:?(?:\s*on)?|\b(?:before|by|until|no\s+later\s+than|to))\s*" + _WEEKDAY + r"$")
 _ANY = (M.OTHER, M.OFFICIAL, M.RECEIPT, M.INVOICE, M.BILL, M.BANK, M.TAX)
 # what the last day is for, the likeliest first; each with the kinds of paper where it is read
 WHAT: list[tuple[str, tuple[str, ...], re.Pattern]] = [
